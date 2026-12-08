@@ -1,14 +1,28 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --bg-canvas: #f8fafc;
+  --bg-canvas: #f8f9f4;
+  --bg-canvas-alt: #fafbf7;
   --bg-card: #ffffff;
   --primary: #064e3b;
   --primary-hover: #043b2d;
   --secondary: #10b981;
   --amber: #d97706;
   --alert: #dc2626;
-  --border-soft: #e2e8f0;
+  --border-soft: rgba(6, 78, 59, 0.1);
+  color-scheme: light;
+}
+
+:root.dark {
+  --bg-canvas: #0d1512;
+  --bg-canvas-alt: #131e1a;
+  --bg-card: #131e1a;
+  --primary: #10b981;
+  --primary-hover: #059669;
+  --border-soft: rgba(52, 211, 153, 0.15);
+  color-scheme: dark;
 }
 
 html,
@@ -18,6 +32,16 @@ body {
   font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    border-color 300ms ease;
+}
+
+:root.dark html,
+:root.dark body {
+  background-color: #0d1512;
+  color: #ecf3ef;
 }
 
 @keyframes scan-laser {
@@ -49,12 +73,67 @@ body {
 }
 
 .shimmer-skeleton {
-  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background: linear-gradient(90deg, #e7ece4 25%, #f4f7f1 50%, #e7ece4 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
+}
+
+:root.dark .shimmer-skeleton {
+  background: linear-gradient(90deg, #131e1a 25%, #1d2d27 50%, #131e1a 75%);
+  background-size: 200% 100%;
+}
+
+/* Gentle breeze sway for decorative botanical SVGs */
+@keyframes botanical-sway {
+  0%,
+  100% {
+    transform: rotate(-1.6deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(1.8deg) translateY(-2px);
+  }
+}
+
+.animate-botanical-sway {
+  transform-origin: bottom center;
+  animation: botanical-sway 7.5s ease-in-out infinite;
+}
+
+/* Smooth fade-and-slide-up card/view entrance */
+@keyframes fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-slide-up {
+  animation: fade-slide-up 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-botanical-sway,
+  .animate-fade-slide-up,
+  .animate-scan-laser,
+  .shimmer-skeleton {
+    animation: none !important;
+  }
+
+  html,
+  body {
+    transition: none !important;
+  }
 }
 
 /* Range input clean agritech styling */
 input[type="range"].agri-slider {
   accent-color: #064e3b;
+}
+
+:root.dark input[type="range"].agri-slider {
+  accent-color: #10b981;
 }

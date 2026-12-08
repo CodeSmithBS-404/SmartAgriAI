@@ -92,10 +92,10 @@ function normalizeOwmItems(items: OWMGeoItem[]): GeoLocationOption[] {
       continue;
     }
     const name = item.name.trim();
-    const country = (item.country || "").trim();
+    const country = (item.country || "").trim().toUpperCase();
     const rawState = (item.state || "").trim();
     const state =
-      country === "IN" || !country ? normalizeIndianStateName(rawState) : rawState;
+      country === "IN" ? normalizeIndianStateName(rawState) : rawState;
 
     normalized.push({
       name,
@@ -141,7 +141,8 @@ function normalizeNominatimItems(
     if (!name) continue;
 
     const country = (addr.country_code || "in").toUpperCase();
-    const state = normalizeIndianStateName(addr.state || "");
+    const rawState = (addr.state || "").trim();
+    const state = country === "IN" ? normalizeIndianStateName(rawState) : rawState;
 
     normalized.push({
       name,
@@ -179,15 +180,17 @@ async function fetchOwmReverse(
 
 async function fetchNominatimSearch(
   query: string,
-  pin?: string
+  pin?: string,
+  indiaOnly = true
 ): Promise<GeoLocationOption[]> {
+  const countryParam = indiaOnly ? "&countrycodes=in" : "";
   const url = pin
     ? `https://nominatim.openstreetmap.org/search?postalcode=${encodeURIComponent(
         pin
       )}&countrycodes=in&format=json&addressdetails=1&limit=5`
     : `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
         query
-      )}&countrycodes=in&format=json&addressdetails=1&limit=5`;
+      )}${countryParam}&format=json&addressdetails=1&limit=5`;
 
   const res = await fetch(url, {
     headers: NOMINATIM_HEADERS,
@@ -378,9 +381,13 @@ export async function GET(request: NextRequest) {
 
     let normalized = normalizeOwmItems(combinedRaw);
 
-    // Fall back to OpenStreetMap Nominatim for small Indian towns/villages when OWM returns < 2 results
+    // Fall back to OpenStreetMap Nominatim when OWM returns < 2 results
     if (normalized.length < 2) {
-      const nominatimResults = await fetchNominatimSearch(q);
+      const nominatimResults = await fetchNominatimSearch(
+        q,
+        undefined,
+        !hasCountryCode
+      );
       normalized = dedupeOptions([...normalized, ...nominatimResults]);
     }
 

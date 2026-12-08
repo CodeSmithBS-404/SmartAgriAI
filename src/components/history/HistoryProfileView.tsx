@@ -13,6 +13,7 @@ import {
   Trash2,
   UserCheck,
 } from "lucide-react";
+import { BackButton } from "@/components/common/BackButton";
 import { LocationAutocomplete } from "@/components/common/LocationAutocomplete";
 import { useApp } from "@/context/AppContext";
 import type { FarmProfile, Language, SoilType } from "@/lib/types";
@@ -63,9 +64,9 @@ function ProfileEditorForm({
   return (
     <form
       onSubmit={handleSaveProfile}
-      className="space-y-4 rounded-2xl border border-[#DDE6D5] bg-white p-5 shadow-xs"
+      className="space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A]"
     >
-      <h2 className="flex items-center gap-2 text-lg font-bold text-[#1B4332]">
+      <h2 className="flex items-center gap-2 text-lg font-bold text-[#1B4332] dark:text-emerald-300">
         <UserCheck className="h-5 w-5 text-[#40916C]" />
         {t.history.farmProfileTitle}
       </h2>
@@ -73,7 +74,7 @@ function ProfileEditorForm({
       <div>
         <label
           htmlFor="fp-fullname"
-          className="text-xs font-semibold text-[#425A4A]"
+          className="text-xs font-semibold text-[#425A4A] dark:text-slate-300"
         >
           Full Name
         </label>
@@ -84,14 +85,14 @@ function ProfileEditorForm({
           placeholder="Enter your full name"
           value={draft.fullName}
           onChange={(e) => setDraft((p) => ({ ...p, fullName: e.target.value }))}
-          className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none"
+          className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-[#10B981]"
         />
       </div>
 
       <div>
         <label
           htmlFor="fp-farm"
-          className="text-xs font-semibold text-[#425A4A]"
+          className="text-xs font-semibold text-[#425A4A] dark:text-slate-300"
         >
           {t.history.farmName}
         </label>
@@ -101,7 +102,7 @@ function ProfileEditorForm({
           required
           value={draft.farmName}
           onChange={(e) => setDraft((p) => ({ ...p, farmName: e.target.value }))}
-          className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none"
+          className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-[#10B981]"
         />
       </div>
 
@@ -109,7 +110,7 @@ function ProfileEditorForm({
         <div>
           <label
             htmlFor="fp-location"
-            className="text-xs font-semibold text-[#425A4A]"
+            className="text-xs font-semibold text-[#425A4A] dark:text-slate-300"
           >
             Default City / Location
           </label>
@@ -137,7 +138,7 @@ function ProfileEditorForm({
         <div>
           <label
             htmlFor="fp-lang"
-            className="text-xs font-semibold text-[#425A4A]"
+            className="text-xs font-semibold text-[#425A4A] dark:text-slate-300"
           >
             Preferred Language
           </label>
@@ -150,7 +151,7 @@ function ProfileEditorForm({
                 preferredLanguage: e.target.value as Language,
               }))
             }
-            className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none"
+            className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-[#10B981]"
           >
             <option value="en">English</option>
             <option value="hi">हिन्दी (Hindi)</option>
@@ -163,7 +164,7 @@ function ProfileEditorForm({
         <div>
           <label
             htmlFor="fp-acreage"
-            className="text-xs font-semibold text-[#425A4A]"
+            className="text-xs font-semibold text-[#425A4A] dark:text-slate-300"
           >
             {t.history.acreage}
           </label>
@@ -179,14 +180,14 @@ function ProfileEditorForm({
                 acreage: Number(e.target.value) || 1,
               }))
             }
-            className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none"
+            className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-[#10B981]"
           />
         </div>
 
         <div>
           <label
             htmlFor="fp-soil"
-            className="text-xs font-semibold text-[#425A4A]"
+            className="text-xs font-semibold text-[#425A4A] dark:text-slate-300"
           >
             {t.advisor.soilType}
           </label>
@@ -199,7 +200,7 @@ function ProfileEditorForm({
                 soilType: e.target.value as SoilType,
               }))
             }
-            className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none"
+            className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-[#10B981]"
           >
             {SOIL_TYPES.map((st) => (
               <option key={st} value={st}>
@@ -213,7 +214,7 @@ function ProfileEditorForm({
       <div>
         <label
           htmlFor="fp-crop"
-          className="text-xs font-semibold text-[#425A4A]"
+          className="text-xs font-semibold text-[#425A4A] dark:text-slate-300"
         >
           {t.history.primaryCrop}
         </label>
@@ -225,14 +226,14 @@ function ProfileEditorForm({
           onChange={(e) =>
             setDraft((p) => ({ ...p, primaryCrop: e.target.value }))
           }
-          className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none"
+          className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-[#10B981]"
         />
       </div>
 
       <div>
         <label
           htmlFor="fp-stage"
-          className="text-xs font-semibold text-[#425A4A]"
+          className="text-xs font-semibold text-[#425A4A] dark:text-slate-300"
         >
           {t.history.cropStage}
         </label>
@@ -244,7 +245,7 @@ function ProfileEditorForm({
           onChange={(e) =>
             setDraft((p) => ({ ...p, cropStage: e.target.value }))
           }
-          className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none"
+          className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-[#10B981]"
         />
       </div>
 
@@ -286,16 +287,17 @@ export function HistoryProfileView() {
 
   return (
     <div className="space-y-6">
+      <BackButton />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#1B4332]">
+          <h1 className="text-2xl font-extrabold text-[#1B4332] dark:text-emerald-300">
             {t.history.title}
           </h1>
-          <p className="mt-1 text-sm text-[#546B5C]">{t.history.subtitle}</p>
+          <p className="mt-1 text-sm text-[#546B5C] dark:text-slate-400">{t.history.subtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#40916C]/35 bg-[#E6F4EC] px-3 py-1 text-xs font-bold text-[#1B4332]">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#40916C]/35 bg-[#E6F4EC] px-3 py-1 text-xs font-bold text-[#1B4332] dark:border-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
             <Database className="h-3.5 w-3.5 text-[#40916C]" />
             <span>Supabase Cloud • {displayName}</span>
           </div>
@@ -307,7 +309,7 @@ export function HistoryProfileView() {
               void refreshScans(true);
             }}
             aria-label="Refresh profile and scan history"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4DFCC] bg-white px-3 py-1.5 text-xs font-bold text-[#1B4332] shadow-xs hover:bg-[#EDF3E8] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4DFCC] bg-white px-3 py-1.5 text-xs font-bold text-[#1B4332] shadow-xs hover:bg-[#EDF3E8] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-slate-800"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${
@@ -340,7 +342,7 @@ export function HistoryProfileView() {
             </div>
           )}
           {profileLoading ? (
-            <div className="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80">
+            <div className="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-800">
               <div className="shimmer-skeleton h-6 w-1/2 rounded-lg" />
               <div className="shimmer-skeleton h-10 w-full rounded-xl" />
               <div className="shimmer-skeleton h-10 w-full rounded-xl" />
@@ -357,9 +359,9 @@ export function HistoryProfileView() {
         </div>
 
         <div className="lg:col-span-7">
-          <div className="rounded-2xl border border-[#DDE6D5] bg-white p-5 shadow-xs">
+          <div className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A]">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-[#1B4332]">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-[#1B4332] dark:text-emerald-300">
                 <History className="h-5 w-5 text-[#40916C]" />
                 {t.history.savedScansTitle} ({savedScans.length})
               </h2>
@@ -368,7 +370,7 @@ export function HistoryProfileView() {
                 disabled={scansLoading}
                 onClick={() => void refreshScans(true)}
                 aria-label="Refresh scan history"
-                className="inline-flex items-center gap-1 rounded-lg border border-[#D4DFCC] bg-[#FAFDF8] px-2.5 py-1 text-xs font-bold text-[#1B4332] hover:bg-[#EDF3E8] disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#D4DFCC] bg-[#FAFDF8] px-2.5 py-1 text-xs font-bold text-[#1B4332] hover:bg-[#EDF3E8] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300 dark:hover:bg-slate-700"
               >
                 <RefreshCw
                   className={`h-3 w-3 ${scansLoading ? "animate-spin" : ""}`}
@@ -403,7 +405,7 @@ export function HistoryProfileView() {
                 <div className="shimmer-skeleton h-16 w-full rounded-xl" />
               </div>
             ) : savedScans.length === 0 ? (
-              <p className="mt-4 rounded-xl border border-dashed border-[#D4DFCC] bg-[#FAFDF8] p-4 text-center text-xs text-[#546B5C]">
+              <p className="mt-4 rounded-xl border border-dashed border-[#D4DFCC] bg-[#FAFDF8] p-4 text-center text-xs text-[#546B5C] dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">
                 {t.history.noScans}
               </p>
             ) : (
@@ -411,21 +413,21 @@ export function HistoryProfileView() {
                 {savedScans.map((scan) => (
                   <div
                     key={scan.id}
-                    className="flex flex-col gap-3 rounded-xl border border-[#E4ECDE] bg-[#FAFDF8] p-3 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-3 rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-3 transition-all duration-300 hover:bg-white dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:hover:bg-[#192822] sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex items-center gap-3">
                       {scan.imageDataUrl && (
                         <img
                           src={scan.imageDataUrl}
                           alt={scan.diseaseName}
-                          className="h-14 w-16 shrink-0 rounded-lg border border-[#DDE6D5] object-cover"
+                          className="h-14 w-16 shrink-0 rounded-lg border border-[#DDE6D5] object-cover dark:border-slate-700"
                         />
                       )}
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-[#16241B]">
+                        <p className="truncate text-sm font-bold text-[#16241B] dark:text-slate-100">
                           {scan.diseaseName}
                         </p>
-                        <p className="text-xs text-[#546B5C]">
+                        <p className="text-xs text-[#546B5C] dark:text-slate-400">
                           {scan.cropName} • {scan.confidence}% •{" "}
                           {new Date(scan.timestamp).toLocaleString()}
                         </p>
@@ -439,7 +441,7 @@ export function HistoryProfileView() {
                           setInspectedScan(scan);
                           setActiveTab("scanner");
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#1B4332] bg-white px-2.5 py-1.5 text-xs font-bold text-[#1B4332] hover:bg-[#EDF5EF]"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#1B4332] bg-white px-2.5 py-1.5 text-xs font-bold text-[#1B4332] hover:bg-[#EDF5EF] dark:border-emerald-700 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-slate-800"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         {t.history.viewDetails}
@@ -448,7 +450,7 @@ export function HistoryProfileView() {
                         type="button"
                         onClick={() => void deleteScan(scan.id)}
                         aria-label="Delete scan"
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-2.5 py-1.5 text-xs font-bold text-[#DC2626] hover:bg-[#FEE2E2]"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#FCA5A5] bg-[#FEF2F2] px-2.5 py-1.5 text-xs font-bold text-[#DC2626] hover:bg-[#FEE2E2] dark:border-red-800 dark:bg-red-950/60 dark:text-red-300 dark:hover:bg-red-950"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         {t.history.delete}

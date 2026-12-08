@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useSyncExternalStore } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import Link from "next/link";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   AlertCircle,
   CheckCircle2,
@@ -19,6 +20,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
+import { InactivityGuard } from "@/components/auth/InactivityGuard";
 import { useApp } from "@/context/AppContext";
 import type { NavTab } from "@/lib/types";
 import { TopBar } from "./TopBar";
@@ -79,16 +81,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900">
+    <MotionConfig reducedMotion="user">
+    <div className="flex min-h-screen bg-[#F8F9F4] text-slate-900 dark:bg-[#0D1512] dark:text-emerald-50">
+      <InactivityGuard />
       {/* Desktop Collapsible Sidebar */}
       <aside
-        className={`hidden md:flex md:flex-col md:border-r md:border-emerald-950/20 md:bg-[#064E3B] md:text-white md:transition-all md:duration-200 ${
+        className={`hidden md:flex md:flex-col md:border-r md:border-emerald-950/20 md:bg-[#064E3B] md:text-white md:transition-all md:duration-300 dark:md:border-emerald-400/15 dark:md:bg-[#131E1A] ${
           collapsed ? "md:w-20" : "md:w-64"
         }`}
       >
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
-          <div className="flex items-center gap-3 overflow-hidden">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#10B981] text-white shadow-sm">
+          <Link
+            href="/dashboard"
+            onClick={() => setActiveTab("dashboard")}
+            className="group flex cursor-pointer items-center gap-3 overflow-hidden rounded-xl transition duration-300 hover:opacity-90"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#10B981] text-white shadow-sm transition-transform duration-300 group-hover:scale-105">
               <Sprout className="h-5 w-5" />
             </div>
             {!collapsed && (
@@ -101,7 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </p>
               </div>
             )}
-          </div>
+          </Link>
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
@@ -218,10 +226,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div
                 className={`flex items-start justify-between gap-3 rounded-2xl px-4 py-3 text-xs font-semibold shadow-lg ring-1 sm:text-sm ${
                   toast.type === "error"
-                    ? "bg-red-50 text-red-900 ring-red-200"
+                    ? "bg-red-50 text-red-900 ring-red-200 dark:bg-red-950/90 dark:text-red-200 dark:ring-red-800"
                     : toast.type === "success"
-                      ? "bg-emerald-50 text-[#064E3B] ring-emerald-200"
-                      : "bg-white text-slate-800 ring-slate-200"
+                      ? "bg-emerald-50 text-[#064E3B] ring-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-200 dark:ring-emerald-800"
+                      : "bg-white text-slate-800 ring-slate-200 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700"
                 }`}
               >
                 <div className="flex items-start gap-2.5">
@@ -251,10 +259,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
-              initial={{ opacity: 0, y: 8 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             >
               {children}
             </motion.div>
@@ -264,7 +272,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Sticky Bottom Navigation (5 Thumb-Friendly Tabs) */}
       <nav
-        className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 px-1.5 py-1.5 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur-md md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-emerald-900/10 bg-[#FAFBF7]/95 px-1.5 py-1.5 shadow-[0_-4px_16px_rgba(6,78,59,0.06)] backdrop-blur-md dark:border-emerald-400/15 dark:bg-[#131E1A]/95 md:hidden"
         aria-label="Mobile navigation"
       >
         {MOBILE_NAV_ITEMS.map(({ id, shortLabel, icon: Icon }) => {
@@ -274,10 +282,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={id}
               type="button"
               onClick={() => setActiveTab(id)}
-              className={`flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[11px] font-bold transition ${
+              className={`flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[11px] font-bold transition-all duration-300 ${
                 active
-                  ? "bg-emerald-50 text-[#064E3B]"
-                  : "text-slate-500 hover:text-[#064E3B]"
+                  ? "bg-emerald-50 text-[#064E3B] dark:bg-emerald-950/70 dark:text-emerald-300"
+                  : "text-slate-500 hover:text-[#064E3B] dark:text-slate-400 dark:hover:text-emerald-300"
               }`}
             >
               <Icon
@@ -291,5 +299,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         })}
       </nav>
     </div>
+    </MotionConfig>
   );
 }

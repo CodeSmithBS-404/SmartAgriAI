@@ -12,10 +12,17 @@ import {
   Loader2,
   Lock,
   Mail,
+  Moon,
   Sprout,
+  Sun,
   User,
 } from "lucide-react";
+import {
+  LeafSproutFlourish,
+  WheatStalkFlourish,
+} from "@/components/common/BotanicalAccents";
 import { LocationAutocomplete } from "@/components/common/LocationAutocomplete";
+import { useApp } from "@/context/AppContext";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { GeoLocationOption } from "@/lib/types";
@@ -37,6 +44,7 @@ function mapSignupError(message: string): string {
 
 export default function SignupPage() {
   const router = useRouter();
+  const { theme, toggleTheme } = useApp();
   const supabaseConfigured = isSupabaseConfigured();
 
   const [fullName, setFullName] = useState("");
@@ -127,36 +135,62 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-10">
-      <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-md ring-1 ring-slate-200/80 sm:p-8">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#064E3B] text-white shadow-xs">
-            <Sprout className="h-6 w-6 text-[#10B981]" />
-          </div>
-          <div>
-            <h1 className="text-xl font-extrabold text-[#064E3B]">
-              AgriSmart AI
-            </h1>
-            <p className="text-xs font-medium text-slate-500">
-              Create Your Farm Account
-            </p>
-          </div>
+    <div className="flex min-h-screen items-center justify-center bg-[#F8F9F4] px-4 py-10 dark:bg-[#0D1512]">
+      <div className="animate-fade-slide-up relative w-full max-w-md overflow-hidden rounded-3xl border border-emerald-900/10 bg-white p-6 shadow-md dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-8">
+        <WheatStalkFlourish
+          sway
+          className="absolute -bottom-3 -right-3 h-32 w-28 text-emerald-700 opacity-10 dark:text-emerald-300 dark:opacity-10"
+        />
+        <LeafSproutFlourish className="absolute -left-2 -top-2 h-20 w-20 text-amber-600 opacity-10 dark:text-amber-400 dark:opacity-10" />
+
+        <div className="relative z-10 flex items-center justify-between gap-3">
+          <Link
+            href="/"
+            className="group flex cursor-pointer items-center gap-3 rounded-xl transition duration-300 hover:opacity-90"
+          >
+            <div className="flex h-11 w-11 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] text-white shadow-xs transition-transform duration-300 group-hover:scale-105 dark:bg-emerald-600">
+              <Sprout className="h-6 w-6 text-[#10B981] dark:text-white" />
+            </div>
+            <div>
+              <h1 className="text-xl font-extrabold text-[#064E3B] dark:text-emerald-300">
+                SmartAgri AI
+              </h1>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Create Your Farm Account
+              </p>
+            </div>
+          </Link>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={
+              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+            }
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#064E3B] transition hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700"
+          >
+            {theme === "dark" ? (
+              <Sun className="h-4 w-4" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+          </button>
         </div>
 
         {confirmationEmail ? (
-          <div className="mt-6 space-y-4 rounded-2xl bg-emerald-50 p-5 text-sm text-[#064E3B] ring-1 ring-emerald-200">
+          <div className="mt-6 space-y-4 rounded-2xl bg-emerald-50 p-5 text-sm text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:ring-emerald-800">
             <div className="flex items-center gap-2 font-bold">
               <CheckCircle2 className="h-5 w-5 text-[#10B981]" />
               Confirm your email address
             </div>
-            <p className="text-xs leading-relaxed text-slate-700">
+            <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
               We sent a verification link to{" "}
               <strong className="font-bold">{confirmationEmail}</strong>. Click
               the link in your inbox, then sign in to open your dashboard.
             </p>
             <Link
               href="/login"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#043b2d]"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#043b2d] dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               Go to Sign In <ArrowRight className="h-4 w-4" />
             </Link>
@@ -164,10 +198,10 @@ export default function SignupPage() {
         ) : (
           <>
             <div className="mt-6">
-              <h2 className="text-2xl font-extrabold text-slate-900">
+              <h2 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
                 Create account
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 Save leaf disease scans, local weather preferences, and AI
                 agronomist chats securely.
               </p>
@@ -177,7 +211,7 @@ export default function SignupPage() {
               <div>
                 <label
                   htmlFor="signup-fullname"
-                  className="text-xs font-bold uppercase tracking-wide text-slate-600"
+                  className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300"
                 >
                   Full Name
                 </label>
@@ -190,7 +224,7 @@ export default function SignupPage() {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Rajeshwar Patel"
-                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
                   />
                 </div>
               </div>
@@ -198,10 +232,10 @@ export default function SignupPage() {
               <div>
                 <label
                   htmlFor="signup-location"
-                  className="text-xs font-bold uppercase tracking-wide text-slate-600"
+                  className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300"
                 >
                   Farm / City Location{" "}
-                  <span className="font-normal lowercase text-slate-400">
+                  <span className="font-normal lowercase text-slate-400 dark:text-slate-500">
                     (optional)
                   </span>
                 </label>
@@ -220,7 +254,7 @@ export default function SignupPage() {
                   />
                 </div>
                 {locationNotice && (
-                  <p className="mt-1 text-[11px] font-medium text-amber-700">
+                  <p className="mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
                     {locationNotice}
                   </p>
                 )}
@@ -229,7 +263,7 @@ export default function SignupPage() {
               <div>
                 <label
                   htmlFor="signup-email"
-                  className="text-xs font-bold uppercase tracking-wide text-slate-600"
+                  className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300"
                 >
                   Email Address
                 </label>
@@ -243,7 +277,7 @@ export default function SignupPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="farmer@example.com"
-                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
                   />
                 </div>
               </div>
@@ -251,7 +285,7 @@ export default function SignupPage() {
               <div>
                 <label
                   htmlFor="signup-password"
-                  className="text-xs font-bold uppercase tracking-wide text-slate-600"
+                  className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300"
                 >
                   Password
                 </label>
@@ -266,13 +300,13 @@ export default function SignupPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimum 6 characters"
-                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-10 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-10 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#064E3B]"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#064E3B] dark:hover:text-emerald-300"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -286,7 +320,7 @@ export default function SignupPage() {
               {errorMsg && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-900 ring-1 ring-red-200"
+                  className="flex items-start gap-2 rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-900 ring-1 ring-red-200 dark:bg-red-950/60 dark:text-red-200 dark:ring-red-800"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
                   <span>{errorMsg}</span>
@@ -296,7 +330,7 @@ export default function SignupPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-[#043b2d] disabled:opacity-60"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] px-4 py-3 text-sm font-bold text-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#043b2d] hover:shadow-[0_10px_24px_-8px_rgba(16,185,129,0.45)] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
               >
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -307,11 +341,11 @@ export default function SignupPage() {
               </button>
             </form>
 
-            <p className="mt-5 text-center text-xs text-slate-500">
+            <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">
               Already have an account?{" "}
               <Link
                 href="/login"
-                className="font-bold text-[#064E3B] underline-offset-2 hover:underline"
+                className="font-bold text-[#064E3B] underline-offset-2 hover:underline dark:text-emerald-300"
               >
                 Sign in
               </Link>

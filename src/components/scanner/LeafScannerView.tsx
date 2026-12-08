@@ -11,6 +11,8 @@ import {
   Sparkles,
   UploadCloud,
 } from "lucide-react";
+import { BackButton } from "@/components/common/BackButton";
+import { LeafSproutFlourish } from "@/components/common/BotanicalAccents";
 import { useApp } from "@/context/AppContext";
 import { SAMPLE_LEAF_PRESETS, type SampleLeafPreset } from "@/lib/sample-leaves";
 import type { DiagnosisReport } from "@/lib/types";
@@ -192,11 +194,16 @@ export function LeafScannerView() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-[#064E3B]">
-          {t.scanner.title}
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">{t.scanner.subtitle}</p>
+      <div className="space-y-2.5">
+        <BackButton />
+        <div>
+          <h1 className="text-2xl font-extrabold text-[#064E3B] dark:text-emerald-300">
+            {t.scanner.title}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            {t.scanner.subtitle}
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -214,13 +221,13 @@ export function LeafScannerView() {
               const file = e.dataTransfer.files?.[0];
               if (file) handleFile(file);
             }}
-            className={`rounded-2xl border-2 border-dashed p-4 shadow-sm transition ${
+            className={`rounded-2xl border-2 border-dashed p-4 shadow-sm transition-all duration-300 ${
               isDragging
-                ? "border-[#10B981] bg-emerald-50"
-                : "border-slate-300 bg-white"
+                ? "border-[#10B981] bg-emerald-50 dark:bg-emerald-950/40"
+                : "border-emerald-900/20 bg-white dark:border-emerald-400/20 dark:bg-[#131E1A]"
             }`}
           >
-            <div className="relative overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200/80">
+            <div className="relative overflow-hidden rounded-xl border border-emerald-900/10 bg-[#FAFBF7] dark:border-emerald-400/15 dark:bg-[#0D1512]">
               <img
                 src={previewUrl}
                 alt="Selected crop leaf preview"
@@ -241,11 +248,11 @@ export function LeafScannerView() {
             </div>
 
             <div className="mt-4 text-center">
-              <p className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
+              <p className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
                 <UploadCloud className="h-4 w-4 text-[#10B981]" />
                 {t.scanner.uploadTitle}
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 Auto-compressed to JPEG (&lt;500 KB) for fast mobile uploads
               </p>
             </div>
@@ -276,7 +283,7 @@ export function LeafScannerView() {
               <button
                 type="button"
                 onClick={() => cameraInputRef.current?.click()}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs font-extrabold text-[#D97706] ring-1 ring-amber-200 transition hover:bg-amber-100"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs font-extrabold text-[#D97706] ring-1 ring-amber-200 transition hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800 dark:hover:bg-amber-950"
               >
                 <Camera className="h-4 w-4" />
                 Scan Leaf (Camera)
@@ -285,7 +292,7 @@ export function LeafScannerView() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-xs font-bold text-[#064E3B] ring-1 ring-slate-200 transition hover:bg-slate-100"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-xs font-bold text-[#064E3B] ring-1 ring-slate-200 transition hover:bg-slate-100 dark:bg-slate-800 dark:text-emerald-300 dark:ring-slate-700 dark:hover:bg-slate-700"
               >
                 <ImagePlus className="h-4 w-4 text-[#10B981]" />
                 {t.scanner.browseFiles}
@@ -317,7 +324,7 @@ export function LeafScannerView() {
               type="button"
               disabled={analyzing}
               onClick={() => void runDiagnosis(previewUrl)}
-              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#043b2d] disabled:opacity-60"
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] px-4 py-3 text-sm font-bold text-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#043b2d] hover:shadow-[0_10px_24px_-8px_rgba(16,185,129,0.45)] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               {analyzing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -329,8 +336,8 @@ export function LeafScannerView() {
           </div>
 
           {/* Sample Leaf Inputs */}
-          <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/80">
-            <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#064E3B]">
+          <div className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A]">
+            <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
               <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
               {t.scanner.sampleLeavesTitle}
             </h2>
@@ -343,22 +350,22 @@ export function LeafScannerView() {
                     type="button"
                     disabled={analyzing}
                     onClick={() => handleSelectSample(preset)}
-                    className={`flex items-center gap-3 rounded-xl p-2.5 text-left ring-1 transition ${
+                    className={`flex items-center gap-3 rounded-xl p-2.5 text-left ring-1 transition-all duration-300 ${
                       isSelected
-                        ? "bg-emerald-50/70 ring-[#064E3B] shadow-xs"
-                        : "bg-slate-50/70 ring-slate-200/80 hover:bg-white hover:ring-[#10B981]"
+                        ? "bg-emerald-50/70 ring-[#064E3B] shadow-xs dark:bg-emerald-950/60 dark:ring-emerald-500"
+                        : "bg-[#FAFBF7] ring-emerald-900/10 hover:bg-white hover:ring-[#10B981] dark:bg-[#0D1512]/70 dark:ring-emerald-400/15 dark:hover:bg-[#192822]"
                     }`}
                   >
                     <img
                       src={preset.dataUrl}
                       alt={preset.label}
-                      className="h-12 w-16 shrink-0 rounded-lg object-cover ring-1 ring-slate-200"
+                      className="h-12 w-16 shrink-0 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-700"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-slate-900">
+                      <p className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
                         {preset.label}
                       </p>
-                      <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                      <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
                         {preset.hint}
                       </p>
                     </div>
@@ -371,7 +378,7 @@ export function LeafScannerView() {
 
         <div className="lg:col-span-7">
           {analyzing ? (
-            <div className="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200/80">
+            <div className="space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A]">
               <div className="shimmer-skeleton h-6 w-1/3 rounded-lg" />
               <div className="shimmer-skeleton h-8 w-2/3 rounded-lg" />
               <div className="shimmer-skeleton h-3 w-full rounded-full" />
@@ -384,14 +391,15 @@ export function LeafScannerView() {
               onTryAnotherPhoto={handleTryAnotherPhoto}
             />
           ) : (
-            <div className="flex h-full min-h-[380px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-white/80 p-8 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-[#064E3B]">
+            <div className="relative flex h-full min-h-[380px] flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-emerald-900/15 bg-white/80 p-8 text-center dark:border-emerald-400/20 dark:bg-[#131E1A]/80">
+              <LeafSproutFlourish className="absolute -bottom-3 -right-3 h-32 w-32 text-emerald-700 opacity-10 dark:text-emerald-400 dark:opacity-10" />
+              <div className="flex h-14 w-14 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-emerald-50 text-[#064E3B] dark:bg-emerald-950/70 dark:text-emerald-300">
                 <ScanLine className="h-7 w-7 text-[#10B981]" />
               </div>
-              <h3 className="mt-4 text-lg font-extrabold text-[#064E3B]">
+              <h3 className="mt-4 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
                 {t.scanner.emptyStateTitle}
               </h3>
-              <p className="mt-1.5 max-w-md text-sm text-slate-500">
+              <p className="mt-1.5 max-w-md text-sm text-slate-500 dark:text-slate-400">
                 {t.scanner.emptyStateDesc}
               </p>
             </div>

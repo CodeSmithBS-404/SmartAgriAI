@@ -23,6 +23,7 @@ import {
   Sun,
   Wind,
 } from "lucide-react";
+import { LeafSproutFlourish } from "@/components/common/BotanicalAccents";
 import { useApp } from "@/context/AppContext";
 import type { SpraySuitability, WeatherForecastDay } from "@/lib/types";
 
@@ -50,10 +51,10 @@ function SuitabilityPill({
 }) {
   const styles =
     status === "Good"
-      ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200"
+      ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800"
       : status === "Caution"
-        ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200"
-        : "bg-red-50 text-red-900 ring-1 ring-red-200";
+        ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800"
+        : "bg-red-50 text-red-900 ring-1 ring-red-200 dark:bg-red-950/60 dark:text-red-300 dark:ring-red-800";
 
   return (
     <div
@@ -82,7 +83,7 @@ export function WeatherForecastChart() {
 
   if (weatherLoading && !weather) {
     return (
-      <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 sm:p-6">
+      <section className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
         <div className="shimmer-skeleton h-6 w-1/3 rounded-lg" />
         <div className="shimmer-skeleton mt-2 h-4 w-1/2 rounded-lg" />
         <div className="shimmer-skeleton mt-5 h-60 w-full rounded-xl" />
@@ -97,9 +98,9 @@ export function WeatherForecastChart() {
 
   if (weatherError && !weather) {
     return (
-      <section className="rounded-2xl bg-red-50 p-6 shadow-sm ring-1 ring-red-200">
+      <section className="rounded-2xl bg-red-50 p-6 shadow-sm ring-1 ring-red-200 dark:bg-red-950/50 dark:ring-red-800">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-start gap-2.5 text-red-900">
+          <div className="flex items-start gap-2.5 text-red-900 dark:text-red-200">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626]" />
             <div>
               <h2 className="text-base font-bold">Live Weather Unavailable</h2>
@@ -124,17 +125,18 @@ export function WeatherForecastChart() {
   }
 
   return (
-    <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 sm:p-6">
+    <section className="relative overflow-hidden rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm transition-all duration-300 dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
+      <LeafSproutFlourish className="absolute -right-2 -top-2 h-24 w-24 text-emerald-700 opacity-10 dark:text-emerald-400 dark:opacity-10" />
       <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-lg font-extrabold text-[#064E3B]">
+          <h2 className="text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
             {t.dashboard.forecastTitle}
           </h2>
-          <p className="text-xs text-slate-500 sm:text-sm">
+          <p className="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
             {t.dashboard.forecastSubtitle}
           </p>
         </div>
-        <div className="flex items-center gap-3 text-xs font-semibold text-slate-600">
+        <div className="flex items-center gap-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#064E3B]" /> Temp (°C)
           </span>
@@ -230,25 +232,25 @@ export function WeatherForecastChart() {
         {weather.forecast.map((day) => (
           <div
             key={day.date}
-            className="flex flex-col justify-between rounded-xl bg-slate-50/80 p-3.5 ring-1 ring-slate-200/70 transition hover:bg-white hover:shadow-xs"
+            className="flex flex-col justify-between rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-3.5 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-white hover:shadow-xs dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:hover:bg-[#192822]"
           >
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-[#064E3B]">
+                <span className="text-sm font-bold text-[#064E3B] dark:text-emerald-300">
                   {day.dayLabel}
                 </span>
                 <WeatherDayIcon icon={day.icon} />
               </div>
-              <p className="mt-1.5 text-xl font-extrabold text-slate-900">
+              <p className="mt-1.5 text-xl font-extrabold text-slate-900 dark:text-slate-100">
                 {day.tempAvg}°C
-                <span className="ml-1.5 text-xs font-medium text-slate-500">
+                <span className="ml-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                   ({day.tempMin}°–{day.tempMax}°)
                 </span>
               </p>
-              <p className="truncate text-xs font-medium text-slate-500">
+              <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
                 {day.condition}
               </p>
-              <div className="mt-2.5 flex items-center gap-3 text-[11px] font-semibold text-slate-600">
+              <div className="mt-2.5 flex items-center gap-3 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                 <span className="inline-flex items-center gap-1">
                   <Droplets className="h-3 w-3 text-blue-600" /> {day.rainProb}%
                 </span>

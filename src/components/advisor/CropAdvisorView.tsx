@@ -9,6 +9,8 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
+import { BackButton } from "@/components/common/BackButton";
+import { WheatStalkFlourish } from "@/components/common/BotanicalAccents";
 import { useApp } from "@/context/AppContext";
 import type {
   CropAdvisorResult,
@@ -87,7 +89,15 @@ export function CropAdvisorView() {
     showError,
   } = useApp();
 
-  const regionLabel = [location.city, location.state].filter(Boolean).join(", ");
+  const regionLabel = [
+    location.city,
+    location.state,
+    location.country && location.country.toUpperCase() !== "IN"
+      ? location.country
+      : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   const [input, setInput] = useState<SoilAdvisorInput>(
     () => latestCropPlan?.input ?? SOIL_INPUT_PRESETS[0].values
@@ -147,15 +157,18 @@ export function CropAdvisorView() {
 
   return (
     <div className="space-y-6">
+      <BackButton />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#1B4332]">
+          <h1 className="text-2xl font-extrabold text-[#1B4332] dark:text-emerald-300">
             {t.advisor.title}
           </h1>
-          <p className="mt-1 text-sm text-[#546B5C]">{t.advisor.subtitle}</p>
+          <p className="mt-1 text-sm text-[#546B5C] dark:text-slate-400">
+            {t.advisor.subtitle}
+          </p>
         </div>
         {regionLabel && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
             <MapPin className="h-3.5 w-3.5 text-[#10B981]" />
             Region: {regionLabel}
           </span>
@@ -163,9 +176,9 @@ export function CropAdvisorView() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="space-y-5 rounded-2xl border border-[#DDE6D5] bg-white p-5 shadow-xs lg:col-span-4">
+        <div className="space-y-5 rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A] lg:col-span-4">
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1B4332]">
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1B4332] dark:text-emerald-300">
               <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
               {t.advisor.presetsLabel}
             </p>
@@ -177,8 +190,8 @@ export function CropAdvisorView() {
                   onClick={() => applyPreset(preset.id)}
                   className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
                     activePresetId === preset.id
-                      ? "border-[#1B4332] bg-[#1B4332] text-white"
-                      : "border-[#D4DFCC] bg-[#FAFDF8] text-[#1B4332] hover:bg-[#EDF3E8]"
+                      ? "border-[#1B4332] bg-[#1B4332] text-white dark:border-emerald-600 dark:bg-emerald-600"
+                      : "border-[#D4DFCC] bg-[#FAFDF8] text-[#1B4332] hover:bg-[#EDF3E8] dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300 dark:hover:bg-slate-700"
                   }`}
                 >
                   {preset.label}
@@ -187,7 +200,7 @@ export function CropAdvisorView() {
             </div>
           </div>
 
-          <div className="space-y-4 border-t border-[#EBF1E6] pt-4">
+          <div className="space-y-4 border-t border-[#EBF1E6] pt-4 dark:border-slate-800">
             {[
               {
                 key: "nitrogen" as const,
@@ -240,10 +253,10 @@ export function CropAdvisorView() {
             ].map((s) => (
               <div key={s.key}>
                 <div className="flex items-center justify-between text-xs font-semibold">
-                  <label htmlFor={`slider-${s.key}`} className="text-[#425A4A]">
+                  <label htmlFor={`slider-${s.key}`} className="text-[#425A4A] dark:text-slate-300">
                     {s.label}
                   </label>
-                  <span className="rounded-md bg-[#F1F6EE] px-2 py-0.5 font-bold text-[#1B4332]">
+                  <span className="rounded-md bg-[#F1F6EE] px-2 py-0.5 font-bold text-[#1B4332] dark:bg-slate-800 dark:text-emerald-300">
                     {input[s.key]} {s.unit}
                   </span>
                 </div>
@@ -255,17 +268,17 @@ export function CropAdvisorView() {
                   step={s.step}
                   value={input[s.key]}
                   onChange={(e) => updateSlider(s.key, Number(e.target.value))}
-                  className="agri-slider mt-1.5 h-2 w-full cursor-pointer rounded-lg bg-[#E4ECDE]"
+                  className="agri-slider mt-1.5 h-2 w-full cursor-pointer rounded-lg bg-[#E4ECDE] dark:bg-slate-700"
                 />
               </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 border-t border-[#EBF1E6] pt-4 sm:grid-cols-2 lg:grid-cols-1">
+          <div className="grid grid-cols-1 gap-3 border-t border-[#EBF1E6] pt-4 dark:border-slate-800 sm:grid-cols-2 lg:grid-cols-1">
             <div>
               <label
                 htmlFor="soil-type-select"
-                className="text-xs font-semibold text-[#425A4A]"
+                className="text-xs font-semibold text-[#425A4A] dark:text-slate-300"
               >
                 {t.advisor.soilType}
               </label>
@@ -275,7 +288,7 @@ export function CropAdvisorView() {
                 onChange={(e) =>
                   updateSlider("soilType", e.target.value as SoilType)
                 }
-                className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#064E3B] focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:focus:border-[#10B981]"
               >
                 {SOIL_TYPES.map((st) => (
                   <option key={st} value={st}>
@@ -286,7 +299,7 @@ export function CropAdvisorView() {
             </div>
 
             <div>
-              <span className="text-xs font-semibold text-[#425A4A]">
+              <span className="text-xs font-semibold text-[#425A4A] dark:text-slate-300">
                 {t.advisor.season}
               </span>
               <div className="mt-1 grid grid-cols-3 gap-1.5">
@@ -297,8 +310,8 @@ export function CropAdvisorView() {
                     onClick={() => updateSlider("season", season)}
                     className={`rounded-xl border py-2 text-xs font-bold transition ${
                       input.season === season
-                        ? "border-[#1B4332] bg-[#1B4332] text-white"
-                        : "border-[#D4DFCC] bg-[#FAFDF8] text-[#425A4A] hover:bg-[#EDF3E8]"
+                        ? "border-[#1B4332] bg-[#1B4332] text-white dark:border-emerald-600 dark:bg-emerald-600"
+                        : "border-[#D4DFCC] bg-[#FAFDF8] text-[#425A4A] hover:bg-[#EDF3E8] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                     }`}
                   >
                     {season}
@@ -333,7 +346,7 @@ export function CropAdvisorView() {
             type="button"
             disabled={loading}
             onClick={() => void runAdvisor(input)}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1B4332] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#143326] disabled:opacity-60"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] px-4 py-3 text-sm font-bold text-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#043b2d] hover:shadow-[0_10px_24px_-8px_rgba(16,185,129,0.45)] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
           >
             {loading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -346,7 +359,7 @@ export function CropAdvisorView() {
 
         <div className="lg:col-span-8">
           {loading ? (
-            <div className="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200/80">
+            <div className="space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A]">
               <div className="shimmer-skeleton h-8 w-1/2 rounded-lg" />
               <div className="shimmer-skeleton h-56 w-full rounded-xl" />
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -358,14 +371,15 @@ export function CropAdvisorView() {
           ) : latestCropPlan ? (
             <SoilAndCropResults result={latestCropPlan} />
           ) : (
-            <div className="flex h-full min-h-[380px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#C7D6BE] bg-white/70 p-8 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E6F4EC] text-[#1B4332]">
+            <div className="relative flex h-full min-h-[380px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed border-emerald-900/20 bg-white/80 p-8 text-center dark:border-emerald-400/20 dark:bg-[#131E1A]/80">
+              <WheatStalkFlourish className="absolute -bottom-3 -right-3 h-32 w-28 text-amber-600 opacity-10 dark:text-amber-400 dark:opacity-10" />
+              <div className="flex h-14 w-14 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#E6F4EC] text-[#1B4332] dark:bg-emerald-950/70 dark:text-emerald-300">
                 <SlidersHorizontal className="h-7 w-7" />
               </div>
-              <h3 className="mt-4 text-lg font-bold text-[#1B4332]">
+              <h3 className="mt-4 text-lg font-bold text-[#1B4332] dark:text-emerald-300">
                 Ready for Soil &amp; Crop Analysis
               </h3>
-              <p className="mt-1.5 max-w-md text-sm text-[#546B5C]">
+              <p className="mt-1.5 max-w-md text-sm text-[#546B5C] dark:text-slate-400">
                 Tune your N-P-K, pH, rainfall, and season parameters on the left
                 and click <strong>{t.advisor.generateBtn}</strong> to query
                 Gemini AI.

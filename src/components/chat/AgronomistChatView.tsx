@@ -15,6 +15,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { BackButton } from "@/components/common/BackButton";
 import { useApp } from "@/context/AppContext";
 import { LANGUAGE_LABELS } from "@/lib/i18n";
 import type { ChatMessage, Language } from "@/lib/types";
@@ -56,7 +57,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
   return parts.map((part, idx) => {
     if (part.startsWith("**") && part.endsWith("**")) {
       return (
-        <strong key={idx} className="font-bold text-[#16241B]">
+        <strong key={idx} className="font-bold text-[#16241B] dark:text-slate-100">
           {part.slice(2, -2)}
         </strong>
       );
@@ -303,12 +304,15 @@ export function AgronomistChatView() {
 
   return (
     <div className="flex flex-col gap-4">
+      <div>
+        <BackButton />
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#1B4332]">
+          <h1 className="text-2xl font-extrabold text-[#1B4332] dark:text-emerald-300">
             {t.chat.title}
           </h1>
-          <p className="mt-1 text-sm text-[#546B5C]">{t.chat.subtitle}</p>
+          <p className="mt-1 text-sm text-[#546B5C] dark:text-slate-400">{t.chat.subtitle}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -317,7 +321,7 @@ export function AgronomistChatView() {
             disabled={chatLoading}
             onClick={() => void refreshChatHistory(true)}
             aria-label="Refresh chat history"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4DFCC] bg-white px-3 py-2 text-xs font-bold text-[#1B4332] transition hover:bg-[#EDF3E8] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4DFCC] bg-white px-3 py-2 text-xs font-bold text-[#1B4332] transition hover:bg-[#EDF3E8] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-slate-800"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${chatLoading ? "animate-spin" : ""}`}
@@ -329,7 +333,7 @@ export function AgronomistChatView() {
             <button
               type="button"
               onClick={() => void clearChatHistory()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4DFCC] bg-white px-3 py-2 text-xs font-bold text-[#546B5C] transition hover:border-[#DC2626] hover:text-[#DC2626]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4DFCC] bg-white px-3 py-2 text-xs font-bold text-[#546B5C] transition hover:border-[#DC2626] hover:text-[#DC2626] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-red-500 dark:hover:text-red-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
               {t.chat.clearChat}
@@ -338,8 +342,8 @@ export function AgronomistChatView() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[#DDE6D5] bg-white p-3.5 shadow-xs">
-        <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1B4332]">
+      <div className="rounded-2xl border border-emerald-900/10 bg-white p-3.5 shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A]">
+        <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1B4332] dark:text-emerald-300">
           <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
           {t.chat.quickPromptsTitle}
         </p>
@@ -350,7 +354,7 @@ export function AgronomistChatView() {
               type="button"
               disabled={sending}
               onClick={() => sendMessage(chip)}
-              className="rounded-full border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-1.5 text-xs font-semibold text-[#1B4332] transition hover:border-[#40916C] hover:bg-[#E6F4EC] disabled:opacity-50"
+              className="rounded-full border border-emerald-900/15 bg-[#FAFBF7] px-3 py-1.5 text-xs font-semibold text-[#1B4332] transition-all duration-300 hover:border-[#40916C] hover:bg-[#E6F4EC] disabled:opacity-50 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-300 dark:hover:border-emerald-400/40 dark:hover:bg-[#1B2A24]"
             >
               {chip}
             </button>
@@ -358,7 +362,7 @@ export function AgronomistChatView() {
         </div>
       </div>
 
-      <div className="flex h-[500px] flex-col rounded-2xl border border-[#DDE6D5] bg-white shadow-xs">
+      <div className="flex h-[500px] flex-col rounded-2xl border border-emerald-900/10 bg-white shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A]">
         <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           {chatLoadError && (
             <div
@@ -386,13 +390,13 @@ export function AgronomistChatView() {
             </div>
           ) : chatMessages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E6F4EC] text-[#1B4332]">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E6F4EC] text-[#1B4332] dark:bg-emerald-950/70 dark:text-emerald-300">
                 <Bot className="h-7 w-7" />
               </div>
-              <p className="mt-3 text-base font-bold text-[#1B4332]">
+              <p className="mt-3 text-base font-bold text-[#1B4332] dark:text-emerald-300">
                 AgriSmart AI Agronomist Ready
               </p>
-              <p className="mt-1 max-w-md text-xs text-[#546B5C]">
+              <p className="mt-1 max-w-md text-xs text-[#546B5C] dark:text-slate-400">
                 Tap a quick prompt above, type a field question, or press the
                 microphone button to speak in {LANGUAGE_LABELS[language].native}.
                 All messages sync to Supabase.
@@ -408,7 +412,7 @@ export function AgronomistChatView() {
                   className={`flex gap-3 ${isUser ? "justify-end" : "justify-start"}`}
                 >
                   {!isUser && (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1B4332] text-white">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1B4332] text-white dark:bg-emerald-600">
                       <Bot className="h-4 w-4" />
                     </div>
                   )}
@@ -416,8 +420,8 @@ export function AgronomistChatView() {
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 sm:max-w-[75%] ${
                       isUser
-                        ? "bg-[#1B4332] text-white"
-                        : "border border-[#E4ECDE] bg-[#FAFDF8] text-[#16241B]"
+                        ? "bg-[#064E3B] text-white dark:bg-emerald-700"
+                        : "border border-emerald-900/10 bg-[#FAFBF7] text-[#16241B] dark:border-emerald-400/15 dark:bg-[#0D1512]/80 dark:text-emerald-50"
                     }`}
                   >
                     {msg.contextTag && (
@@ -518,7 +522,7 @@ export function AgronomistChatView() {
             e.preventDefault();
             sendMessage(inputText);
           }}
-          className="flex items-center gap-2 border-t border-[#E4ECDE] p-3"
+          className="flex items-center gap-2 border-t border-[#E4ECDE] p-3 dark:border-slate-800"
         >
           <button
             type="button"
@@ -527,8 +531,8 @@ export function AgronomistChatView() {
             title={listening ? t.chat.listening : "Speak query"}
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition ${
               listening
-                ? "animate-pulse border-[#DC2626] bg-[#FEE2E2] text-[#DC2626]"
-                : "border-[#D4DFCC] bg-[#FAFDF8] text-[#1B4332] hover:bg-[#EDF3E8]"
+                ? "animate-pulse border-[#DC2626] bg-[#FEE2E2] text-[#DC2626] dark:bg-red-950/70"
+                : "border-[#D4DFCC] bg-[#FAFDF8] text-[#1B4332] hover:bg-[#EDF3E8] dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300 dark:hover:bg-slate-700"
             }`}
           >
             {listening ? (
@@ -543,13 +547,13 @@ export function AgronomistChatView() {
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder={listening ? t.chat.listening : t.chat.placeholder}
-            className="min-w-0 flex-1 rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3.5 py-2.5 text-sm text-[#16241B] placeholder:text-[#7A8F81] focus:border-[#1B4332] focus:bg-white focus:outline-none"
+            className="min-w-0 flex-1 rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3.5 py-2.5 text-sm text-[#16241B] placeholder:text-[#7A8F81] focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
           />
 
           <button
             type="submit"
             disabled={!inputText.trim() || sending}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#1B4332] px-4 text-xs font-bold text-white transition hover:bg-[#143326] disabled:opacity-50 sm:text-sm"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#1B4332] px-4 text-xs font-bold text-white transition hover:bg-[#143326] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500 sm:text-sm"
           >
             <Send className="h-4 w-4" />
             <span className="hidden sm:inline">{t.chat.send}</span>

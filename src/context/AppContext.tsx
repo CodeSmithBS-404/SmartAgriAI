@@ -7,6 +7,7 @@ import React, {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { useRouter } from "next/navigation";
 import { TRANSLATIONS, type Translations } from "@/lib/i18n";
@@ -46,8 +47,52 @@ export interface MandiFilters {
   market: string;
 }
 
+export type ThemeMode = "light" | "dark";
+
 const LOCATION_STORAGE_KEY = "agrismart_global_location_v1";
+const THEME_STORAGE_KEY = "agrismart_theme_v1";
+const THEME_EVENT_NAME = "agrismart-theme-change";
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const VALID_TABS: readonly NavTab[] = [
+  "dashboard",
+  "scanner",
+  "advisor",
+  "chat",
+  "market",
+  "history",
+];
+
+function subscribeTheme(callback: () => void) {
+  window.addEventListener(THEME_EVENT_NAME, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(THEME_EVENT_NAME, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function getThemeSnapshot(): ThemeMode {
+  if (typeof document === "undefined") return "light";
+  return document.documentElement.classList.contains("dark") ? "dark" : "light";
+}
+
+function getThemeServerSnapshot(): ThemeMode {
+  return "light";
+}
+
+function applyThemeToDom(next: ThemeMode) {
+  if (typeof document !== "undefined") {
+    document.documentElement.classList.toggle("dark", next === "dark");
+  }
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, next);
+  } catch {
+    // Ignore storage errors
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(THEME_EVENT_NAME));
+  }
+}
 
 const DEFAULT_GLOBAL_LOCATION: GlobalLocation = {
   city: "Siliguri",
@@ -162,6 +207,10 @@ export interface ToastNotification {
 interface AppContextValue {
   activeTab: NavTab;
   setActiveTab: (tab: NavTab) => void;
+  hasAppTabHistory: boolean;
+  theme: ThemeMode;
+  setTheme: (mode: ThemeMode) => void;
+  toggleTheme: () => void;
   language: Language;
   setLanguage: (lang: Language) => void;
   t: Translations;
@@ -173,7 +222,7 @@ interface AppContextValue {
   showToast: (message: string, type?: ToastNotification["type"]) => void;
   showError: (message: string) => void;
   clearError: () => void;
-  signOut: () => Promise<void>;
+  signOut: (reason?: "inactive") => Promise<void>;
   // Single source of truth for global location
   location: GlobalLocation;
   locationReady: boolean;
@@ -203,7 +252,12 @@ interface AppContextValue {
   mandiLoading: boolean;
   mandiError: string | null;
   mandiFilters: MandiFilters;
-  fetchMandiPrices: (filters?: MandiFilters, force?: boolean) => Promise<void>;
+  mandiManualOverride: boolean;
+  fetchMandiPrices: (
+    filters?: MandiFilters,
+    force?: boolean,
+    manual?: boolean
+  ) => Promise<void>;
   // Crop Advisor
   latestCropPlan: CropAdvisorResult | null;
   setLatestCropPlan: (plan: CropAdvisorResult | null) => void;
@@ -315,17 +369,22 @@ function readLocationFromLocalStorage(): GlobalLocation | null {
       typeof parsed.lat === "number" &&
       typeof parsed.lon === "number"
     ) {
+      const country = (parsed.country || "IN").trim().toUpperCase();
       return {
         city: parsed.city,
-        state: parsed.state || inferStateFromLocation(parsed.city),
+        district: parsed.district,
+        state:
+          country === "IN"
+            ? normalizeIndianStateName(
+                parsed.state || inferStateFromLocation(parsed.city)
+              )
+            : parsed.state || "",
         lat: parsed.lat,
         lon: parsed.lon,
-        country: parsed.country || "IN",
+        country,
         label:
           parsed.label ||
-          [parsed.city, parsed.state, parsed.country || "IN"]
-            .filter(Boolean)
-            .join(", "),
+          [parsed.city, parsed.state, country].filter(Boolean).join(", "),
       };
     }
   } catch {
@@ -334,10 +393,122 @@ function readLocationFromLocalStorage(): GlobalLocation | null {
   return null;
 }
 
+function parseSavedLocationLabel(savedLabel: string): {
+  city: string;
+  state: string;
+  country: string;
+} {
+  const parts = savedLabel
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (parts.length >= 3) {
+    const last = parts[parts.length - 1];
+    const country = /^[A-Za-z]{2}$/.test(last) ? last.toUpperCase() : "IN";
+    const state =
+      country === "IN"
+        ? normalizeIndianStateName(parts[1] || inferStateFromLocation(savedLabel))
+        : parts[1] || "";
+    return { city: parts[0], state, country };
+  }
+
+  if (parts.length === 2) {
+    if (/^[A-Za-z]{2}$/.test(parts[1])) {
+      const country = parts[1].toUpperCase();
+      return {
+        city: parts[0],
+        state: country === "IN" ? inferStateFromLocation(parts[0]) : "",
+        country,
+      };
+    }
+    const inferred = inferStateFromLocation(savedLabel);
+    return {
+      city: parts[0],
+      state: normalizeIndianStateName(parts[1] || inferred),
+      country: "IN",
+    };
+  }
+
+  return {
+    city: savedLabel,
+    state: inferStateFromLocation(savedLabel),
+    country: "IN",
+  };
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
+  const [activeTab, setActiveTabState] = useState<NavTab>("dashboard");
+  const activeTabRef = useRef<NavTab>("dashboard");
+  const [tabHistoryDepth, setTabHistoryDepth] = useState(0);
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    getThemeServerSnapshot
+  );
   const [language, setLanguageState] = useState<Language>("en");
+
+  const setTheme = useCallback((mode: ThemeMode) => {
+    applyThemeToDom(mode);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    const current = getThemeSnapshot();
+    applyThemeToDom(current === "dark" ? "light" : "dark");
+  }, []);
+
+  // Sync ?tab= URL parameter cleanly on initial mount & browser back/forward navigation
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const readTabFromUrl = (): NavTab => {
+      const param = new URLSearchParams(window.location.search).get("tab");
+      return VALID_TABS.includes(param as NavTab)
+        ? (param as NavTab)
+        : "dashboard";
+    };
+
+    const syncFromUrl = () => {
+      const next = readTabFromUrl();
+      activeTabRef.current = next;
+      setActiveTabState(next);
+    };
+
+    void Promise.resolve().then(() => {
+      if (window.location.pathname.startsWith("/dashboard")) {
+        syncFromUrl();
+      }
+    });
+
+    const handlePopState = () => {
+      if (window.location.pathname.startsWith("/dashboard")) {
+        syncFromUrl();
+        setTabHistoryDepth((d) => Math.max(0, d - 1));
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, []);
+
+  const setActiveTab = useCallback((nextTab: NavTab) => {
+    if (activeTabRef.current === nextTab) return;
+    activeTabRef.current = nextTab;
+    setActiveTabState(nextTab);
+    if (
+      typeof window !== "undefined" &&
+      window.location.pathname.startsWith("/dashboard")
+    ) {
+      const targetUrl =
+        nextTab === "dashboard" ? "/dashboard" : `/dashboard?tab=${nextTab}`;
+      window.history.pushState({ agriTab: nextTab }, "", targetUrl);
+      setTabHistoryDepth((d) => d + 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, []);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [toast, setToast] = useState<ToastNotification | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -368,6 +539,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [mandiData, setMandiData] = useState<MandiPricesResponse | null>(null);
   const [mandiLoading, setMandiLoading] = useState(false);
   const [mandiError, setMandiError] = useState<string | null>(null);
+  const [mandiManualOverride, setMandiManualOverride] = useState(false);
+  const mandiManualOverrideRef = useRef(false);
   const [mandiFilters, setMandiFilters] = useState<MandiFilters>({
     state: DEFAULT_GLOBAL_LOCATION.state,
     district: DEFAULT_GLOBAL_LOCATION.city,
@@ -553,13 +726,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const savedLon = profile?.farmLon ?? authUser.farmLon ?? null;
 
       if (savedLabel && savedLat !== null && savedLon !== null) {
-        const parts = savedLabel.split(",").map((s) => s.trim());
+        const parsed = parseSavedLocationLabel(savedLabel);
         const resolved: GlobalLocation = {
-          city: parts[0] || savedLabel,
-          state: normalizeIndianStateName(
-            parts[1] || inferStateFromLocation(savedLabel)
-          ),
-          country: parts[2] || "IN",
+          city: parsed.city,
+          state: parsed.state,
+          country: parsed.country,
           lat: savedLat,
           lon: savedLon,
           label: savedLabel,
@@ -584,13 +755,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           : null;
         const top = geoJson?.results?.[0];
         if (top) {
+          const topCountry = (top.country || "IN").trim().toUpperCase();
           const resolved: GlobalLocation = {
             city: top.name,
             district: top.district || undefined,
-            state: normalizeIndianStateName(
-              top.state || inferStateFromLocation(top.label)
-            ),
-            country: top.country || "IN",
+            state:
+              topCountry === "IN"
+                ? normalizeIndianStateName(
+                    top.state || inferStateFromLocation(top.label)
+                  )
+                : top.state || "",
+            country: topCountry,
             lat: top.lat,
             lon: top.lon,
             label: top.label,
@@ -626,19 +801,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           })
         : null;
 
+      const ipCountry = (ipJson?.country || "IN").trim().toUpperCase();
       const resolved: GlobalLocation =
         ipJson?.city &&
         typeof ipJson.lat === "number" &&
         typeof ipJson.lon === "number"
           ? {
               city: ipJson.city,
-              state: ipJson.state || inferStateFromLocation(ipJson.city),
-              country: ipJson.country || "IN",
+              state:
+                ipCountry === "IN"
+                  ? normalizeIndianStateName(
+                      ipJson.state || inferStateFromLocation(ipJson.city)
+                    )
+                  : ipJson.state || "",
+              country: ipCountry,
               lat: ipJson.lat,
               lon: ipJson.lon,
               label:
                 ipJson.label ||
-                [ipJson.city, ipJson.state, ipJson.country || "IN"]
+                [ipJson.city, ipJson.state, ipCountry]
                   .filter(Boolean)
                   .join(", "),
             }
@@ -716,9 +897,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (
       filters?: MandiFilters,
       force = false,
-      signal?: AbortSignal
+      signal?: AbortSignal,
+      manual?: boolean
     ) => {
       if (!authUser) return;
+      if (typeof manual === "boolean") {
+        mandiManualOverrideRef.current = manual;
+        setMandiManualOverride(manual);
+      }
       const target = filters ?? mandiFiltersRef.current;
       const filterKey = `${target.state}|${target.district || ""}|${target.commodity}|${target.market}`;
 
@@ -775,21 +961,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [authUser, ensureAuthSession, showError]
   );
 
-  // Auto-sync Mandi Market Prices whenever global location.state, location.district, or location.city changes
+  // Auto-sync Mandi Market Prices from global location:
+  // - Respected only when no manual Mandi filter override is active
+  // - Indian locations sync State/District; non-India locations default to All-India benchmark prices
   useEffect(() => {
     if (!authUser || !locationReady) return;
+    if (mandiManualOverrideRef.current) return;
+
     const controller = new AbortController();
     const syncMandi = async () => {
       await Promise.resolve();
-      if (controller.signal.aborted) return;
-      const syncedFilters: MandiFilters = {
-        state: normalizeIndianStateName(
-          location.state || inferStateFromLocation(location.city)
-        ),
-        district: location.district || location.city,
-        commodity: "",
-        market: "",
-      };
+      if (controller.signal.aborted || mandiManualOverrideRef.current) return;
+      const isIndia = (location.country || "IN").toUpperCase() === "IN";
+      const syncedFilters: MandiFilters = isIndia
+        ? {
+            state: normalizeIndianStateName(
+              location.state || inferStateFromLocation(location.city)
+            ),
+            district: location.district || location.city,
+            commodity: "",
+            market: "",
+          }
+        : {
+            state: "",
+            district: "",
+            commodity: "",
+            market: "",
+          };
       await fetchMandiPrices(syncedFilters, false, controller.signal);
     };
     void syncMandi();
@@ -798,6 +996,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [
     authUser,
+    location.country,
     location.state,
     location.district,
     location.city,
@@ -984,16 +1183,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const selectLocation = useCallback(
     async (loc: GeoLocationOption) => {
-      const resolvedState = normalizeIndianStateName(
-        loc.state || inferStateFromLocation(loc.label)
-      );
+      const countryCode = (loc.country || "IN").trim().toUpperCase();
+      const isIndia = countryCode === "IN";
+      const resolvedState = isIndia
+        ? normalizeIndianStateName(
+            loc.state || inferStateFromLocation(loc.label)
+          )
+        : (loc.state || "").trim();
+
+      // Only reset manual Mandi filters when user explicitly selects a new Indian location
+      if (isIndia) {
+        mandiManualOverrideRef.current = false;
+        setMandiManualOverride(false);
+      }
+
       const nextGlobal: GlobalLocation = {
         city: loc.name,
-        district: loc.district || undefined,
+        district: isIndia ? loc.district || undefined : undefined,
         state: resolvedState,
         lat: loc.lat,
         lon: loc.lon,
-        country: loc.country || "IN",
+        country: countryCode,
         label: loc.label,
       };
 
@@ -1322,25 +1532,43 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setActiveTab("chat");
       void sendChatMessage(prompt, `${report.cropName} • ${report.diseaseName}`);
     },
-    [sendChatMessage]
+    [sendChatMessage, setActiveTab]
   );
 
-  const signOut = useCallback(async () => {
-    try {
-      const supabase = createClient();
-      await supabase.auth.signOut();
-    } finally {
-      authConfirmedRef.current = null;
-      locationInitializedForUserRef.current = null;
-      profileFetchedAtRef.current = null;
-      scansFetchedAtRef.current = null;
-      chatFetchedAtRef.current = null;
-      mandiFetchedAtRef.current = null;
-      setAuthUser(null);
-      router.push("/login");
-      router.refresh();
-    }
-  }, [router]);
+  const signOut = useCallback(
+    async (reason?: "inactive") => {
+      try {
+        const supabase = createClient();
+        await supabase.auth.signOut();
+      } finally {
+        authConfirmedRef.current = null;
+        locationInitializedForUserRef.current = null;
+        profileFetchedAtRef.current = null;
+        scansFetchedAtRef.current = null;
+        chatFetchedAtRef.current = null;
+        mandiFetchedAtRef.current = null;
+        setAuthUser(null);
+        setSavedScans([]);
+        setChatMessages([]);
+        setWeather(null);
+        setMandiData(null);
+        setLatestCropPlan(null);
+        setInspectedScan(null);
+        activeTabRef.current = "dashboard";
+        setActiveTabState("dashboard");
+        try {
+          localStorage.removeItem(LOCATION_STORAGE_KEY);
+        } catch {
+          // Ignore storage errors
+        }
+        const target =
+          reason === "inactive" ? "/login?reason=inactive" : "/login";
+        router.replace(target);
+        router.refresh();
+      }
+    },
+    [router]
+  );
 
   const refreshProfile = useCallback(
     async (force = true) => {
@@ -1373,6 +1601,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       value={{
         activeTab,
         setActiveTab,
+        hasAppTabHistory: tabHistoryDepth > 0,
+        theme,
+        setTheme,
+        toggleTheme,
         language,
         setLanguage,
         t,
@@ -1409,8 +1641,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         mandiLoading,
         mandiError,
         mandiFilters,
-        fetchMandiPrices: (filters, force) =>
-          fetchMandiPrices(filters, force),
+        mandiManualOverride,
+        fetchMandiPrices: (filters, force, manual) =>
+          fetchMandiPrices(filters, force, undefined, manual),
         latestCropPlan,
         setLatestCropPlan,
         chatMessages,

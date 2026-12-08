@@ -34,7 +34,8 @@
 
 ### 2. All-India Location Intelligence & Global Sync (`AppContext` + `/api/geocode` + `/api/ip-location`)
 - **Single Source of Truth:** Unified `location` state (`city`, `district`, `state`, `lat`, `lon`, `country`, `label`) in `src/context/AppContext.tsx`, persisted to `localStorage` and synced to the user's Supabase profile + auth metadata.
-- **Reactive Cross-Tab Synchronization:** Updating the top-bar location (or GPS auto-detect) automatically cancels stale requests via `AbortController` and refreshes **Weather & Spray Advisory**, **Mandi Market Prices**, and **AI Crop Advisor** regional context simultaneously.
+- **Reactive Cross-Tab Synchronization:** Updating the top-bar location (or GPS auto-detect) automatically cancels stale requests via `AbortController` and refreshes **Weather & Spray Advisory** and **AI Crop Advisor** for any global location, while syncing **Mandi Market Prices** for Indian locations (`country === "IN"`).
+- **Graceful Non-India Handling & Filter Coexistence:** Selecting international cities (e.g., `New York, US`) updates Weather & Crop Advisor normally while automatically switching the Homepage Mandi ticker (`All India (AGMARKNET)` badge) and Mandi Prices page (with a dismissible info banner) to All-India benchmark prices. Manual State, District, Commodity, or Market selections inside the Mandi tab are preserved and never overwritten unless a new Indian location is selected in the TopBar.
 - **Cities, Towns, Villages & 6-Digit PIN Codes:** `LocationAutocomplete.tsx` uses a `300ms` debounce and `AbortController` race-condition protection against `/api/geocode`, combining:
   - OpenWeather Zip Geocoding (`/geo/1.0/zip?zip={pin},IN`) + reverse enrichment for 6-digit Indian PIN codes (e.g., `734001`, `800001`).
   - OpenWeather Direct Geocoding prioritized for `IN`.
@@ -55,9 +56,14 @@
 - **Hyperlocal Weather & Spray Window (`/api/weather`):** Uses exact geocoded `lat` and `lon` for current conditions, 5-day forecasts, and **Good / Caution / Avoid** spray and irrigation recommendations.
 - **Multilingual AI Agronomist Chat (`/api/chat` & `/api/chat-history`):** Supports **English (`en-IN`)**, **Hindi (`hi-IN`)**, and **Bengali (`bn-IN`)** with Web Speech API voice input, speech playback, Markdown tables, and persistent Supabase chat history.
 
-### 5. Authentication & Farmer Profiles (`/login`, `/signup`, `/api/profile`, `/api/scans`)
+### 5. Authentication, Security & Field-Ready UX (`/login`, `/signup`, `/api/profile`, `/api/scans`)
 - **Supabase Auth & Next.js 16 Proxy:** Email/password authentication via `@supabase/ssr`, session refresh in `src/proxy.ts`, `/auth/callback` verification route, and server-side user verification (`requireAuthenticatedUser`) across protected API routes.
 - **Cloud Persistence:** Stores farmer profile (`full_name`, `farm_name`, `farm_location`, preferred language, acreage, primary crop, crop stage, soil type), leaf scan history, and chat transcripts in Supabase PostgreSQL with RLS.
+- **15-Minute Inactivity Auto-Logout (`InactivityGuard`):** Throttled activity monitoring (`mousemove`, `keydown`, `click`, `scroll`, `touchstart`) triggers a 60-second countdown warning modal with a **Stay Logged In** action (`INACTIVITY_LIMIT_MS = 15 * 60 * 1000`). On timeout, signs out via Supabase, clears local session data, and redirects to `/login?reason=inactive` with an inactivity notice banner.
+- **Class-Based Dark Mode & Natural Botanical Palette:** Warm parchment (`#F8F9F4` / `#FAFBF7`) light surfaces with sage-tinted borders (`border-emerald-900/10`) and deep forest-slate (`#0D1512` / `#131E1A`) dark surfaces with muted sage borders (`dark:border-emerald-400/15`). Toggled via **Sun / Moon** buttons in `TopBar.tsx` and auth pages, persisted in `localStorage` (`agrismart_theme_v1`) with an inline pre-paint script in `layout.tsx` to prevent flicker.
+- **Botanical SVG Accents & Reduced-Motion Micro-Interactions:** Lightweight inline wheat stalk & sprouting leaf flourishes (`src/components/common/BotanicalAccents.tsx`) with `pointer-events-none`, centered botanical section dividers, organic leaf-inspired asymmetrical corner accents (`rounded-tl-2xl rounded-br-2xl`), slow CSS wind sway (`@keyframes botanical-sway`), silky hover lifts, and `prefers-reduced-motion` accessibility guards.
+- **Live-Rotating Homepage Mandi Feed:** Auto-cycles through top regional crop prices every 4.5 seconds on the Dashboard **Top Market Price** card with a pulsing live indicator dot, Framer Motion slide/fade transitions, pause-on-hover, trend delta badge, and manual prev/next/dot controls.
+- **Clickable Brand Navigation & Contextual `<BackButton />`:** Clicking the SmartAgri AI brand icon/title in the sidebar, TopBar, or auth pages returns home (`/dashboard` or `/`), while `<BackButton />` (`useRouter().back()` with `/dashboard` fallback and `?tab=` history sync) provides one-tap back navigation on inner views (`Leaf Scanner`, `Mandi Prices`, `Crop Advisor`, `AI Chat`, and `History & Profile`).
 
 ---
 
@@ -105,7 +111,8 @@ SmartAgri/
     │       └── weather/route.ts       # OpenWeatherMap current + 5-day forecast & advisories
     ├── components/
     │   ├── HomeClient.tsx             # Authenticated dashboard workspace coordinator
-    │   ├── common/LocationAutocomplete.tsx
+    │   ├── auth/InactivityGuard.tsx   # 15-min inactivity tracker + 60s countdown warning modal
+    │   ├── common/ (BackButton.tsx, BotanicalAccents.tsx, LocationAutocomplete.tsx)
     │   ├── layout/ (AppShell.tsx, TopBar.tsx)
     │   ├── dashboard/ (DashboardView.tsx, WeatherForecastChart.tsx)
     │   ├── scanner/ (LeafScannerView.tsx, DiagnosisReportCard.tsx)
