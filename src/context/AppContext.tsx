@@ -642,6 +642,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (target.commodity.trim())
           params.set("commodity", target.commodity.trim());
         if (target.market.trim()) params.set("market", target.market.trim());
+        if (force) params.set("refresh", "1");
 
         const res = await fetch(`/api/mandi-prices?${params.toString()}`, {
           cache: "no-store",

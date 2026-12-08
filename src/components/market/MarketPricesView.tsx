@@ -17,6 +17,8 @@ import {
   AlertCircle,
   Calculator,
   Filter,
+  Info,
+  Radio,
   RefreshCw,
   RotateCcw,
   TrendingUp,
@@ -141,26 +143,34 @@ export function MarketPricesView() {
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={mandiLoading}
-          onClick={() =>
-            void fetchMandiPrices(
-              {
-                state: stateFilter,
-                commodity: commodityFilter,
-                market: marketFilter,
-              },
-              true
-            )
-          }
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4DFCC] bg-white px-3.5 py-2 text-xs font-bold text-[#1B4332] shadow-xs transition hover:bg-[#EDF3E8] disabled:opacity-60"
-        >
-          <RefreshCw
-            className={`h-3.5 w-3.5 ${mandiLoading ? "animate-spin" : ""}`}
-          />
-          Refresh Prices
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {mandiData?.source === "live" && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200">
+              <Radio className="h-3.5 w-3.5 text-[#10B981]" />
+              Live AGMARKNET Feed
+            </span>
+          )}
+          <button
+            type="button"
+            disabled={mandiLoading}
+            onClick={() =>
+              void fetchMandiPrices(
+                {
+                  state: stateFilter,
+                  commodity: commodityFilter,
+                  market: marketFilter,
+                },
+                true
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-[#064E3B] shadow-xs ring-1 ring-slate-200/80 transition hover:bg-emerald-50 disabled:opacity-60"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${mandiLoading ? "animate-spin" : ""}`}
+            />
+            Refresh Prices
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -212,6 +222,38 @@ export function MarketPricesView() {
                 Clear
               </button>
             </div>
+
+            {mandiData?.source === "fallback" && !mandiLoading && (
+              <div
+                role="status"
+                className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900 ring-1 ring-amber-200"
+              >
+                <div className="flex items-center gap-2">
+                  <Info className="h-4 w-4 shrink-0 text-[#D97706]" />
+                  <span>
+                    Showing cached indicative mandi prices — AGMARKNET is
+                    temporarily unreachable
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void fetchMandiPrices(
+                      {
+                        state: stateFilter,
+                        commodity: commodityFilter,
+                        market: marketFilter,
+                      },
+                      true
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-950 transition hover:bg-amber-200"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  Try Live
+                </button>
+              </div>
+            )}
 
             {mandiError && (
               <div

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getCuratedMandiFallback } from "@/lib/mandi-fallback";
 import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
 import type {
   MandiPriceRecord,
@@ -26,6 +27,13 @@ interface DataGovResponse {
 }
 
 const AGMARKNET_RESOURCE_ID = "9ef84268-d588-465a-a308-a864a43d0070";
+const SERVER_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const REQUEST_TIMEOUT_MS = 8000; // 8 seconds
+
+const serverCache = new Map<
+  string,
+  { payload: MandiPricesResponse; expiresAt: number }
+>();
 
 function toTitleCase(input: string): string {
   return input
@@ -81,25 +89,88 @@ function buildTrend7d(records: MandiPriceRecord[]): MandiTrendPoint[] {
     }));
 }
 
+async function fetchWithRetry(url: string): Promise<Response> {
+  const headers: Record<string, string> = {
+    "User-Agent":
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    Accept: "application/json",
+  };
+
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        method: "GET",
+        headers,
+        cache: "no-store",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      return res;
+    } catch (err) {
+      lastError = err;
+      console.warn(`[AGMARKNET] Fetch attempt ${attempt} failed:`, {
+        message: err instanceof Error ? err.message : String(err),
+      });
+      if (attempt === 1) {
+        await new Promise((r) => setTimeout(r, 400));
+      }
+    }
+  }
+  throw lastError;
+}
+
+function buildFallbackPayload(
+  filters: { state: string; commodity: string; market: string },
+  reason?: string
+): MandiPricesResponse {
+  const { records, trend7d } = getCuratedMandiFallback(filters);
+  return {
+    records,
+    trend7d,
+    total: records.length,
+    source: "fallback",
+    notice:
+      reason ||
+      "Showing cached indicative mandi prices — AGMARKNET is temporarily unreachable",
+    filters,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 export async function GET(request: NextRequest) {
   const { errorResponse } = await requireAuthenticatedUser();
   if (errorResponse) return errorResponse;
-
-  const apiKey = process.env.DATA_GOV_API_KEY?.trim();
-  if (!apiKey) {
-    return NextResponse.json(
-      {
-        error:
-          "DATA_GOV_API_KEY is missing. Add your data.gov.in API key to .env.local to load live AGMARKNET mandi prices.",
-      },
-      { status: 500 }
-    );
-  }
 
   const { searchParams } = new URL(request.url);
   const stateParam = searchParams.get("state")?.trim() || "";
   const commodityParam = searchParams.get("commodity")?.trim() || "";
   const marketParam = searchParams.get("market")?.trim() || "";
+  const forceRefresh = searchParams.get("refresh") === "1";
+
+  const filters = {
+    state: stateParam,
+    commodity: commodityParam,
+    market: marketParam,
+  };
+  const cacheKey = `${stateParam.toLowerCase()}|${commodityParam.toLowerCase()}|${marketParam.toLowerCase()}`;
+
+  // 15-minute server-side in-memory cache
+  if (!forceRefresh) {
+    const cached = serverCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return NextResponse.json(cached.payload);
+    }
+  }
+
+  const apiKey = process.env.DATA_GOV_API_KEY?.trim();
+  if (!apiKey) {
+    return NextResponse.json(
+      buildFallbackPayload(
+        filters,
+        "Showing cached indicative mandi prices — DATA_GOV_API_KEY is not configured"
+      )
+    );
+  }
 
   const url = new URL(
     `https://api.data.gov.in/resource/${AGMARKNET_RESOURCE_ID}`
@@ -119,23 +190,16 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const res = await fetch(url.toString(), { cache: "no-store" });
+    const res = await fetchWithRetry(url.toString());
     if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      return NextResponse.json(
-        {
-          error:
-            errText && !errText.startsWith("<")
-              ? `AGMARKNET API error (${res.status}): ${errText.slice(0, 140)}`
-              : `AGMARKNET API request failed with status ${res.status}.`,
-        },
-        { status: res.status }
-      );
+      console.warn(`[AGMARKNET] Non-OK response (${res.status}), serving fallback.`);
+      return NextResponse.json(buildFallbackPayload(filters));
     }
 
     const data = (await res.json()) as DataGovResponse;
     if (data.error) {
-      return NextResponse.json({ error: data.error }, { status: 502 });
+      console.warn("[AGMARKNET] API returned error payload, serving fallback:", data.error);
+      return NextResponse.json(buildFallbackPayload(filters));
     }
 
     const rawRecords = Array.isArray(data.records) ? data.records : [];
@@ -167,24 +231,21 @@ export async function GET(request: NextRequest) {
       records,
       trend7d: buildTrend7d(records),
       total: Number(data.total) || records.length,
-      filters: {
-        state: stateParam,
-        commodity: commodityParam,
-        market: marketParam,
-      },
+      source: "live",
+      filters,
       updatedAt: new Date().toISOString(),
     };
 
+    serverCache.set(cacheKey, {
+      payload,
+      expiresAt: Date.now() + SERVER_CACHE_TTL_MS,
+    });
+
     return NextResponse.json(payload);
   } catch (err) {
-    return NextResponse.json(
-      {
-        error:
-          err instanceof Error
-            ? `Failed to reach AGMARKNET (data.gov.in): ${err.message}`
-            : "Failed to fetch live mandi prices.",
-      },
-      { status: 502 }
-    );
+    console.warn("[AGMARKNET] Unreachable, serving curated fallback dataset:", {
+      message: err instanceof Error ? err.message : String(err),
+    });
+    return NextResponse.json(buildFallbackPayload(filters));
   }
 }

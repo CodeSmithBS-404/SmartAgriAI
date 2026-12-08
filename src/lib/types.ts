@@ -162,6 +162,8 @@ export interface MandiPricesResponse {
   records: MandiPriceRecord[];
   trend7d: MandiTrendPoint[];
   total: number;
+  source: "live" | "fallback";
+  notice?: string;
   filters: {
     state: string;
     commodity: string;
