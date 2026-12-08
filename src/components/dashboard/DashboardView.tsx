@@ -7,8 +7,10 @@ import {
   ArrowRight,
   CheckCircle2,
   CloudRain,
+  Crosshair,
   Droplets,
   IndianRupee,
+  Loader2,
   MessageSquareText,
   RefreshCw,
   ScanLine,
@@ -31,7 +33,10 @@ export function DashboardView() {
     profileLoading,
     weather,
     weatherLoading,
+    gpsDetecting,
     fetchWeatherByCity,
+    fetchWeatherByCoords,
+    detectCurrentLocation,
     setActiveTab,
     latestCropPlan,
     mandiData,
@@ -121,11 +126,37 @@ export function DashboardView() {
 
             <button
               type="button"
-              onClick={() =>
-                void fetchWeatherByCity(
-                  weather?.locationName || farmProfile.farmLocation
-                )
-              }
+              onClick={detectCurrentLocation}
+              disabled={gpsDetecting || weatherLoading}
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 disabled:opacity-60"
+            >
+              {gpsDetecting ? (
+                <Loader2 className="h-4 w-4 animate-spin text-[#10B981]" />
+              ) : (
+                <Crosshair className="h-4 w-4 text-[#10B981]" />
+              )}
+              <span>Use Current Location</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  farmProfile.farmLat !== undefined &&
+                  farmProfile.farmLat !== null &&
+                  farmProfile.farmLon !== undefined &&
+                  farmProfile.farmLon !== null
+                ) {
+                  void fetchWeatherByCoords(
+                    farmProfile.farmLat,
+                    farmProfile.farmLon
+                  );
+                } else {
+                  void fetchWeatherByCity(
+                    weather?.locationName || farmProfile.farmLocation || "Siliguri"
+                  );
+                }
+              }}
               disabled={weatherLoading}
               aria-label="Refresh weather"
               className="inline-flex items-center gap-1.5 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 disabled:opacity-60"

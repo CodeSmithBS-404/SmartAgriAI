@@ -12,12 +12,13 @@ import {
   Loader2,
   Lock,
   Mail,
-  MapPin,
   Sprout,
   User,
 } from "lucide-react";
+import { LocationAutocomplete } from "@/components/common/LocationAutocomplete";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import type { GeoLocationOption } from "@/lib/types";
 
 function mapSignupError(message: string): string {
   const lower = message.toLowerCase();
@@ -39,7 +40,8 @@ export default function SignupPage() {
   const supabaseConfigured = isSupabaseConfigured();
 
   const [fullName, setFullName] = useState("");
-  const [farmLocation, setFarmLocation] = useState("");
+  const [selectedLoc, setSelectedLoc] = useState<GeoLocationOption | null>(null);
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -64,7 +66,6 @@ export default function SignupPage() {
     try {
       const supabase = createClient();
       const cleanName = fullName.trim();
-      const cleanLocation = farmLocation.trim() || "Siliguri";
 
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
@@ -72,7 +73,11 @@ export default function SignupPage() {
         options: {
           data: {
             full_name: cleanName,
-            farm_location: cleanLocation,
+            farm_location: selectedLoc?.label || "",
+            farm_city: selectedLoc?.name || "",
+            farm_state: selectedLoc?.state || "",
+            farm_lat: selectedLoc?.lat ?? null,
+            farm_lon: selectedLoc?.lon ?? null,
           },
           emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
@@ -84,9 +89,14 @@ export default function SignupPage() {
         return;
       }
 
-      // Supabase returns empty identities if email is already registered when email confirmation is enabled
-      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-        setErrorMsg("An account with this email already exists. Please sign in instead.");
+      if (
+        data.user &&
+        Array.isArray(data.user.identities) &&
+        data.user.identities.length === 0
+      ) {
+        setErrorMsg(
+          "An account with this email already exists. Please sign in instead."
+        );
         setLoading(false);
         return;
       }
@@ -95,7 +105,7 @@ export default function SignupPage() {
         await supabase.from("profiles").upsert({
           id: data.user.id,
           full_name: cleanName,
-          farm_location: cleanLocation,
+          farm_location: selectedLoc?.label || "",
           preferred_language: "en",
           updated_at: new Date().toISOString(),
         });
@@ -117,36 +127,36 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F7F9F4] px-4 py-10">
-      <div className="w-full max-w-md rounded-3xl border border-[#DDE6D5] bg-white p-6 shadow-sm sm:p-8">
+    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-10">
+      <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-md ring-1 ring-slate-200/80 sm:p-8">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#1B4332] text-white shadow-xs">
-            <Sprout className="h-6 w-6" />
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#064E3B] text-white shadow-xs">
+            <Sprout className="h-6 w-6 text-[#10B981]" />
           </div>
           <div>
-            <h1 className="text-xl font-extrabold text-[#1B4332]">
+            <h1 className="text-xl font-extrabold text-[#064E3B]">
               AgriSmart AI
             </h1>
-            <p className="text-xs font-medium text-[#546B5C]">
+            <p className="text-xs font-medium text-slate-500">
               Create Your Farm Account
             </p>
           </div>
         </div>
 
         {confirmationEmail ? (
-          <div className="mt-6 space-y-4 rounded-2xl border border-[#40916C]/30 bg-[#EDF7F1] p-5 text-sm text-[#1B4332]">
+          <div className="mt-6 space-y-4 rounded-2xl bg-emerald-50 p-5 text-sm text-[#064E3B] ring-1 ring-emerald-200">
             <div className="flex items-center gap-2 font-bold">
-              <CheckCircle2 className="h-5 w-5 text-[#40916C]" />
+              <CheckCircle2 className="h-5 w-5 text-[#10B981]" />
               Confirm your email address
             </div>
-            <p className="text-xs leading-relaxed text-[#2C4032]">
+            <p className="text-xs leading-relaxed text-slate-700">
               We sent a verification link to{" "}
               <strong className="font-bold">{confirmationEmail}</strong>. Click
               the link in your inbox, then sign in to open your dashboard.
             </p>
             <Link
               href="/login"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1B4332] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#143326]"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#043b2d]"
             >
               Go to Sign In <ArrowRight className="h-4 w-4" />
             </Link>
@@ -154,12 +164,12 @@ export default function SignupPage() {
         ) : (
           <>
             <div className="mt-6">
-              <h2 className="text-2xl font-extrabold text-[#16241B]">
+              <h2 className="text-2xl font-extrabold text-slate-900">
                 Create account
               </h2>
-              <p className="mt-1 text-sm text-[#546B5C]">
-                Save leaf disease scans, farm preferences, and AI agronomist
-                chats securely in Supabase.
+              <p className="mt-1 text-sm text-slate-500">
+                Save leaf disease scans, local weather preferences, and AI
+                agronomist chats securely.
               </p>
             </div>
 
@@ -167,12 +177,12 @@ export default function SignupPage() {
               <div>
                 <label
                   htmlFor="signup-fullname"
-                  className="text-xs font-bold uppercase tracking-wide text-[#425A4A]"
+                  className="text-xs font-bold uppercase tracking-wide text-slate-600"
                 >
                   Full Name
                 </label>
                 <div className="relative mt-1">
-                  <User className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B8273]" />
+                  <User className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     id="signup-fullname"
                     type="text"
@@ -180,7 +190,7 @@ export default function SignupPage() {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Rajeshwar Patel"
-                    className="w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] py-2.5 pl-10 pr-3.5 text-sm font-medium text-[#16241B] placeholder:text-[#869B8D] focus:border-[#1B4332] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none"
                   />
                 </div>
               </div>
@@ -188,33 +198,43 @@ export default function SignupPage() {
               <div>
                 <label
                   htmlFor="signup-location"
-                  className="text-xs font-bold uppercase tracking-wide text-[#425A4A]"
+                  className="text-xs font-bold uppercase tracking-wide text-slate-600"
                 >
-                  Farm Location (City / District)
+                  Farm / City Location{" "}
+                  <span className="font-normal lowercase text-slate-400">
+                    (optional)
+                  </span>
                 </label>
-                <div className="relative mt-1">
-                  <MapPin className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B8273]" />
-                  <input
-                    id="signup-location"
-                    type="text"
-                    required
-                    value={farmLocation}
-                    onChange={(e) => setFarmLocation(e.target.value)}
-                    placeholder="Karnal, Haryana"
-                    className="w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] py-2.5 pl-10 pr-3.5 text-sm font-medium text-[#16241B] placeholder:text-[#869B8D] focus:border-[#1B4332] focus:bg-white focus:outline-none"
+                <div className="mt-1">
+                  <LocationAutocomplete
+                    inputId="signup-location"
+                    valueLabel={selectedLoc?.label || ""}
+                    onSelectLocation={(loc) => {
+                      setSelectedLoc(loc);
+                      setLocationNotice(null);
+                    }}
+                    onNotice={(msg) => setLocationNotice(msg)}
+                    placeholder="Search city (e.g. Patna, Siliguri)"
+                    gpsButtonTitle="Detect My Location"
+                    gpsButtonLabel="Detect My Location"
                   />
                 </div>
+                {locationNotice && (
+                  <p className="mt-1 text-[11px] font-medium text-amber-700">
+                    {locationNotice}
+                  </p>
+                )}
               </div>
 
               <div>
                 <label
                   htmlFor="signup-email"
-                  className="text-xs font-bold uppercase tracking-wide text-[#425A4A]"
+                  className="text-xs font-bold uppercase tracking-wide text-slate-600"
                 >
                   Email Address
                 </label>
                 <div className="relative mt-1">
-                  <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B8273]" />
+                  <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     id="signup-email"
                     type="email"
@@ -223,7 +243,7 @@ export default function SignupPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="farmer@example.com"
-                    className="w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] py-2.5 pl-10 pr-3.5 text-sm font-medium text-[#16241B] placeholder:text-[#869B8D] focus:border-[#1B4332] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none"
                   />
                 </div>
               </div>
@@ -231,12 +251,12 @@ export default function SignupPage() {
               <div>
                 <label
                   htmlFor="signup-password"
-                  className="text-xs font-bold uppercase tracking-wide text-[#425A4A]"
+                  className="text-xs font-bold uppercase tracking-wide text-slate-600"
                 >
                   Password
                 </label>
                 <div className="relative mt-1">
-                  <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B8273]" />
+                  <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     id="signup-password"
                     type={showPassword ? "text" : "password"}
@@ -246,13 +266,13 @@ export default function SignupPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimum 6 characters"
-                    className="w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] py-2.5 pl-10 pr-10 text-sm font-medium text-[#16241B] placeholder:text-[#869B8D] focus:border-[#1B4332] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-10 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B8273] hover:text-[#1B4332]"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#064E3B]"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -266,7 +286,7 @@ export default function SignupPage() {
               {errorMsg && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-xl border border-[#DC2626]/30 bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-semibold text-[#991B1B]"
+                  className="flex items-start gap-2 rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-900 ring-1 ring-red-200"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
                   <span>{errorMsg}</span>
@@ -276,7 +296,7 @@ export default function SignupPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1B4332] px-4 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-[#143326] disabled:opacity-60"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-[#043b2d] disabled:opacity-60"
               >
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -287,11 +307,11 @@ export default function SignupPage() {
               </button>
             </form>
 
-            <p className="mt-5 text-center text-xs text-[#546B5C]">
+            <p className="mt-5 text-center text-xs text-slate-500">
               Already have an account?{" "}
               <Link
                 href="/login"
-                className="font-bold text-[#1B4332] underline-offset-2 hover:underline"
+                className="font-bold text-[#064E3B] underline-offset-2 hover:underline"
               >
                 Sign in
               </Link>

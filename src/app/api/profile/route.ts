@@ -47,7 +47,7 @@ export async function GET() {
     const metaLoc =
       typeof user.user_metadata?.farm_location === "string"
         ? user.user_metadata.farm_location.trim()
-        : "Siliguri";
+        : "";
 
     const { data: inserted, error: insertErr } = await supabase
       .from("profiles")
@@ -55,7 +55,7 @@ export async function GET() {
         id: user.id,
         full_name: metaName,
         farm_name: "My Farm",
-        farm_location: metaLoc || "Siliguri",
+        farm_location: metaLoc,
         preferred_language: "en",
         acreage: 2,
         primary_crop: "Wheat",
@@ -122,7 +122,7 @@ export async function PUT(request: NextRequest) {
     id: user.id,
     full_name: body.fullName?.trim() ?? "",
     farm_name: body.farmName?.trim() || "My Farm",
-    farm_location: body.farmLocation?.trim() || "Siliguri",
+    farm_location: body.farmLocation?.trim() ?? "",
     preferred_language:
       body.preferredLanguage === "hi" || body.preferredLanguage === "bn"
         ? body.preferredLanguage

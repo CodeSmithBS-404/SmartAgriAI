@@ -16,6 +16,7 @@ import type {
   CropAdvisorResult,
   DiagnosisReport,
   FarmProfile,
+  GeoLocationOption,
   Language,
   MandiPricesResponse,
   NavTab,
@@ -29,6 +30,8 @@ export interface AuthUser {
   email: string;
   fullName?: string;
   farmLocation?: string;
+  farmLat?: number | null;
+  farmLon?: number | null;
 }
 
 export interface MandiFilters {
@@ -43,7 +46,9 @@ const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const DEFAULT_PROFILE: FarmProfile = {
   fullName: "",
   farmName: "My Farm",
-  farmLocation: DEFAULT_CITY,
+  farmLocation: "",
+  farmLat: null,
+  farmLon: null,
   preferredLanguage: "en",
   acreage: 2,
   primaryCrop: "Wheat",
@@ -159,8 +164,11 @@ interface AppContextValue {
   weather: WeatherResponse | null;
   weatherLoading: boolean;
   weatherError: string | null;
+  gpsDetecting: boolean;
   fetchWeatherByCity: (city: string) => Promise<void>;
   fetchWeatherByCoords: (lat: number, lon: number) => Promise<void>;
+  selectLocation: (loc: GeoLocationOption) => Promise<void>;
+  detectCurrentLocation: () => void;
   // Profile
   farmProfile: FarmProfile;
   profileLoading: boolean;
@@ -210,12 +218,16 @@ function isAbortError(err: unknown): boolean {
 function mapProfileRow(
   row: ProfileRow,
   fallbackFullName?: string,
-  fallbackLocation?: string
+  fallbackLocation?: string,
+  fallbackLat?: number | null,
+  fallbackLon?: number | null
 ): FarmProfile {
   return {
     fullName: row.full_name?.trim() || fallbackFullName || "",
     farmName: row.farm_name || "My Farm",
-    farmLocation: row.farm_location?.trim() || fallbackLocation || DEFAULT_CITY,
+    farmLocation: row.farm_location?.trim() || fallbackLocation || "",
+    farmLat: fallbackLat ?? null,
+    farmLon: fallbackLon ?? null,
     preferredLanguage:
       row.preferred_language === "hi" || row.preferred_language === "bn"
         ? row.preferred_language
@@ -268,46 +280,6 @@ function mapChatRow(row: ChatMessageRow): ChatMessage {
   };
 }
 
-function getBrowserGpsCoords(
-  timeoutMs = 4500
-): Promise<{ lat: number; lon: number } | null> {
-  return new Promise((resolve) => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      resolve(null);
-      return;
-    }
-
-    let settled = false;
-    const timer = window.setTimeout(() => {
-      if (!settled) {
-        settled = true;
-        resolve(null);
-      }
-    }, timeoutMs);
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        if (!settled) {
-          settled = true;
-          window.clearTimeout(timer);
-          resolve({
-            lat: pos.coords.latitude,
-            lon: pos.coords.longitude,
-          });
-        }
-      },
-      () => {
-        if (!settled) {
-          settled = true;
-          window.clearTimeout(timer);
-          resolve(null);
-        }
-      },
-      { timeout: timeoutMs, maximumAge: 300000 }
-    );
-  });
-}
-
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
@@ -330,6 +302,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState<string | null>(null);
+  const [gpsDetecting, setGpsDetecting] = useState(false);
 
   // Mandi state
   const [mandiData, setMandiData] = useState<MandiPricesResponse | null>(null);
@@ -411,15 +384,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (prev?.id === user.id) return prev;
       return user;
     });
-    if (user.fullName || user.farmLocation) {
+    if (user.fullName || user.farmLocation || user.farmLat) {
       setFarmProfile((prev) => {
         const next = {
           ...prev,
           fullName: prev.fullName || user.fullName || "",
-          farmLocation:
-            prev.farmLocation === DEFAULT_CITY && user.farmLocation
-              ? user.farmLocation
-              : prev.farmLocation,
+          farmLocation: prev.farmLocation || user.farmLocation || "",
+          farmLat: prev.farmLat ?? user.farmLat ?? null,
+          farmLon: prev.farmLon ?? user.farmLon ?? null,
         };
         profileRef.current = next;
         return next;
@@ -474,7 +446,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const mapped = mapProfileRow(
             json.profile,
             authUser.fullName,
-            authUser.farmLocation
+            authUser.farmLocation,
+            authUser.farmLat,
+            authUser.farmLon
           );
           profileRef.current = mapped;
           setFarmProfile(mapped);
@@ -676,7 +650,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [authUser, ensureAuthSession, showError]
   );
 
-  // Automatic tab-switch fetching with AbortController & 5-minute TTL caching
+  // Automatic tab-switch fetching with AbortController, 5-minute TTL caching & 3-tier location detection
   useEffect(() => {
     if (!authUser) return;
     const controller = new AbortController();
@@ -686,28 +660,76 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const profile = await loadProfile(false, signal);
       if (signal.aborted) return;
 
-      const resolvedCity =
-        profile?.farmLocation || authUser.farmLocation || DEFAULT_CITY;
+      const savedLocation =
+        profile?.farmLocation?.trim() || authUser.farmLocation?.trim() || "";
+      const savedLat = profile?.farmLat ?? authUser.farmLat ?? null;
+      const savedLon = profile?.farmLon ?? authUser.farmLon ?? null;
       const resolvedLang = profile?.preferredLanguage || "en";
+
+      let effectiveLocationLabel = savedLocation || DEFAULT_CITY;
 
       if (activeTab === "dashboard") {
         if (!isFresh(weatherFetchedAtRef.current)) {
-          const coords = await getBrowserGpsCoords(4000);
-          if (signal.aborted) return;
-          if (coords) {
+          // Tier 1: Saved User Location (coords or city geocoded)
+          if (savedLat !== null && savedLon !== null) {
             await loadWeatherInternal(
-              `/api/weather?lat=${encodeURIComponent(String(coords.lat))}&lon=${encodeURIComponent(String(coords.lon))}&lang=${resolvedLang}`,
+              `/api/weather?lat=${encodeURIComponent(String(savedLat))}&lon=${encodeURIComponent(String(savedLon))}&lang=${resolvedLang}`,
               signal
             );
+          } else if (savedLocation) {
+            const geoRes = await fetch(
+              `/api/geocode?q=${encodeURIComponent(savedLocation)}`,
+              { cache: "no-store", signal }
+            ).catch(() => null);
+            if (signal.aborted) return;
+            const geoJson = geoRes?.ok
+              ? ((await geoRes.json().catch(() => ({}))) as {
+                  results?: GeoLocationOption[];
+                })
+              : null;
+            const top = geoJson?.results?.[0];
+            if (top) {
+              effectiveLocationLabel = top.label;
+              await loadWeatherInternal(
+                `/api/weather?lat=${encodeURIComponent(String(top.lat))}&lon=${encodeURIComponent(String(top.lon))}&lang=${resolvedLang}`,
+                signal
+              );
+            } else {
+              await loadWeatherInternal(
+                `/api/weather?q=${encodeURIComponent(savedLocation)}&lang=${resolvedLang}`,
+                signal
+              );
+            }
           } else {
-            await loadWeatherInternal(
-              `/api/weather?q=${encodeURIComponent(resolvedCity)}&lang=${resolvedLang}`,
-              signal
-            );
+            // Tier 3: Instant IP Fallback (Vercel geolocation headers or localhost default)
+            const ipRes = await fetch("/api/ip-location", {
+              cache: "no-store",
+              signal,
+            }).catch(() => null);
+            if (signal.aborted) return;
+            const ipJson = ipRes?.ok
+              ? ((await ipRes.json().catch(() => ({}))) as {
+                  lat?: number;
+                  lon?: number;
+                  label?: string;
+                })
+              : null;
+            if (ipJson?.lat && ipJson?.lon) {
+              effectiveLocationLabel = ipJson.label || DEFAULT_CITY;
+              await loadWeatherInternal(
+                `/api/weather?lat=${encodeURIComponent(String(ipJson.lat))}&lon=${encodeURIComponent(String(ipJson.lon))}&lang=${resolvedLang}`,
+                signal
+              );
+            } else {
+              await loadWeatherInternal(
+                `/api/weather?q=${encodeURIComponent(DEFAULT_CITY)}&lang=${resolvedLang}`,
+                signal
+              );
+            }
           }
         }
         if (!signal.aborted && !isFresh(mandiFetchedAtRef.current)) {
-          const inferredState = inferStateFromLocation(resolvedCity);
+          const inferredState = inferStateFromLocation(effectiveLocationLabel);
           void fetchMandiPrices(
             { state: inferredState, commodity: "", market: "" },
             false,
@@ -723,7 +745,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         await loadChatHistory(false, signal);
       } else if (activeTab === "market") {
         if (!isFresh(mandiFetchedAtRef.current)) {
-          const inferredState = inferStateFromLocation(resolvedCity);
+          const inferredState = inferStateFromLocation(effectiveLocationLabel);
           const initialFilters =
             mandiFilterKeyRef.current !== ""
               ? mandiFiltersRef.current
@@ -761,7 +783,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
 
         const cleanFullName = profile.fullName.trim();
-        const cleanLocation = profile.farmLocation.trim() || DEFAULT_CITY;
+        const cleanLocation = profile.farmLocation.trim();
 
         const [apiRes, authUpdate] = await Promise.all([
           fetch("/api/profile", {
@@ -777,6 +799,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             data: {
               full_name: cleanFullName,
               farm_location: cleanLocation,
+              farm_lat: profile.farmLat ?? null,
+              farm_lon: profile.farmLon ?? null,
             },
           }),
         ]);
@@ -806,7 +830,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setFarmProfile(updated);
         setAuthUser((prev) =>
           prev
-            ? { ...prev, fullName: cleanFullName, farmLocation: cleanLocation }
+            ? {
+                ...prev,
+                fullName: cleanFullName,
+                farmLocation: cleanLocation,
+                farmLat: profile.farmLat ?? null,
+                farmLon: profile.farmLon ?? null,
+              }
             : prev
         );
         setLanguageState(profile.preferredLanguage);
@@ -821,6 +851,80 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [authUser, showError, showToast]
   );
+
+  const selectLocation = useCallback(
+    async (loc: GeoLocationOption) => {
+      await fetchWeatherByCoords(loc.lat, loc.lon);
+      const nextProfile: FarmProfile = {
+        ...profileRef.current,
+        farmLocation: loc.label,
+        farmLat: loc.lat,
+        farmLon: loc.lon,
+      };
+      profileRef.current = nextProfile;
+      setFarmProfile(nextProfile);
+      if (authUser) {
+        void updateFarmProfile(nextProfile);
+      }
+      showToast(`Weather updated for ${loc.label}`, "success");
+    },
+    [authUser, fetchWeatherByCoords, showToast, updateFarmProfile]
+  );
+
+  const detectCurrentLocation = useCallback(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      showToast(
+        "Browser GPS is unavailable — please search your city above.",
+        "info"
+      );
+      return;
+    }
+
+    setGpsDetecting(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          const res = await fetch(
+            `/api/geocode?lat=${encodeURIComponent(String(lat))}&lon=${encodeURIComponent(String(lon))}`,
+            { cache: "no-store" }
+          );
+          const json = (await res.json().catch(() => ({}))) as {
+            results?: GeoLocationOption[];
+          };
+          const resolved = json.results?.[0];
+          if (resolved) {
+            await selectLocation(resolved);
+          } else {
+            await selectLocation({
+              name: "Current Location",
+              state: "",
+              country: "IN",
+              lat,
+              lon,
+              label: `${lat.toFixed(2)}, ${lon.toFixed(2)}`,
+            });
+          }
+        } catch {
+          showToast(
+            "GPS coordinates found, but city lookup failed. Try searching manually.",
+            "info"
+          );
+        } finally {
+          setGpsDetecting(false);
+        }
+      },
+      () => {
+        setGpsDetecting(false);
+        showToast(
+          "Location permission declined — you can search any city manually.",
+          "info"
+        );
+      },
+      { timeout: 8000, maximumAge: 300000 }
+    );
+  }, [selectLocation, showToast]);
 
   const setLanguage = useCallback(
     (lang: Language) => {
@@ -1136,8 +1240,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         weather,
         weatherLoading,
         weatherError,
+        gpsDetecting,
         fetchWeatherByCity,
         fetchWeatherByCoords,
+        selectLocation,
+        detectCurrentLocation,
         farmProfile,
         profileLoading,
         profileError,

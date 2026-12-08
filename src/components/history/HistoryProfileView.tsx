@@ -13,6 +13,7 @@ import {
   Trash2,
   UserCheck,
 } from "lucide-react";
+import { LocationAutocomplete } from "@/components/common/LocationAutocomplete";
 import { useApp } from "@/context/AppContext";
 import type { FarmProfile, Language, SoilType } from "@/lib/types";
 
@@ -31,7 +32,7 @@ function ProfileEditorForm({
   initialProfile: FarmProfile;
   onSave: (profile: FarmProfile) => Promise<boolean>;
 }) {
-  const { t, fetchWeatherByCity } = useApp();
+  const { t, fetchWeatherByCity, fetchWeatherByCoords, showToast } = useApp();
   const [draft, setDraft] = useState<FarmProfile>(initialProfile);
   const [saving, setSaving] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
@@ -44,7 +45,17 @@ function ProfileEditorForm({
     if (ok) {
       setSavedToast(true);
       setTimeout(() => setSavedToast(false), 2500);
-      if (draft.farmLocation !== initialProfile.farmLocation) {
+      if (
+        draft.farmLat !== undefined &&
+        draft.farmLat !== null &&
+        draft.farmLon !== undefined &&
+        draft.farmLon !== null
+      ) {
+        void fetchWeatherByCoords(draft.farmLat, draft.farmLon);
+      } else if (
+        draft.farmLocation &&
+        draft.farmLocation !== initialProfile.farmLocation
+      ) {
         void fetchWeatherByCity(draft.farmLocation);
       }
     }
@@ -95,7 +106,7 @@ function ProfileEditorForm({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label
             htmlFor="fp-location"
@@ -103,17 +114,24 @@ function ProfileEditorForm({
           >
             Default City / Location
           </label>
-          <input
-            id="fp-location"
-            type="text"
-            required
-            placeholder="e.g. Siliguri"
-            value={draft.farmLocation}
-            onChange={(e) =>
-              setDraft((p) => ({ ...p, farmLocation: e.target.value }))
-            }
-            className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none"
-          />
+          <div className="mt-1">
+            <LocationAutocomplete
+              inputId="fp-location"
+              compact
+              valueLabel={draft.farmLocation}
+              onSelectLocation={(loc) =>
+                setDraft((p) => ({
+                  ...p,
+                  farmLocation: loc.label,
+                  farmLat: loc.lat,
+                  farmLon: loc.lon,
+                }))
+              }
+              onNotice={(msg) => showToast(msg, "info")}
+              placeholder="e.g. Patna, Siliguri"
+              gpsButtonTitle="Detect My Location"
+            />
+          </div>
         </div>
 
         <div>

@@ -183,10 +183,21 @@ export interface MandiPricesResponse {
   updatedAt: string;
 }
 
+export interface GeoLocationOption {
+  name: string;
+  state: string;
+  country: string;
+  lat: number;
+  lon: number;
+  label: string;
+}
+
 export interface FarmProfile {
   fullName: string;
   farmName: string;
   farmLocation: string;
+  farmLat?: number | null;
+  farmLon?: number | null;
   preferredLanguage: Language;
   acreage: number;
   primaryCrop: string;

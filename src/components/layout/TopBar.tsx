@@ -1,15 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
-import {
-  Crosshair,
-  Globe,
-  Loader2,
-  LogOut,
-  Search,
-  Sprout,
-  User,
-} from "lucide-react";
+import React from "react";
+import { Globe, LogOut, Sprout, User } from "lucide-react";
+import { LocationAutocomplete } from "@/components/common/LocationAutocomplete";
 import { useApp } from "@/context/AppContext";
 import { LANGUAGE_LABELS } from "@/lib/i18n";
 import type { Language } from "@/lib/types";
@@ -22,49 +15,13 @@ export function TopBar() {
     displayName,
     signOut,
     farmProfile,
-    updateFarmProfile,
     weather,
-    weatherLoading,
-    fetchWeatherByCity,
-    fetchWeatherByCoords,
-    showError,
+    selectLocation,
     showToast,
   } = useApp();
 
-  const [cityDraft, setCityDraft] = useState<string | null>(null);
-  const [locatingGps, setLocatingGps] = useState(false);
-
-  const cityInput = cityDraft ?? weather?.locationName ?? farmProfile.farmLocation;
-
-  const handleCitySearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = cityInput.trim();
-    if (!clean) return;
-    setCityDraft(null);
-    void fetchWeatherByCity(clean);
-    void updateFarmProfile({ ...farmProfile, farmLocation: clean });
-  };
-
-  const handleUseGps = () => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      showError("Browser GPS geolocation is not supported on this device.");
-      return;
-    }
-    setLocatingGps(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocatingGps(false);
-        setCityDraft(null);
-        void fetchWeatherByCoords(pos.coords.latitude, pos.coords.longitude);
-        showToast("Updated weather from device GPS", "success");
-      },
-      (err) => {
-        setLocatingGps(false);
-        showError(`Location access denied or unavailable: ${err.message}`);
-      },
-      { timeout: 10000 }
-    );
-  };
+  const currentCityLabel =
+    farmProfile.farmLocation || weather?.locationName || "";
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-[#F8FAFC]/95 backdrop-blur-md">
@@ -82,37 +39,18 @@ export function TopBar() {
           </div>
         </div>
 
-        {/* City Search + GPS Weather Trigger */}
-        <form
-          onSubmit={handleCitySearch}
-          className="flex flex-1 items-center gap-1.5 sm:max-w-xs"
-        >
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#10B981]" />
-            <input
-              type="text"
-              value={cityInput}
-              onChange={(e) => setCityDraft(e.target.value)}
-              placeholder="Search city (e.g. Siliguri)"
-              aria-label={t.locationLabel}
-              className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs font-semibold text-slate-900 shadow-xs placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none sm:text-sm"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={handleUseGps}
-            disabled={locatingGps || weatherLoading}
-            title="Use browser GPS coordinates"
-            aria-label="Use browser GPS coordinates"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#064E3B] shadow-xs transition hover:bg-emerald-50 disabled:opacity-50"
-          >
-            {locatingGps ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#10B981]" />
-            ) : (
-              <Crosshair className="h-3.5 w-3.5 text-[#10B981]" />
-            )}
-          </button>
-        </form>
+        {/* Fast-Typing City Autocomplete + GPS Auto-Detect */}
+        <div className="min-w-[230px] flex-1 sm:max-w-md">
+          <LocationAutocomplete
+            compact
+            showSearchButton
+            valueLabel={currentCityLabel}
+            onSelectLocation={(loc) => void selectLocation(loc)}
+            onNotice={(msg) => showToast(msg, "info")}
+            placeholder="Search city (e.g. Patna, Siliguri)"
+            gpsButtonTitle="Use Current Location"
+          />
+        </div>
 
         {/* Right Controls: User Full Name, Language Switcher, Sign Out */}
         <div className="flex items-center gap-2.5">

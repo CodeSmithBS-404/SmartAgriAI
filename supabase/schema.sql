@@ -132,7 +132,7 @@ begin
   values (
     new.id,
     coalesce(new.raw_user_meta_data ->> 'full_name', ''),
-    coalesce(nullif(new.raw_user_meta_data ->> 'farm_location', ''), 'Siliguri'),
+    coalesce(new.raw_user_meta_data ->> 'farm_location', ''),
     'en'
   )
   on conflict (id) do nothing;

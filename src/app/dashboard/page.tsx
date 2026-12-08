@@ -25,6 +25,14 @@ export default async function DashboardPage() {
     typeof user.user_metadata?.farm_location === "string"
       ? user.user_metadata.farm_location.trim()
       : "";
+  const metaLat =
+    typeof user.user_metadata?.farm_lat === "number"
+      ? user.user_metadata.farm_lat
+      : null;
+  const metaLon =
+    typeof user.user_metadata?.farm_lon === "number"
+      ? user.user_metadata.farm_lon
+      : null;
 
   return (
     <HomeClient
@@ -33,6 +41,8 @@ export default async function DashboardPage() {
         email: user.email || "",
         fullName: metaFullName,
         farmLocation: metaLocation,
+        farmLat: metaLat,
+        farmLon: metaLon,
       }}
     />
   );
