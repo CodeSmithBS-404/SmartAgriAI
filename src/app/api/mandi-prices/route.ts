@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  getAgmarknetStateQueryCandidates,
+  normalizeIndianStateName,
+} from "@/lib/india-states";
 import { getCuratedMandiFallback } from "@/lib/mandi-fallback";
 import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
 import type {
@@ -119,19 +123,119 @@ async function fetchWithRetry(url: string): Promise<Response> {
   throw lastError;
 }
 
+function normalizeRecords(rawRecords: DataGovRecord[]): MandiPriceRecord[] {
+  return rawRecords
+    .map((r, idx) => {
+      const minPrice = Number(r.min_price) || 0;
+      const maxPrice = Number(r.max_price) || 0;
+      const modalPrice = Number(r.modal_price) || 0;
+      const market = (r.market || "Unknown Market").trim();
+      const commodity = (r.commodity || "Unknown Commodity").trim();
+      const arrivalDate = (r.arrival_date || "").trim();
+
+      return {
+        id: `${commodity}-${market}-${arrivalDate}-${idx}`,
+        state: normalizeIndianStateName(r.state || ""),
+        district: (r.district || "").trim(),
+        market,
+        commodity,
+        variety: (r.variety || "Standard").trim(),
+        arrivalDate,
+        minPrice,
+        maxPrice,
+        modalPrice,
+      };
+    })
+    .filter((r) => r.modalPrice > 0 || r.maxPrice > 0);
+}
+
+function buildAgmarknetUrl(
+  apiKey: string,
+  filters: { state: string; district: string; commodity: string; market: string }
+): string {
+  const url = new URL(
+    `https://api.data.gov.in/resource/${AGMARKNET_RESOURCE_ID}`
+  );
+  url.searchParams.set("api-key", apiKey);
+  url.searchParams.set("format", "json");
+  url.searchParams.set("limit", "60");
+
+  if (filters.state) {
+    // Keep canonical/alias casing exact (e.g. "NCT of Delhi", "Jammu and Kashmir")
+    url.searchParams.set("filters[state]", filters.state.trim());
+  }
+  if (filters.district) {
+    url.searchParams.set("filters[district]", toTitleCase(filters.district));
+  }
+  if (filters.commodity) {
+    url.searchParams.set("filters[commodity]", toTitleCase(filters.commodity));
+  }
+  if (filters.market) {
+    url.searchParams.set("filters[market]", toTitleCase(filters.market));
+  }
+  return url.toString();
+}
+
+async function queryAgmarknet(
+  apiKey: string,
+  filters: { state: string; district: string; commodity: string; market: string }
+): Promise<{
+  ok: boolean;
+  records: MandiPriceRecord[];
+  total: number;
+  error?: string;
+}> {
+  const res = await fetchWithRetry(buildAgmarknetUrl(apiKey, filters));
+  if (!res.ok) {
+    return {
+      ok: false,
+      records: [],
+      total: 0,
+      error: `HTTP ${res.status}`,
+    };
+  }
+  const data = (await res.json()) as DataGovResponse;
+  if (data.error) {
+    return {
+      ok: false,
+      records: [],
+      total: 0,
+      error: data.error,
+    };
+  }
+  const records = normalizeRecords(
+    Array.isArray(data.records) ? data.records : []
+  );
+  return {
+    ok: true,
+    records,
+    total: Number(data.total) || records.length,
+  };
+}
+
 function buildFallbackPayload(
-  filters: { state: string; commodity: string; market: string },
+  filters: { state: string; district: string; commodity: string; market: string },
   reason?: string
 ): MandiPricesResponse {
-  const { records, trend7d } = getCuratedMandiFallback(filters);
+  const { records, trend7d, fallbackLevel, region } =
+    getCuratedMandiFallback(filters);
+  const regionLabel =
+    region === "All India" ? "All-India" : `${region} India`;
+  const defaultNotice =
+    fallbackLevel === "regional"
+      ? `Showing indicative ${regionLabel} mandi prices — no live AGMARKNET reporting for ${
+          filters.state || "this location"
+        } right now.`
+      : "Showing cached indicative mandi prices — AGMARKNET is temporarily unreachable.";
+
   return {
     records,
     trend7d,
     total: records.length,
     source: "fallback",
-    notice:
-      reason ||
-      "Showing cached indicative mandi prices — AGMARKNET is temporarily unreachable",
+    fallbackLevel,
+    region,
+    notice: reason || defaultNotice,
     filters,
     updatedAt: new Date().toISOString(),
   };
@@ -142,19 +246,21 @@ export async function GET(request: NextRequest) {
   if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(request.url);
-  const stateParam = searchParams.get("state")?.trim() || "";
+  const rawState = searchParams.get("state")?.trim() || "";
+  const canonicalState = normalizeIndianStateName(rawState);
+  const districtParam = searchParams.get("district")?.trim() || "";
   const commodityParam = searchParams.get("commodity")?.trim() || "";
   const marketParam = searchParams.get("market")?.trim() || "";
   const forceRefresh = searchParams.get("refresh") === "1";
 
   const filters = {
-    state: stateParam,
+    state: canonicalState,
+    district: districtParam,
     commodity: commodityParam,
     market: marketParam,
   };
-  const cacheKey = `${stateParam.toLowerCase()}|${commodityParam.toLowerCase()}|${marketParam.toLowerCase()}`;
+  const cacheKey = `${canonicalState.toLowerCase()}|${districtParam.toLowerCase()}|${commodityParam.toLowerCase()}|${marketParam.toLowerCase()}`;
 
-  // 15-minute server-side in-memory cache
   if (!forceRefresh) {
     const cached = serverCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
@@ -167,71 +273,87 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       buildFallbackPayload(
         filters,
-        "Showing cached indicative mandi prices — DATA_GOV_API_KEY is not configured"
+        "Showing indicative regional mandi prices — DATA_GOV_API_KEY is not configured."
       )
     );
   }
 
-  const url = new URL(
-    `https://api.data.gov.in/resource/${AGMARKNET_RESOURCE_ID}`
-  );
-  url.searchParams.set("api-key", apiKey);
-  url.searchParams.set("format", "json");
-  url.searchParams.set("limit", "60");
-
-  if (stateParam) {
-    url.searchParams.set("filters[state]", toTitleCase(stateParam));
-  }
-  if (commodityParam) {
-    url.searchParams.set("filters[commodity]", toTitleCase(commodityParam));
-  }
-  if (marketParam) {
-    url.searchParams.set("filters[market]", toTitleCase(marketParam));
-  }
+  const stateCandidates = canonicalState
+    ? getAgmarknetStateQueryCandidates(canonicalState)
+    : [""];
 
   try {
-    const res = await fetchWithRetry(url.toString());
-    if (!res.ok) {
-      console.warn(`[AGMARKNET] Non-OK response (${res.status}), serving fallback.`);
-      return NextResponse.json(buildFallbackPayload(filters));
+    let records: MandiPriceRecord[] = [];
+    let total = 0;
+    let fallbackLevel: MandiPricesResponse["fallbackLevel"] = districtParam
+      ? "district"
+      : "state";
+    let notice: string | undefined;
+    let hadApiSuccess = false;
+
+    // Level 1: District / City Match (only if district is provided)
+    if (districtParam) {
+      for (const stateCandidate of stateCandidates) {
+        const result = await queryAgmarknet(apiKey, {
+          ...filters,
+          state: stateCandidate,
+        });
+        if (result.ok) hadApiSuccess = true;
+        if (result.records.length > 0) {
+          records = result.records;
+          total = result.total;
+          fallbackLevel = "district";
+          break;
+        }
+      }
     }
 
-    const data = (await res.json()) as DataGovResponse;
-    if (data.error) {
-      console.warn("[AGMARKNET] API returned error payload, serving fallback:", data.error);
-      return NextResponse.json(buildFallbackPayload(filters));
+    // Level 2: State-Level Fallback (if district returned 0 rows, or no district was passed)
+    if (records.length === 0) {
+      for (const stateCandidate of stateCandidates) {
+        const result = await queryAgmarknet(apiKey, {
+          ...filters,
+          state: stateCandidate,
+          district: "",
+        });
+        if (result.ok) hadApiSuccess = true;
+        if (result.records.length > 0) {
+          records = result.records;
+          total = result.total;
+          if (districtParam && canonicalState) {
+            fallbackLevel = "state";
+            notice = `No live mandi data for ${districtParam} today — showing live prices across ${canonicalState}.`;
+          } else {
+            fallbackLevel = canonicalState ? "state" : "national";
+          }
+          break;
+        }
+      }
     }
 
-    const rawRecords = Array.isArray(data.records) ? data.records : [];
-    const records: MandiPriceRecord[] = rawRecords
-      .map((r, idx) => {
-        const minPrice = Number(r.min_price) || 0;
-        const maxPrice = Number(r.max_price) || 0;
-        const modalPrice = Number(r.modal_price) || 0;
-        const market = (r.market || "Unknown Market").trim();
-        const commodity = (r.commodity || "Unknown Commodity").trim();
-        const arrivalDate = (r.arrival_date || "").trim();
+    // Level 3: Regional / All-India Curated Fallback if AGMARKNET has 0 live records today or failed
+    if (records.length === 0) {
+      const reason = !hadApiSuccess
+        ? "Showing indicative regional mandi prices — AGMARKNET is temporarily unreachable."
+        : canonicalState
+          ? `No live AGMARKNET arrivals reported for ${canonicalState} today — showing indicative regional prices.`
+          : "No live AGMARKNET records matched today — showing indicative All-India mandi prices.";
 
-        return {
-          id: `${commodity}-${market}-${arrivalDate}-${idx}`,
-          state: (r.state || "").trim(),
-          district: (r.district || "").trim(),
-          market,
-          commodity,
-          variety: (r.variety || "Standard").trim(),
-          arrivalDate,
-          minPrice,
-          maxPrice,
-          modalPrice,
-        };
-      })
-      .filter((r) => r.modalPrice > 0 || r.maxPrice > 0);
+      const fallbackPayload = buildFallbackPayload(filters, reason);
+      serverCache.set(cacheKey, {
+        payload: fallbackPayload,
+        expiresAt: Date.now() + SERVER_CACHE_TTL_MS,
+      });
+      return NextResponse.json(fallbackPayload);
+    }
 
     const payload: MandiPricesResponse = {
       records,
       trend7d: buildTrend7d(records),
-      total: Number(data.total) || records.length,
+      total,
       source: "live",
+      fallbackLevel,
+      notice,
       filters,
       updatedAt: new Date().toISOString(),
     };

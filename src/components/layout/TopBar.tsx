@@ -14,14 +14,14 @@ export function TopBar() {
     t,
     displayName,
     signOut,
-    farmProfile,
-    weather,
+    location,
     selectLocation,
     showToast,
   } = useApp();
 
   const currentCityLabel =
-    farmProfile.farmLocation || weather?.locationName || "";
+    location.label ||
+    [location.city, location.state, location.country].filter(Boolean).join(", ");
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-[#F8FAFC]/95 backdrop-blur-md">
@@ -47,7 +47,7 @@ export function TopBar() {
             valueLabel={currentCityLabel}
             onSelectLocation={(loc) => void selectLocation(loc)}
             onNotice={(msg) => showToast(msg, "info")}
-            placeholder="Search city (e.g. Patna, Siliguri)"
+            placeholder="Search city, town, or PIN (e.g. Patna, 734001)"
             gpsButtonTitle="Use Current Location"
           />
         </div>

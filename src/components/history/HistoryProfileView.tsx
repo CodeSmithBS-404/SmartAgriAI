@@ -32,8 +32,16 @@ function ProfileEditorForm({
   initialProfile: FarmProfile;
   onSave: (profile: FarmProfile) => Promise<boolean>;
 }) {
-  const { t, fetchWeatherByCity, fetchWeatherByCoords, showToast } = useApp();
+  const { t, selectLocation, showToast } = useApp();
   const [draft, setDraft] = useState<FarmProfile>(initialProfile);
+  const [pendingLoc, setPendingLoc] = useState<{
+    name: string;
+    state: string;
+    country: string;
+    lat: number;
+    lon: number;
+    label: string;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
 
@@ -45,18 +53,9 @@ function ProfileEditorForm({
     if (ok) {
       setSavedToast(true);
       setTimeout(() => setSavedToast(false), 2500);
-      if (
-        draft.farmLat !== undefined &&
-        draft.farmLat !== null &&
-        draft.farmLon !== undefined &&
-        draft.farmLon !== null
-      ) {
-        void fetchWeatherByCoords(draft.farmLat, draft.farmLon);
-      } else if (
-        draft.farmLocation &&
-        draft.farmLocation !== initialProfile.farmLocation
-      ) {
-        void fetchWeatherByCity(draft.farmLocation);
+      if (pendingLoc) {
+        void selectLocation(pendingLoc);
+        setPendingLoc(null);
       }
     }
   };
@@ -119,14 +118,15 @@ function ProfileEditorForm({
               inputId="fp-location"
               compact
               valueLabel={draft.farmLocation}
-              onSelectLocation={(loc) =>
+              onSelectLocation={(loc) => {
+                setPendingLoc(loc);
                 setDraft((p) => ({
                   ...p,
                   farmLocation: loc.label,
                   farmLat: loc.lat,
                   farmLon: loc.lon,
-                }))
-              }
+                }));
+              }}
               onNotice={(msg) => showToast(msg, "info")}
               placeholder="e.g. Patna, Siliguri"
               gpsButtonTitle="Detect My Location"

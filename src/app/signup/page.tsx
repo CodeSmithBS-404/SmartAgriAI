@@ -214,7 +214,7 @@ export default function SignupPage() {
                       setLocationNotice(null);
                     }}
                     onNotice={(msg) => setLocationNotice(msg)}
-                    placeholder="Search city (e.g. Patna, Siliguri)"
+                    placeholder="Search city, town, or PIN (e.g. Patna, 734001)"
                     gpsButtonTitle="Detect My Location"
                     gpsButtonLabel="Detect My Location"
                   />

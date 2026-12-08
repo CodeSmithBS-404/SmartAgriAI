@@ -70,8 +70,7 @@ export function WeatherForecastChart() {
     weather,
     weatherLoading,
     weatherError,
-    fetchWeatherByCity,
-    farmProfile,
+    refreshWeather,
     t,
   } = useApp();
 
@@ -109,7 +108,7 @@ export function WeatherForecastChart() {
           </div>
           <button
             type="button"
-            onClick={() => void fetchWeatherByCity(farmProfile.farmLocation)}
+            onClick={() => void refreshWeather()}
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#043b2d]"
           >
             <RefreshCw className="h-3.5 w-3.5" />

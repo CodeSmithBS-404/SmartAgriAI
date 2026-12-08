@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import {
   AlertCircle,
   Loader2,
+  MapPin,
   RefreshCw,
   SlidersHorizontal,
   Sparkles,
@@ -80,12 +81,13 @@ export function CropAdvisorView() {
   const {
     t,
     language,
-    farmProfile,
-    weather,
+    location,
     latestCropPlan,
     setLatestCropPlan,
     showError,
   } = useApp();
+
+  const regionLabel = [location.city, location.state].filter(Boolean).join(", ");
 
   const [input, setInput] = useState<SoilAdvisorInput>(
     () => latestCropPlan?.input ?? SOIL_INPUT_PRESETS[0].values
@@ -106,7 +108,7 @@ export function CropAdvisorView() {
         body: JSON.stringify({
           input: targetInput,
           language,
-          locationName: weather?.locationName || farmProfile.farmLocation,
+          locationName: regionLabel || "India",
         }),
       });
 
@@ -145,11 +147,19 @@ export function CropAdvisorView() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-[#1B4332]">
-          {t.advisor.title}
-        </h1>
-        <p className="mt-1 text-sm text-[#546B5C]">{t.advisor.subtitle}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold text-[#1B4332]">
+            {t.advisor.title}
+          </h1>
+          <p className="mt-1 text-sm text-[#546B5C]">{t.advisor.subtitle}</p>
+        </div>
+        {regionLabel && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200">
+            <MapPin className="h-3.5 w-3.5 text-[#10B981]" />
+            Region: {regionLabel}
+          </span>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

@@ -174,17 +174,31 @@ export interface MandiPricesResponse {
   trend7d: MandiTrendPoint[];
   total: number;
   source: "live" | "fallback";
+  fallbackLevel?: "district" | "state" | "regional" | "national";
+  region?: string;
   notice?: string;
   filters: {
     state: string;
+    district?: string;
     commodity: string;
     market: string;
   };
   updatedAt: string;
 }
 
+export interface GlobalLocation {
+  city: string;
+  district?: string;
+  state: string;
+  lat: number;
+  lon: number;
+  country?: string;
+  label?: string;
+}
+
 export interface GeoLocationOption {
   name: string;
+  district?: string;
   state: string;
   country: string;
   lat: number;

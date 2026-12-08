@@ -34,8 +34,8 @@ export function DashboardView() {
     weather,
     weatherLoading,
     gpsDetecting,
-    fetchWeatherByCity,
-    fetchWeatherByCoords,
+    location,
+    refreshWeather,
     detectCurrentLocation,
     setActiveTab,
     latestCropPlan,
@@ -89,7 +89,7 @@ export function DashboardView() {
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-200">
               {farmProfile.farmName} •{" "}
-              {weather?.locationName || farmProfile.farmLocation}
+              {location.label || weather?.locationName || location.city}
             </p>
             <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
               {profileLoading && displayName === "Farmer" ? (
@@ -140,23 +140,7 @@ export function DashboardView() {
 
             <button
               type="button"
-              onClick={() => {
-                if (
-                  farmProfile.farmLat !== undefined &&
-                  farmProfile.farmLat !== null &&
-                  farmProfile.farmLon !== undefined &&
-                  farmProfile.farmLon !== null
-                ) {
-                  void fetchWeatherByCoords(
-                    farmProfile.farmLat,
-                    farmProfile.farmLon
-                  );
-                } else {
-                  void fetchWeatherByCity(
-                    weather?.locationName || farmProfile.farmLocation || "Siliguri"
-                  );
-                }
-              }}
+              onClick={() => void refreshWeather()}
               disabled={weatherLoading}
               aria-label="Refresh weather"
               className="inline-flex items-center gap-1.5 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 disabled:opacity-60"

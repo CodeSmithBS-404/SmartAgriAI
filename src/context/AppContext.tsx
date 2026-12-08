@@ -10,6 +10,10 @@ import React, {
 } from "react";
 import { useRouter } from "next/navigation";
 import { TRANSLATIONS, type Translations } from "@/lib/i18n";
+import {
+  ALL_INDIA_STATES_AND_UTS,
+  normalizeIndianStateName,
+} from "@/lib/india-states";
 import { createClient } from "@/lib/supabase/client";
 import type {
   ChatMessage,
@@ -17,6 +21,7 @@ import type {
   DiagnosisReport,
   FarmProfile,
   GeoLocationOption,
+  GlobalLocation,
   Language,
   MandiPricesResponse,
   NavTab,
@@ -36,12 +41,22 @@ export interface AuthUser {
 
 export interface MandiFilters {
   state: string;
+  district?: string;
   commodity: string;
   market: string;
 }
 
-const DEFAULT_CITY = "Siliguri";
+const LOCATION_STORAGE_KEY = "agrismart_global_location_v1";
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+const DEFAULT_GLOBAL_LOCATION: GlobalLocation = {
+  city: "Siliguri",
+  state: "West Bengal",
+  lat: 26.7271,
+  lon: 88.3953,
+  country: "IN",
+  label: "Siliguri, West Bengal, IN",
+};
 
 const DEFAULT_PROFILE: FarmProfile = {
   fullName: "",
@@ -61,16 +76,24 @@ const CITY_TO_STATE: Record<string, string> = {
   kolkata: "West Bengal",
   nadia: "West Bengal",
   krishnanagar: "West Bengal",
+  jalpaiguri: "West Bengal",
+  darjeeling: "West Bengal",
+  patna: "Bihar",
+  muzaffarpur: "Bihar",
+  purnia: "Bihar",
+  gaya: "Bihar",
   karnal: "Haryana",
   ludhiana: "Punjab",
+  amritsar: "Punjab",
   nashik: "Maharashtra",
   pune: "Maharashtra",
+  mumbai: "Maharashtra",
   indore: "Madhya Pradesh",
   bhopal: "Madhya Pradesh",
   thanjavur: "Tamil Nadu",
   chennai: "Tamil Nadu",
-  patna: "Bihar",
   lucknow: "Uttar Pradesh",
+  agra: "Uttar Pradesh",
   jaipur: "Rajasthan",
 };
 
@@ -79,25 +102,16 @@ export function inferStateFromLocation(locationStr: string): string {
   for (const [city, state] of Object.entries(CITY_TO_STATE)) {
     if (lower.includes(city)) return state;
   }
-  const knownStates = [
-    "West Bengal",
-    "Haryana",
-    "Punjab",
-    "Maharashtra",
-    "Madhya Pradesh",
-    "Tamil Nadu",
-    "Uttar Pradesh",
-    "Bihar",
-    "Rajasthan",
-    "Gujarat",
-    "Karnataka",
-    "Andhra Pradesh",
-    "Telangana",
-    "Odisha",
-    "Assam",
-    "Kerala",
-  ];
-  for (const st of knownStates) {
+  const direct = normalizeIndianStateName(locationStr);
+  if (
+    direct &&
+    ALL_INDIA_STATES_AND_UTS.some(
+      (st) => st.toLowerCase() === direct.toLowerCase()
+    )
+  ) {
+    return direct;
+  }
+  for (const st of ALL_INDIA_STATES_AND_UTS) {
     if (lower.includes(st.toLowerCase())) return st;
   }
   return "";
@@ -160,15 +174,17 @@ interface AppContextValue {
   showError: (message: string) => void;
   clearError: () => void;
   signOut: () => Promise<void>;
+  // Single source of truth for global location
+  location: GlobalLocation;
+  locationReady: boolean;
+  selectLocation: (loc: GeoLocationOption) => Promise<void>;
+  detectCurrentLocation: () => void;
+  gpsDetecting: boolean;
   // Weather
   weather: WeatherResponse | null;
   weatherLoading: boolean;
   weatherError: string | null;
-  gpsDetecting: boolean;
-  fetchWeatherByCity: (city: string) => Promise<void>;
-  fetchWeatherByCoords: (lat: number, lon: number) => Promise<void>;
-  selectLocation: (loc: GeoLocationOption) => Promise<void>;
-  detectCurrentLocation: () => void;
+  refreshWeather: () => Promise<void>;
   // Profile
   farmProfile: FarmProfile;
   profileLoading: boolean;
@@ -211,8 +227,9 @@ const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 function isAbortError(err: unknown): boolean {
   return (
-    err instanceof DOMException && err.name === "AbortError"
-  ) || (err instanceof Error && err.name === "AbortError");
+    (err instanceof DOMException && err.name === "AbortError") ||
+    (err instanceof Error && err.name === "AbortError")
+  );
 }
 
 function mapProfileRow(
@@ -280,6 +297,43 @@ function mapChatRow(row: ChatMessageRow): ChatMessage {
   };
 }
 
+function saveLocationToLocalStorage(loc: GlobalLocation) {
+  try {
+    localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(loc));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function readLocationFromLocalStorage(): GlobalLocation | null {
+  try {
+    const raw = localStorage.getItem(LOCATION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<GlobalLocation>;
+    if (
+      parsed.city &&
+      typeof parsed.lat === "number" &&
+      typeof parsed.lon === "number"
+    ) {
+      return {
+        city: parsed.city,
+        state: parsed.state || inferStateFromLocation(parsed.city),
+        lat: parsed.lat,
+        lon: parsed.lon,
+        country: parsed.country || "IN",
+        label:
+          parsed.label ||
+          [parsed.city, parsed.state, parsed.country || "IN"]
+            .filter(Boolean)
+            .join(", "),
+      };
+    }
+  } catch {
+    // Ignore
+  }
+  return null;
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
@@ -287,6 +341,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [toast, setToast] = useState<ToastNotification | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  // Unified Global Location
+  const [location, setLocation] = useState<GlobalLocation>(
+    DEFAULT_GLOBAL_LOCATION
+  );
+  const [locationReady, setLocationReady] = useState(false);
+  const [gpsDetecting, setGpsDetecting] = useState(false);
 
   // Profile state
   const [farmProfile, setFarmProfile] = useState<FarmProfile>(DEFAULT_PROFILE);
@@ -302,14 +363,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState<string | null>(null);
-  const [gpsDetecting, setGpsDetecting] = useState(false);
 
   // Mandi state
   const [mandiData, setMandiData] = useState<MandiPricesResponse | null>(null);
   const [mandiLoading, setMandiLoading] = useState(false);
   const [mandiError, setMandiError] = useState<string | null>(null);
   const [mandiFilters, setMandiFilters] = useState<MandiFilters>({
-    state: "",
+    state: DEFAULT_GLOBAL_LOCATION.state,
+    district: DEFAULT_GLOBAL_LOCATION.city,
     commodity: "",
     market: "",
   });
@@ -332,20 +393,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     historySnapshot: { role: "user" | "assistant"; content: string }[];
   } | null>(null);
 
-  // 5-minute TTL cache timestamps & session confirmation ref
+  // Cache timestamps & refs
   const authConfirmedRef = useRef<string | null>(null);
   const profileFetchedAtRef = useRef<number | null>(null);
-  const weatherFetchedAtRef = useRef<number | null>(null);
   const scansFetchedAtRef = useRef<number | null>(null);
   const chatFetchedAtRef = useRef<number | null>(null);
   const mandiFetchedAtRef = useRef<number | null>(null);
   const mandiFilterKeyRef = useRef<string>("");
-  const mandiFiltersRef = useRef<MandiFilters>({
-    state: "",
-    commodity: "",
-    market: "",
-  });
+  const mandiFiltersRef = useRef<MandiFilters>(mandiFilters);
   const profileRef = useRef<FarmProfile>(DEFAULT_PROFILE);
+  const locationInitializedForUserRef = useRef<string | null>(null);
 
   const showToast = useCallback(
     (message: string, type: ToastNotification["type"] = "info") => {
@@ -471,12 +528,146 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [authUser, ensureAuthSession, showError]
   );
 
-  const loadWeatherInternal = useCallback(
-    async (queryUrl: string, signal?: AbortSignal) => {
+  // Initialize unified Global Location once user signs in / mounts
+  useEffect(() => {
+    if (!authUser || locationInitializedForUserRef.current === authUser.id) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    const initLocation = async () => {
+      // 1) Check localStorage first for instant hydration, then verify/override with Supabase profile
+      const localSaved = readLocationFromLocalStorage();
+      if (localSaved) {
+        setLocation(localSaved);
+      }
+
+      const profile = await loadProfile(false, signal);
+      if (signal.aborted) return;
+
+      const savedLabel =
+        profile?.farmLocation?.trim() || authUser.farmLocation?.trim() || "";
+      const savedLat = profile?.farmLat ?? authUser.farmLat ?? null;
+      const savedLon = profile?.farmLon ?? authUser.farmLon ?? null;
+
+      if (savedLabel && savedLat !== null && savedLon !== null) {
+        const parts = savedLabel.split(",").map((s) => s.trim());
+        const resolved: GlobalLocation = {
+          city: parts[0] || savedLabel,
+          state: normalizeIndianStateName(
+            parts[1] || inferStateFromLocation(savedLabel)
+          ),
+          country: parts[2] || "IN",
+          lat: savedLat,
+          lon: savedLon,
+          label: savedLabel,
+        };
+        locationInitializedForUserRef.current = authUser.id;
+        saveLocationToLocalStorage(resolved);
+        setLocation(resolved);
+        setLocationReady(true);
+        return;
+      }
+
+      if (savedLabel) {
+        const geoRes = await fetch(
+          `/api/geocode?q=${encodeURIComponent(savedLabel)}`,
+          { cache: "no-store", signal }
+        ).catch(() => null);
+        if (signal.aborted) return;
+        const geoJson = geoRes?.ok
+          ? ((await geoRes.json().catch(() => ({}))) as {
+              results?: GeoLocationOption[];
+            })
+          : null;
+        const top = geoJson?.results?.[0];
+        if (top) {
+          const resolved: GlobalLocation = {
+            city: top.name,
+            district: top.district || undefined,
+            state: normalizeIndianStateName(
+              top.state || inferStateFromLocation(top.label)
+            ),
+            country: top.country || "IN",
+            lat: top.lat,
+            lon: top.lon,
+            label: top.label,
+          };
+          locationInitializedForUserRef.current = authUser.id;
+          saveLocationToLocalStorage(resolved);
+          setLocation(resolved);
+          setLocationReady(true);
+          return;
+        }
+      }
+
+      if (localSaved) {
+        locationInitializedForUserRef.current = authUser.id;
+        setLocationReady(true);
+        return;
+      }
+
+      // Tier 3: Instant IP fallback
+      const ipRes = await fetch("/api/ip-location", {
+        cache: "no-store",
+        signal,
+      }).catch(() => null);
+      if (signal.aborted) return;
+      const ipJson = ipRes?.ok
+        ? ((await ipRes.json().catch(() => ({}))) as {
+            city?: string;
+            state?: string;
+            country?: string;
+            lat?: number;
+            lon?: number;
+            label?: string;
+          })
+        : null;
+
+      const resolved: GlobalLocation =
+        ipJson?.city &&
+        typeof ipJson.lat === "number" &&
+        typeof ipJson.lon === "number"
+          ? {
+              city: ipJson.city,
+              state: ipJson.state || inferStateFromLocation(ipJson.city),
+              country: ipJson.country || "IN",
+              lat: ipJson.lat,
+              lon: ipJson.lon,
+              label:
+                ipJson.label ||
+                [ipJson.city, ipJson.state, ipJson.country || "IN"]
+                  .filter(Boolean)
+                  .join(", "),
+            }
+          : DEFAULT_GLOBAL_LOCATION;
+
+      locationInitializedForUserRef.current = authUser.id;
+      saveLocationToLocalStorage(resolved);
+      setLocation(resolved);
+      setLocationReady(true);
+    };
+
+    void initLocation();
+    return () => {
+      controller.abort();
+    };
+  }, [authUser, loadProfile]);
+
+  const loadWeatherForCoords = useCallback(
+    async (lat: number, lon: number, lang: Language, signal?: AbortSignal) => {
+      const ok = await ensureAuthSession();
+      if (!ok || signal?.aborted) return;
+
       setWeatherLoading(true);
       setWeatherError(null);
       try {
-        const res = await fetch(queryUrl, { cache: "no-store", signal });
+        const res = await fetch(
+          `/api/weather?lat=${encodeURIComponent(String(lat))}&lon=${encodeURIComponent(String(lon))}&lang=${lang}`,
+          { cache: "no-store", signal }
+        );
         const data = (await res.json().catch(() => ({}))) as WeatherResponse & {
           error?: string;
         };
@@ -484,7 +675,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           throw new Error(data.error || "Failed to fetch live weather.");
         }
         setWeather(data);
-        weatherFetchedAtRef.current = Date.now();
       } catch (err) {
         if (isAbortError(err)) return;
         const msg =
@@ -495,28 +685,125 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!signal?.aborted) setWeatherLoading(false);
       }
     },
-    [showError]
+    [ensureAuthSession, showError]
   );
 
-  const fetchWeatherByCity = useCallback(
-    async (city: string) => {
-      const cleanCity = city.trim();
-      if (!cleanCity) return;
-      await loadWeatherInternal(
-        `/api/weather?q=${encodeURIComponent(cleanCity)}&lang=${language}`
+  // Auto-sync Weather & Spray Advisory whenever global location.lat / location.lon or language changes
+  useEffect(() => {
+    if (!authUser || !locationReady) return;
+    const controller = new AbortController();
+    const syncWeather = async () => {
+      await Promise.resolve();
+      if (controller.signal.aborted) return;
+      await loadWeatherForCoords(
+        location.lat,
+        location.lon,
+        language,
+        controller.signal
       );
+    };
+    void syncWeather();
+    return () => {
+      controller.abort();
+    };
+  }, [authUser, location.lat, location.lon, locationReady, language, loadWeatherForCoords]);
+
+  const refreshWeather = useCallback(async () => {
+    await loadWeatherForCoords(location.lat, location.lon, language);
+  }, [language, loadWeatherForCoords, location.lat, location.lon]);
+
+  const fetchMandiPrices = useCallback(
+    async (
+      filters?: MandiFilters,
+      force = false,
+      signal?: AbortSignal
+    ) => {
+      if (!authUser) return;
+      const target = filters ?? mandiFiltersRef.current;
+      const filterKey = `${target.state}|${target.district || ""}|${target.commodity}|${target.market}`;
+
+      if (
+        !force &&
+        mandiFilterKeyRef.current === filterKey &&
+        isFresh(mandiFetchedAtRef.current)
+      ) {
+        return;
+      }
+
+      const ok = await ensureAuthSession();
+      if (!ok || signal?.aborted) return;
+
+      mandiFiltersRef.current = target;
+      setMandiFilters(target);
+      setMandiLoading(true);
+      setMandiError(null);
+      try {
+        const params = new URLSearchParams();
+        if (target.state.trim()) params.set("state", target.state.trim());
+        if (target.district?.trim())
+          params.set("district", target.district.trim());
+        if (target.commodity.trim())
+          params.set("commodity", target.commodity.trim());
+        if (target.market.trim()) params.set("market", target.market.trim());
+        if (force) params.set("refresh", "1");
+
+        const res = await fetch(`/api/mandi-prices?${params.toString()}`, {
+          cache: "no-store",
+          signal,
+        });
+        const json = (await res.json().catch(() => ({}))) as MandiPricesResponse & {
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(json.error || "Failed to load live mandi prices.");
+        }
+        setMandiData(json);
+        mandiFetchedAtRef.current = Date.now();
+        mandiFilterKeyRef.current = filterKey;
+      } catch (err) {
+        if (isAbortError(err)) return;
+        const msg =
+          err instanceof Error
+            ? err.message
+            : "Failed to load live mandi prices.";
+        setMandiError(msg);
+        showError(msg);
+      } finally {
+        if (!signal?.aborted) setMandiLoading(false);
+      }
     },
-    [language, loadWeatherInternal]
+    [authUser, ensureAuthSession, showError]
   );
 
-  const fetchWeatherByCoords = useCallback(
-    async (lat: number, lon: number) => {
-      await loadWeatherInternal(
-        `/api/weather?lat=${encodeURIComponent(String(lat))}&lon=${encodeURIComponent(String(lon))}&lang=${language}`
-      );
-    },
-    [language, loadWeatherInternal]
-  );
+  // Auto-sync Mandi Market Prices whenever global location.state, location.district, or location.city changes
+  useEffect(() => {
+    if (!authUser || !locationReady) return;
+    const controller = new AbortController();
+    const syncMandi = async () => {
+      await Promise.resolve();
+      if (controller.signal.aborted) return;
+      const syncedFilters: MandiFilters = {
+        state: normalizeIndianStateName(
+          location.state || inferStateFromLocation(location.city)
+        ),
+        district: location.district || location.city,
+        commodity: "",
+        market: "",
+      };
+      await fetchMandiPrices(syncedFilters, false, controller.signal);
+    };
+    void syncMandi();
+    return () => {
+      controller.abort();
+    };
+  }, [
+    authUser,
+    location.state,
+    location.district,
+    location.city,
+    locationReady,
+    fetchMandiPrices,
+  ]);
 
   const loadScans = useCallback(
     async (force = false, signal?: AbortSignal) => {
@@ -589,169 +876,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [authUser, ensureAuthSession, showError]
   );
 
-  const fetchMandiPrices = useCallback(
-    async (
-      filters?: MandiFilters,
-      force = false,
-      signal?: AbortSignal
-    ) => {
-      if (!authUser) return;
-      const target = filters ?? mandiFiltersRef.current;
-      const filterKey = `${target.state}|${target.commodity}|${target.market}`;
-
-      if (
-        !force &&
-        mandiFilterKeyRef.current === filterKey &&
-        isFresh(mandiFetchedAtRef.current)
-      ) {
-        return;
-      }
-
-      const ok = await ensureAuthSession();
-      if (!ok || signal?.aborted) return;
-
-      mandiFiltersRef.current = target;
-      setMandiFilters(target);
-      setMandiLoading(true);
-      setMandiError(null);
-      try {
-        const params = new URLSearchParams();
-        if (target.state.trim()) params.set("state", target.state.trim());
-        if (target.commodity.trim())
-          params.set("commodity", target.commodity.trim());
-        if (target.market.trim()) params.set("market", target.market.trim());
-        if (force) params.set("refresh", "1");
-
-        const res = await fetch(`/api/mandi-prices?${params.toString()}`, {
-          cache: "no-store",
-          signal,
-        });
-        const json = (await res.json().catch(() => ({}))) as MandiPricesResponse & {
-          error?: string;
-        };
-        if (!res.ok) {
-          throw new Error(json.error || "Failed to load live mandi prices.");
-        }
-        setMandiData(json);
-        mandiFetchedAtRef.current = Date.now();
-        mandiFilterKeyRef.current = filterKey;
-      } catch (err) {
-        if (isAbortError(err)) return;
-        const msg =
-          err instanceof Error
-            ? err.message
-            : "Failed to load live mandi prices.";
-        setMandiError(msg);
-        showError(msg);
-      } finally {
-        if (!signal?.aborted) setMandiLoading(false);
-      }
-    },
-    [authUser, ensureAuthSession, showError]
-  );
-
-  // Automatic tab-switch fetching with AbortController, 5-minute TTL caching & 3-tier location detection
+  // Automatic tab-switch fetching for History & Chat with AbortController
   useEffect(() => {
     if (!authUser) return;
     const controller = new AbortController();
     const { signal } = controller;
 
     const activateTabData = async () => {
-      const profile = await loadProfile(false, signal);
-      if (signal.aborted) return;
-
-      const savedLocation =
-        profile?.farmLocation?.trim() || authUser.farmLocation?.trim() || "";
-      const savedLat = profile?.farmLat ?? authUser.farmLat ?? null;
-      const savedLon = profile?.farmLon ?? authUser.farmLon ?? null;
-      const resolvedLang = profile?.preferredLanguage || "en";
-
-      let effectiveLocationLabel = savedLocation || DEFAULT_CITY;
-
-      if (activeTab === "dashboard") {
-        if (!isFresh(weatherFetchedAtRef.current)) {
-          // Tier 1: Saved User Location (coords or city geocoded)
-          if (savedLat !== null && savedLon !== null) {
-            await loadWeatherInternal(
-              `/api/weather?lat=${encodeURIComponent(String(savedLat))}&lon=${encodeURIComponent(String(savedLon))}&lang=${resolvedLang}`,
-              signal
-            );
-          } else if (savedLocation) {
-            const geoRes = await fetch(
-              `/api/geocode?q=${encodeURIComponent(savedLocation)}`,
-              { cache: "no-store", signal }
-            ).catch(() => null);
-            if (signal.aborted) return;
-            const geoJson = geoRes?.ok
-              ? ((await geoRes.json().catch(() => ({}))) as {
-                  results?: GeoLocationOption[];
-                })
-              : null;
-            const top = geoJson?.results?.[0];
-            if (top) {
-              effectiveLocationLabel = top.label;
-              await loadWeatherInternal(
-                `/api/weather?lat=${encodeURIComponent(String(top.lat))}&lon=${encodeURIComponent(String(top.lon))}&lang=${resolvedLang}`,
-                signal
-              );
-            } else {
-              await loadWeatherInternal(
-                `/api/weather?q=${encodeURIComponent(savedLocation)}&lang=${resolvedLang}`,
-                signal
-              );
-            }
-          } else {
-            // Tier 3: Instant IP Fallback (Vercel geolocation headers or localhost default)
-            const ipRes = await fetch("/api/ip-location", {
-              cache: "no-store",
-              signal,
-            }).catch(() => null);
-            if (signal.aborted) return;
-            const ipJson = ipRes?.ok
-              ? ((await ipRes.json().catch(() => ({}))) as {
-                  lat?: number;
-                  lon?: number;
-                  label?: string;
-                })
-              : null;
-            if (ipJson?.lat && ipJson?.lon) {
-              effectiveLocationLabel = ipJson.label || DEFAULT_CITY;
-              await loadWeatherInternal(
-                `/api/weather?lat=${encodeURIComponent(String(ipJson.lat))}&lon=${encodeURIComponent(String(ipJson.lon))}&lang=${resolvedLang}`,
-                signal
-              );
-            } else {
-              await loadWeatherInternal(
-                `/api/weather?q=${encodeURIComponent(DEFAULT_CITY)}&lang=${resolvedLang}`,
-                signal
-              );
-            }
-          }
-        }
-        if (!signal.aborted && !isFresh(mandiFetchedAtRef.current)) {
-          const inferredState = inferStateFromLocation(effectiveLocationLabel);
-          void fetchMandiPrices(
-            { state: inferredState, commodity: "", market: "" },
-            false,
-            signal
-          );
-        }
-      } else if (activeTab === "history") {
+      if (activeTab === "history") {
         await Promise.all([
           loadProfile(false, signal),
           loadScans(false, signal),
         ]);
       } else if (activeTab === "chat") {
         await loadChatHistory(false, signal);
-      } else if (activeTab === "market") {
-        if (!isFresh(mandiFetchedAtRef.current)) {
-          const inferredState = inferStateFromLocation(effectiveLocationLabel);
-          const initialFilters =
-            mandiFilterKeyRef.current !== ""
-              ? mandiFiltersRef.current
-              : { state: inferredState, commodity: "", market: "" };
-          await fetchMandiPrices(initialFilters, false, signal);
-        }
       }
     };
 
@@ -759,15 +897,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       controller.abort();
     };
-  }, [
-    activeTab,
-    authUser,
-    fetchMandiPrices,
-    loadChatHistory,
-    loadProfile,
-    loadScans,
-    loadWeatherInternal,
-  ]);
+  }, [activeTab, authUser, loadChatHistory, loadProfile, loadScans]);
 
   const updateFarmProfile = useCallback(
     async (profile: FarmProfile): Promise<boolean> => {
@@ -854,7 +984,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const selectLocation = useCallback(
     async (loc: GeoLocationOption) => {
-      await fetchWeatherByCoords(loc.lat, loc.lon);
+      const resolvedState = normalizeIndianStateName(
+        loc.state || inferStateFromLocation(loc.label)
+      );
+      const nextGlobal: GlobalLocation = {
+        city: loc.name,
+        district: loc.district || undefined,
+        state: resolvedState,
+        lat: loc.lat,
+        lon: loc.lon,
+        country: loc.country || "IN",
+        label: loc.label,
+      };
+
+      saveLocationToLocalStorage(nextGlobal);
+      setLocation(nextGlobal);
+      setLocationReady(true);
+
       const nextProfile: FarmProfile = {
         ...profileRef.current,
         farmLocation: loc.label,
@@ -863,12 +1009,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
       profileRef.current = nextProfile;
       setFarmProfile(nextProfile);
+
       if (authUser) {
         void updateFarmProfile(nextProfile);
       }
-      showToast(`Weather updated for ${loc.label}`, "success");
+      showToast(`Location synced to ${loc.label}`, "success");
     },
-    [authUser, fetchWeatherByCoords, showToast, updateFarmProfile]
+    [authUser, showToast, updateFarmProfile]
   );
 
   const detectCurrentLocation = useCallback(() => {
@@ -1015,8 +1162,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [authUser, showError]
   );
 
-  const weatherLocationName = weather?.locationName;
-
   const executeChatCompletion = useCallback(
     async (
       messageText: string,
@@ -1033,7 +1178,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             message: messageText,
             history: historySnapshot,
             language,
-            locationName: weatherLocationName || farmProfile.farmLocation,
+            locationName:
+              location.label ||
+              [location.city, location.state].filter(Boolean).join(", "),
             farmContext: `${farmProfile.primaryCrop} (${farmProfile.cropStage}), ${farmProfile.soilType}, ${farmProfile.acreage} acres`,
           }),
         });
@@ -1088,12 +1235,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       authUser,
       farmProfile.acreage,
       farmProfile.cropStage,
-      farmProfile.farmLocation,
       farmProfile.primaryCrop,
       farmProfile.soilType,
       language,
+      location.city,
+      location.label,
+      location.state,
       showError,
-      weatherLocationName,
     ]
   );
 
@@ -1183,8 +1331,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await supabase.auth.signOut();
     } finally {
       authConfirmedRef.current = null;
+      locationInitializedForUserRef.current = null;
       profileFetchedAtRef.current = null;
-      weatherFetchedAtRef.current = null;
       scansFetchedAtRef.current = null;
       chatFetchedAtRef.current = null;
       mandiFetchedAtRef.current = null;
@@ -1237,14 +1385,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         showError,
         clearError,
         signOut,
+        location,
+        locationReady,
+        selectLocation,
+        detectCurrentLocation,
+        gpsDetecting,
         weather,
         weatherLoading,
         weatherError,
-        gpsDetecting,
-        fetchWeatherByCity,
-        fetchWeatherByCoords,
-        selectLocation,
-        detectCurrentLocation,
+        refreshWeather,
         farmProfile,
         profileLoading,
         profileError,

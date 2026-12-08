@@ -20,7 +20,7 @@ export function LocationAutocomplete({
   valueLabel,
   onSelectLocation,
   onNotice,
-  placeholder = "Search city (e.g. Patna, Siliguri)",
+  placeholder = "Search city, town, or 6-digit PIN (e.g. Patna, 734001)",
   gpsButtonTitle = "Use Current Location",
   gpsButtonLabel,
   showSearchButton = false,
@@ -166,7 +166,9 @@ export function LocationAutocomplete({
     if (list.length > 0) {
       selectOption(list[0]);
     } else {
-      onNotice?.(`No matching city found for "${trimmed}". Try another city name.`);
+      onNotice?.(
+        `No matching location found for "${trimmed}". Try a nearby town, city, or 6-digit PIN code.`
+      );
     }
   };
 
