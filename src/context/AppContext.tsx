@@ -228,16 +228,20 @@ function mapProfileRow(
 }
 
 function mapScanRow(row: ScanHistoryRow): DiagnosisReport {
-  const plan = row.treatment_plan ?? {
+  const plan = (row.treatment_plan ?? {
     organicTreatment: [],
     chemicalTreatment: { steps: [], caution: "" },
     preventionSteps: [],
-  };
+  }) as TreatmentPlan & { conditionType?: DiagnosisReport["conditionType"] };
   return {
     id: row.id,
     timestamp: row.created_at,
     imageDataUrl: row.image_data_url || "",
+    isPlant: true,
     cropName: row.crop_name,
+    conditionType:
+      plan.conditionType ??
+      (row.is_healthy ? "Healthy" : "Fungal/Bacterial/Viral Disease"),
     diseaseName: row.disease_detected,
     confidence: row.confidence,
     severity: row.severity,

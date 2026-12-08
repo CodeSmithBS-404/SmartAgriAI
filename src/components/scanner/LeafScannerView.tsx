@@ -16,28 +16,51 @@ import { SAMPLE_LEAF_PRESETS, type SampleLeafPreset } from "@/lib/sample-leaves"
 import type { DiagnosisReport } from "@/lib/types";
 import { DiagnosisReportCard } from "./DiagnosisReportCard";
 
-async function rasterizeToPngBase64(dataUrl: string): Promise<string | undefined> {
+const MAX_DIMENSION = 1024;
+const MAX_PAYLOAD_BYTES = 480 * 1024; // Keep strictly under 500 KB
+
+async function compressImageToJpeg(
+  dataUrl: string
+): Promise<{ jpegDataUrl: string; base64: string } | undefined> {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
       try {
+        const origW = img.naturalWidth || img.width || 800;
+        const origH = img.naturalHeight || img.height || 600;
+        const longest = Math.max(origW, origH);
+        const scale = longest > MAX_DIMENSION ? MAX_DIMENSION / longest : 1;
+
+        const targetW = Math.max(1, Math.round(origW * scale));
+        const targetH = Math.max(1, Math.round(origH * scale));
+
         const canvas = document.createElement("canvas");
-        const maxDim = 800;
-        const scale = Math.min(
-          1,
-          maxDim / Math.max(img.width || 400, img.height || 300)
-        );
-        canvas.width = Math.round((img.width || 400) * scale);
-        canvas.height = Math.round((img.height || 300) * scale);
+        canvas.width = targetW;
+        canvas.height = targetH;
         const ctx = canvas.getContext("2d");
         if (!ctx) {
           resolve(undefined);
           return;
         }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const pngUrl = canvas.toDataURL("image/png");
-        resolve(pngUrl.split(",")[1]);
+
+        // Fill white background before JPEG export (handles transparent PNGs/SVGs)
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+
+        let quality = 0.8;
+        let jpegDataUrl = canvas.toDataURL("image/jpeg", quality);
+        let base64 = jpegDataUrl.split(",")[1] || "";
+
+        // Step down quality if a high-detail photo still exceeds ~480 KB
+        while (base64.length * 0.75 > MAX_PAYLOAD_BYTES && quality > 0.4) {
+          quality = Number((quality - 0.15).toFixed(2));
+          jpegDataUrl = canvas.toDataURL("image/jpeg", quality);
+          base64 = jpegDataUrl.split(",")[1] || "";
+        }
+
+        resolve({ jpegDataUrl, base64 });
       } catch {
         resolve(undefined);
       }
@@ -71,10 +94,6 @@ export function LeafScannerView() {
       setErrorMsg("Please select a valid image file (JPG, PNG, WEBP).");
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      setErrorMsg("Image exceeds 10MB limit.");
-      return;
-    }
     setErrorMsg(null);
     setInspectedScan(null);
     const reader = new FileReader();
@@ -92,27 +111,52 @@ export function LeafScannerView() {
     setAnalyzing(true);
     setErrorMsg(null);
     try {
-      const rasterBase64 = await rasterizeToPngBase64(targetUrl);
-      if (!rasterBase64) {
-        throw new Error("Could not process leaf image pixels.");
+      const compressed = await compressImageToJpeg(targetUrl);
+      if (!compressed || !compressed.base64) {
+        throw new Error("Could not compress or read the selected image.");
       }
 
-      const res = await fetch("/api/analyze-leaf", {
+      // Check final compressed payload size cleanly before sending
+      const approxBytes = Math.ceil(compressed.base64.length * 0.75);
+      if (approxBytes > 3.5 * 1024 * 1024) {
+        throw new Error("Image is too large. Please try a smaller photo.");
+      }
+
+      const res = await fetch("/api/leaf-scan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          imageDataUrl: targetUrl,
-          rasterBase64,
-          mimeType: "image/png",
+          imageDataUrl: compressed.jpegDataUrl,
+          rasterBase64: compressed.base64,
+          mimeType: "image/jpeg",
           language,
         }),
       });
+
+      if (res.status === 413) {
+        throw new Error("Image is too large. Please try a smaller photo.");
+      }
+
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        const rawText = await res.text().catch(() => "");
+        console.warn("[LeafScanner] Non-JSON server response:", {
+          status: res.status,
+          snippet: rawText.slice(0, 160),
+        });
+        throw new Error(
+          res.status >= 500
+            ? "AI servers are briefly busy—please click Retry"
+            : "Unexpected server response while analyzing image. Please retry."
+        );
+      }
 
       const data = (await res.json()) as DiagnosisReport & { error?: string };
       if (!res.ok) {
         throw new Error(data.error || "Leaf diagnosis request failed.");
       }
 
+      setPreviewUrl(compressed.jpegDataUrl);
       setReport(data);
     } catch (err) {
       const msg =
@@ -132,6 +176,12 @@ export function LeafScannerView() {
     setSelectedSampleId(preset.id);
     setErrorMsg(null);
     void runDiagnosis(preset.dataUrl);
+  };
+
+  const handleTryAnotherPhoto = () => {
+    setReport(null);
+    setErrorMsg(null);
+    fileInputRef.current?.click();
   };
 
   return (
@@ -190,7 +240,7 @@ export function LeafScannerView() {
                 {t.scanner.uploadTitle}
               </p>
               <p className="mt-0.5 text-xs text-slate-500">
-                {t.scanner.uploadSubtitle}
+                Auto-compressed to JPEG (&lt;500 KB) for fast mobile uploads
               </p>
             </div>
 
@@ -323,7 +373,10 @@ export function LeafScannerView() {
               <div className="shimmer-skeleton h-40 w-full rounded-xl" />
             </div>
           ) : report ? (
-            <DiagnosisReportCard report={report} />
+            <DiagnosisReportCard
+              report={report}
+              onTryAnotherPhoto={handleTryAnotherPhoto}
+            />
           ) : (
             <div className="flex h-full min-h-[380px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-white/80 p-8 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-[#064E3B]">

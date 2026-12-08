@@ -45,6 +45,13 @@ export interface WeatherResponse {
 
 export type DiseaseSeverity = "Low" | "Moderate" | "Critical";
 
+export type ConditionType =
+  | "Healthy"
+  | "Fungal/Bacterial/Viral Disease"
+  | "Pest Infestation"
+  | "Nutrient Deficiency"
+  | "Environmental/Abiotic Stress";
+
 export interface TreatmentPlan {
   organicTreatment: string[];
   chemicalTreatment: {
@@ -58,7 +65,11 @@ export interface DiagnosisReport {
   id: string;
   timestamp: string;
   imageDataUrl: string;
+  isPlant: boolean;
+  detectedObject?: string;
+  nonPlantMessage?: string;
   cropName: string;
+  conditionType: ConditionType;
   diseaseName: string;
   confidence: number;
   severity: DiseaseSeverity;

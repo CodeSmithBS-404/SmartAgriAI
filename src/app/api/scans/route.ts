@@ -108,6 +108,7 @@ export async function POST(request: NextRequest) {
   let body: {
     id?: string;
     cropName?: string;
+    conditionType?: string;
     diseaseName?: string;
     confidence?: number;
     severity?: "Low" | "Moderate" | "Critical";
@@ -146,6 +147,7 @@ export async function POST(request: NextRequest) {
       summary: body.summary || "",
       symptoms: Array.isArray(body.symptoms) ? body.symptoms : [],
       treatment_plan: {
+        conditionType: body.conditionType,
         organicTreatment: Array.isArray(body.organicTreatment)
           ? body.organicTreatment
           : [],

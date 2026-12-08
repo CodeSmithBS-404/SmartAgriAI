@@ -3,11 +3,14 @@
 import React, { useState } from "react";
 import {
   AlertOctagon,
+  AlertTriangle,
   BookmarkCheck,
   BookmarkPlus,
+  Camera,
   Check,
   CheckCircle2,
   Copy,
+  Eye,
   FlaskConical,
   Leaf,
   Loader2,
@@ -19,13 +22,52 @@ import {
 import { useApp } from "@/context/AppContext";
 import type { DiagnosisReport } from "@/lib/types";
 
-export function DiagnosisReportCard({ report }: { report: DiagnosisReport }) {
+export function DiagnosisReportCard({
+  report,
+  onTryAnotherPhoto,
+}: {
+  report: DiagnosisReport;
+  onTryAnotherPhoto?: () => void;
+}) {
   const { t, saveScan, savedScans, askFollowUpInChat, showToast } = useApp();
-  const [activePlanTab, setActivePlanTab] = useState<
-    "organic" | "chemical" | "prevention"
-  >("organic");
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // Non-plant object detected (Stage 1 validation)
+  if (report.isPlant === false) {
+    const objectLabel = report.detectedObject || "a non-plant object";
+    return (
+      <div className="rounded-2xl bg-amber-50 p-6 shadow-sm ring-1 ring-amber-200">
+        <div className="flex items-start gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#D97706] text-white shadow-xs">
+            <AlertTriangle className="h-6 w-6" />
+          </div>
+          <div className="flex-1">
+            <span className="inline-block rounded-full bg-amber-100 px-3 py-0.5 text-xs font-extrabold text-amber-900">
+              Not a Plant Leaf
+            </span>
+            <h3 className="mt-2 text-lg font-extrabold text-amber-950">
+              This looks like {objectLabel}, not a plant leaf
+            </h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-amber-900">
+              {report.nonPlantMessage ||
+                "Please upload or capture a clear, well-lit close-up photo of a crop leaf so AgriSmart AI can diagnose diseases, pests, or nutrient stress accurately."}
+            </p>
+            {onTryAnotherPhoto && (
+              <button
+                type="button"
+                onClick={onTryAnotherPhoto}
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#043b2d] sm:text-sm"
+              >
+                <Camera className="h-4 w-4 text-[#10B981]" />
+                Try Another Photo
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const isSaved = savedScans.some((item) => item.id === report.id);
 
@@ -38,17 +80,24 @@ export function DiagnosisReportCard({ report }: { report: DiagnosisReport }) {
   const formattedShareText = [
     `*AgriSmart AI Leaf Diagnosis*`,
     `Crop: ${report.cropName}`,
-    `Condition: ${report.diseaseName}`,
+    `Condition Type: ${report.conditionType}`,
+    `Diagnosis: ${report.diseaseName}`,
     `Severity: ${report.severity} (${report.confidence}% confidence)`,
     ``,
     `Summary: ${report.summary}`,
     ``,
-    `Organic Treatment:`,
+    `What AI Spotted:`,
+    ...report.symptoms.map((s) => `• ${s}`),
+    ``,
+    `Organic Remedy:`,
     ...report.organicTreatment.map((s, i) => `${i + 1}. ${s}`),
     ``,
     `Chemical Treatment:`,
     ...report.chemicalTreatment.steps.map((s, i) => `${i + 1}. ${s}`),
     `Caution: ${report.chemicalTreatment.caution}`,
+    ``,
+    `Prevention Tips:`,
+    ...report.preventionSteps.map((s) => `• ${s}`),
   ].join("\n");
 
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(formattedShareText)}`;
@@ -71,15 +120,32 @@ export function DiagnosisReportCard({ report }: { report: DiagnosisReport }) {
         ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200"
         : "bg-emerald-50 text-[#10B981] ring-1 ring-emerald-200";
 
+  const conditionStyles =
+    report.conditionType === "Healthy"
+      ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200"
+      : report.conditionType === "Pest Infestation"
+        ? "bg-red-50 text-red-900 ring-1 ring-red-200"
+        : report.conditionType === "Nutrient Deficiency"
+          ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200"
+          : "bg-slate-100 text-slate-800 ring-1 ring-slate-200";
+
   return (
     <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 sm:p-6">
+      {/* Header: Crop Name, Condition Type Badge, Diagnosis & Severity */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-0.5 text-xs font-bold text-[#064E3B]">
-            <Sprout className="h-3.5 w-3.5 text-[#10B981]" />
-            {report.cropName}
-          </span>
-          <h3 className="mt-2 text-xl font-extrabold text-slate-900">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-0.5 text-xs font-bold text-[#064E3B]">
+              <Sprout className="h-3.5 w-3.5 text-[#10B981]" />
+              {report.cropName}
+            </span>
+            <span
+              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${conditionStyles}`}
+            >
+              {report.conditionType}
+            </span>
+          </div>
+          <h3 className="mt-2.5 text-xl font-extrabold text-slate-900">
             {report.diseaseName}
           </h3>
           <p className="mt-1 text-sm text-slate-600">{report.summary}</p>
@@ -102,6 +168,7 @@ export function DiagnosisReportCard({ report }: { report: DiagnosisReport }) {
         </div>
       </div>
 
+      {/* Confidence % Bar */}
       <div className="mt-4">
         <div className="flex items-center justify-between text-xs font-bold">
           <span className="text-slate-600">{t.scanner.confidence}</span>
@@ -117,9 +184,11 @@ export function DiagnosisReportCard({ report }: { report: DiagnosisReport }) {
         </div>
       </div>
 
+      {/* What AI Spotted */}
       <div className="mt-5 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/70">
-        <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#064E3B]">
-          {t.scanner.symptomsTitle}
+        <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B]">
+          <Eye className="h-3.5 w-3.5 text-[#10B981]" />
+          What AI Spotted
         </h4>
         <ul className="mt-2.5 space-y-1.5">
           {report.symptoms.map((sym, i) => (
@@ -134,98 +203,73 @@ export function DiagnosisReportCard({ report }: { report: DiagnosisReport }) {
         </ul>
       </div>
 
-      <div className="mt-5">
-        <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-100 p-1">
-          {[
-            { id: "organic" as const, label: t.scanner.organicTab, icon: Leaf },
-            {
-              id: "chemical" as const,
-              label: t.scanner.chemicalTab,
-              icon: FlaskConical,
-            },
-            {
-              id: "prevention" as const,
-              label: t.scanner.preventionTab,
-              icon: ShieldCheck,
-            },
-          ].map(({ id, label, icon: Icon }) => {
-            const active = activePlanTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setActivePlanTab(id)}
-                className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-bold transition ${
-                  active
-                    ? "bg-[#064E3B] text-white shadow-xs"
-                    : "text-slate-600 hover:bg-white/70"
-                }`}
+      {/* Side-by-Side Organic Remedy & Chemical Treatment Cards */}
+      <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="rounded-xl bg-emerald-50/50 p-4 ring-1 ring-emerald-200/80">
+          <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B]">
+            <Leaf className="h-4 w-4 text-[#10B981]" />
+            Organic Remedy
+          </h4>
+          <ul className="mt-3 space-y-2">
+            {report.organicTreatment.map((step, idx) => (
+              <li
+                key={idx}
+                className="flex items-start gap-2 text-xs leading-relaxed text-slate-800"
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{label}</span>
-              </button>
-            );
-          })}
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#064E3B] ring-1 ring-emerald-200">
+                  {idx + 1}
+                </span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <div className="mt-3 rounded-xl bg-white p-4 ring-1 ring-slate-200/80">
-          {activePlanTab === "organic" && (
-            <ul className="space-y-2.5">
-              {report.organicTreatment.map((step, idx) => (
-                <li
-                  key={idx}
-                  className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-800 sm:text-sm"
-                >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-[11px] font-bold text-[#064E3B]">
-                    {idx + 1}
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {activePlanTab === "chemical" && (
-            <div className="space-y-3">
-              <ul className="space-y-2.5">
-                {report.chemicalTreatment.steps.map((step, idx) => (
-                  <li
-                    key={idx}
-                    className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-800 sm:text-sm"
-                  >
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-50 text-[11px] font-bold text-[#D97706]">
-                      {idx + 1}
-                    </span>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="rounded-xl bg-amber-50 p-3 text-xs text-amber-950 ring-1 ring-amber-200">
-                <p className="font-bold">{t.scanner.dosageCaution}</p>
-                <p className="mt-0.5 leading-relaxed">
-                  {report.chemicalTreatment.caution}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {activePlanTab === "prevention" && (
-            <ul className="space-y-2.5">
-              {report.preventionSteps.map((step, idx) => (
-                <li
-                  key={idx}
-                  className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-800 sm:text-sm"
-                >
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+        <div className="rounded-xl bg-amber-50/50 p-4 ring-1 ring-amber-200/80">
+          <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#D97706]">
+            <FlaskConical className="h-4 w-4 text-[#D97706]" />
+            Chemical Treatment
+          </h4>
+          <ul className="mt-3 space-y-2">
+            {report.chemicalTreatment.steps.map((step, idx) => (
+              <li
+                key={idx}
+                className="flex items-start gap-2 text-xs leading-relaxed text-slate-800"
+              >
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#D97706] ring-1 ring-amber-200">
+                  {idx + 1}
+                </span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 rounded-lg bg-white/80 p-2.5 text-[11px] leading-relaxed text-amber-950 ring-1 ring-amber-200">
+            <strong className="font-bold">{t.scanner.dosageCaution}:</strong>{" "}
+            {report.chemicalTreatment.caution}
+          </div>
         </div>
       </div>
 
-      {/* Action Footer: Save, Ask AI, WhatsApp Share, Copy Plan */}
+      {/* Prevention Tips */}
+      <div className="mt-4 rounded-xl bg-white p-4 ring-1 ring-slate-200/80">
+        <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B]">
+          <ShieldCheck className="h-4 w-4 text-[#10B981]" />
+          Prevention Tips
+        </h4>
+        <ul className="mt-2.5 space-y-2">
+          {report.preventionSteps.map((step, idx) => (
+            <li
+              key={idx}
+              className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 sm:text-sm"
+            >
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
+              <span>{step}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Action Footer: Save, Ask AI, Share on WhatsApp, Copy Plan */}
       <div className="mt-5 grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
         <button
           type="button"
