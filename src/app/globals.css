@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #f8fafc;
+  --bg-card: #ffffff;
+  --primary: #064e3b;
+  --primary-hover: #043b2d;
+  --secondary: #10b981;
+  --amber: #d97706;
+  --alert: #dc2626;
+  --border-soft: #e2e8f0;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: #0f172a;
+  font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@keyframes scan-laser {
+  0% {
+    top: 4%;
+    opacity: 0.9;
+  }
+  50% {
+    top: 90%;
+    opacity: 1;
+  }
+  100% {
+    top: 4%;
+    opacity: 0.9;
+  }
+}
+
+.animate-scan-laser {
+  animation: scan-laser 1.8s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.shimmer-skeleton {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* Range input clean agritech styling */
+input[type="range"].agri-slider {
+  accent-color: #064e3b;
+}

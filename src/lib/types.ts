@@ -1,0 +1,182 @@
+export type Language = "en" | "hi" | "bn";
+
+export type NavTab =
+  | "dashboard"
+  | "scanner"
+  | "advisor"
+  | "chat"
+  | "market"
+  | "history";
+
+export type SpraySuitability = "Good" | "Caution" | "Avoid";
+
+export interface WeatherForecastDay {
+  date: string;
+  dayLabel: string;
+  tempMin: number;
+  tempMax: number;
+  tempAvg: number;
+  humidity: number;
+  rainProb: number;
+  windKmh: number;
+  condition: string;
+  icon: "sun" | "cloud" | "rain" | "storm" | "partly-cloudy";
+  spraySuitability: SpraySuitability;
+  irrigationSuitability: SpraySuitability;
+}
+
+export interface WeatherResponse {
+  locationName: string;
+  country: string;
+  currentTemp: number;
+  feelsLike: number;
+  humidity: number;
+  windKmh: number;
+  rainRiskPercent: number;
+  condition: string;
+  smartAlert: {
+    severity: "warning" | "danger" | "info";
+    title: string;
+    message: string;
+  };
+  forecast: WeatherForecastDay[];
+  updatedAt: string;
+}
+
+export type DiseaseSeverity = "Low" | "Moderate" | "Critical";
+
+export interface TreatmentPlan {
+  organicTreatment: string[];
+  chemicalTreatment: {
+    steps: string[];
+    caution: string;
+  };
+  preventionSteps: string[];
+}
+
+export interface DiagnosisReport {
+  id: string;
+  timestamp: string;
+  imageDataUrl: string;
+  cropName: string;
+  diseaseName: string;
+  confidence: number;
+  severity: DiseaseSeverity;
+  isHealthy: boolean;
+  summary: string;
+  symptoms: string[];
+  organicTreatment: string[];
+  chemicalTreatment: {
+    steps: string[];
+    caution: string;
+  };
+  preventionSteps: string[];
+}
+
+export type SoilType =
+  | "Alluvial Loam"
+  | "Clay Loam"
+  | "Sandy Loam"
+  | "Black Cotton"
+  | "Red Laterite";
+
+export type CropSeason = "Kharif" | "Rabi" | "Zaid";
+
+export interface SoilAdvisorInput {
+  nitrogen: number;
+  phosphorus: number;
+  potassium: number;
+  ph: number;
+  rainfall: number;
+  temperature: number;
+  soilType: SoilType;
+  season: CropSeason;
+}
+
+export interface CropRecommendation {
+  crop: string;
+  matchPercent: number;
+  expectedYieldPerAcre: string;
+  waterRequirement: "Low" | "Moderate" | "High";
+  estimatedRoiPercent: number;
+  estimatedNetProfitPerAcre: string;
+  reason: string;
+}
+
+export interface FertilizerScheduleStep {
+  stage: string;
+  timing: string;
+  fertilizer: string;
+  dosage: string;
+  purpose: string;
+}
+
+export interface CropAdvisorResult {
+  id: string;
+  timestamp: string;
+  input: SoilAdvisorInput;
+  soilHealthScore: number;
+  summary: string;
+  nutrientComparison: {
+    nutrient: string;
+    current: number;
+    optimalMin: number;
+    optimalMax: number;
+    unit: string;
+  }[];
+  recommendations: CropRecommendation[];
+  fertilizerSchedule: FertilizerScheduleStep[];
+  soilAmendments: string[];
+}
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  timestamp: string;
+  contextTag?: string;
+}
+
+export interface MandiPriceRecord {
+  id: string;
+  state: string;
+  district: string;
+  market: string;
+  commodity: string;
+  variety: string;
+  arrivalDate: string;
+  minPrice: number;
+  maxPrice: number;
+  modalPrice: number;
+}
+
+export interface MandiTrendPoint {
+  date: string;
+  minPrice: number;
+  modalPrice: number;
+  maxPrice: number;
+  marketsCount: number;
+}
+
+export interface MandiPricesResponse {
+  records: MandiPriceRecord[];
+  trend7d: MandiTrendPoint[];
+  total: number;
+  filters: {
+    state: string;
+    commodity: string;
+    market: string;
+  };
+  updatedAt: string;
+}
+
+export interface FarmProfile {
+  fullName: string;
+  farmName: string;
+  farmLocation: string;
+  preferredLanguage: Language;
+  acreage: number;
+  primaryCrop: string;
+  cropStage: string;
+  soilType: SoilType;
+}
