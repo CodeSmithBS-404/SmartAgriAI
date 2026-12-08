@@ -49,13 +49,13 @@ async function compressImageToJpeg(
         ctx.fillRect(0, 0, targetW, targetH);
         ctx.drawImage(img, 0, 0, targetW, targetH);
 
-        let quality = 0.8;
+        let quality = 0.75;
         let jpegDataUrl = canvas.toDataURL("image/jpeg", quality);
         let base64 = jpegDataUrl.split(",")[1] || "";
 
         // Step down quality if a high-detail photo still exceeds ~480 KB
-        while (base64.length * 0.75 > MAX_PAYLOAD_BYTES && quality > 0.4) {
-          quality = Number((quality - 0.15).toFixed(2));
+        while (base64.length * 0.75 > MAX_PAYLOAD_BYTES && quality > 0.35) {
+          quality = Number((quality - 0.1).toFixed(2));
           jpegDataUrl = canvas.toDataURL("image/jpeg", quality);
           base64 = jpegDataUrl.split(",")[1] || "";
         }
@@ -151,9 +151,15 @@ export function LeafScannerView() {
         );
       }
 
-      const data = (await res.json()) as DiagnosisReport & { error?: string };
-      if (!res.ok) {
-        throw new Error(data.error || "Leaf diagnosis request failed.");
+      let data: (DiagnosisReport & { error?: string }) | null = null;
+      try {
+        data = (await res.json()) as DiagnosisReport & { error?: string };
+      } catch {
+        throw new Error("Received an unreadable response from the server. Please retry.");
+      }
+
+      if (!res.ok || !data) {
+        throw new Error(data?.error || "Leaf diagnosis request failed.");
       }
 
       setPreviewUrl(compressed.jpegDataUrl);

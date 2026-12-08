@@ -93,7 +93,11 @@ export async function POST(request: NextRequest) {
     const prompt = `You are a senior plant pathologist and precision agronomist. Perform a multi-stage visual inspection of this uploaded image.
 
 Stage 1 — Object & Plant Validation:
-First determine what is actually shown in the photo. If it is NOT a plant, crop leaf, stem, fruit, soil, or agricultural pest (for example, if it is a keyboard, desk, person, vehicle, document, or random object), set "is_plant": false, describe what the object actually is in "detected_object", and write a polite, clear message in ${LANG_NAMES[language]} in "non_plant_message" asking the user to upload a clear close-up photo of a crop leaf.
+First determine what is actually shown in the photo. If it is NOT a plant, crop leaf, stem, fruit, soil, or agricultural pest (for example, if it is a person's face, selfie, hand, keyboard, desk, vehicle, document, or random object), return valid JSON with:
+- "is_plant": false
+- "detected_object": "<what it is, e.g., a person's face>"
+- "non_plant_message": "This looks like <detected_object>, not a plant leaf. Please upload a clear photo of a crop leaf for diagnosis." (written in ${LANG_NAMES[language]})
+- Set "crop_name": "", "condition_type": "Healthy", "diagnosis": "", "confidence_score": 0, "severity": "Low", "summary": "", "visual_symptoms": [], "organic_treatment": [], "chemical_treatment": {"steps": [], "caution": ""}, "prevention_tips": [].
 
 Stage 2 — Deep Agronomic Identification (when "is_plant" is true):
 Inspect spots, lesions, chlorosis, fungal mycelium, pest damage, or abiotic burn carefully and return strict JSON (no markdown fences) matching this exact schema:
@@ -146,8 +150,22 @@ Write all human-readable descriptions, diagnoses, symptoms, and treatments in ${
       );
     }
 
-    const parsed = JSON.parse(rawText) as RawGeminiLeafPayload;
+    let parsed: RawGeminiLeafPayload;
+    try {
+      parsed = JSON.parse(rawText) as RawGeminiLeafPayload;
+    } catch {
+      console.warn("[analyze-leaf] Unparseable Gemini text:", rawText.slice(0, 180));
+      return NextResponse.json(
+        { error: "AI returned an unreadable response. Please retry with a clear leaf photo." },
+        { status: 502 }
+      );
+    }
+
     const isPlant = parsed.is_plant !== false;
+    const detectedObject = parsed.detected_object?.trim() || "a non-plant object";
+    const nonPlantMessage =
+      parsed.non_plant_message?.trim() ||
+      `This looks like ${detectedObject}, not a plant leaf. Please upload a clear photo of a crop leaf for diagnosis.`;
 
     const matchedCondition = VALID_CONDITIONS.find(
       (c) => c.toLowerCase() === (parsed.condition_type || "").toLowerCase()
@@ -185,8 +203,8 @@ Write all human-readable descriptions, diagnoses, symptoms, and treatments in ${
       timestamp: new Date().toISOString(),
       imageDataUrl: body.imageDataUrl || "",
       isPlant,
-      detectedObject: parsed.detected_object?.trim() || undefined,
-      nonPlantMessage: parsed.non_plant_message?.trim() || undefined,
+      detectedObject: isPlant ? undefined : detectedObject,
+      nonPlantMessage: isPlant ? undefined : nonPlantMessage,
       cropName: parsed.crop_name || "Crop Leaf",
       conditionType,
       diseaseName: parsed.diagnosis || (isHealthy ? "Healthy Plant" : "Leaf Condition"),

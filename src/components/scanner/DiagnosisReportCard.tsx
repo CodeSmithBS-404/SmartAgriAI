@@ -47,11 +47,11 @@ export function DiagnosisReportCard({
               Not a Plant Leaf
             </span>
             <h3 className="mt-2 text-lg font-extrabold text-amber-950">
-              This looks like {objectLabel}, not a plant leaf
+              Non-Plant Image Detected ({objectLabel})
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-amber-900">
               {report.nonPlantMessage ||
-                "Please upload or capture a clear, well-lit close-up photo of a crop leaf so AgriSmart AI can diagnose diseases, pests, or nutrient stress accurately."}
+                `This looks like ${objectLabel}, not a plant leaf. Please upload a clear photo of a crop leaf for diagnosis.`}
             </p>
             {onTryAnotherPhoto && (
               <button
