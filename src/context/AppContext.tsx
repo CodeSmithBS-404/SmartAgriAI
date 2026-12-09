@@ -9,13 +9,16 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
+import { INACTIVITY_LIMIT_MS, isPublicAuthPath } from "@/lib/auth-constants";
 import { TRANSLATIONS, type Translations } from "@/lib/i18n";
 import {
   ALL_INDIA_STATES_AND_UTS,
   normalizeIndianStateName,
 } from "@/lib/india-states";
 import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type {
   ChatMessage,
   CropAdvisorResult,
@@ -217,6 +220,8 @@ interface AppContextValue {
   authUser: AuthUser | null;
   displayName: string;
   setInitialAuthUser: (user: AuthUser) => void;
+  lastActivityAtRef: React.MutableRefObject<number>;
+  recordUserActivity: () => void;
   toast: ToastNotification | null;
   toastError: string | null;
   showToast: (message: string, type?: ToastNotification["type"]) => void;
@@ -437,8 +442,23 @@ function parseSavedLocationLabel(savedLabel: string): {
   };
 }
 
+function mapSupabaseUserToAuthUser(user: User): AuthUser {
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  return {
+    id: user.id,
+    email: user.email ?? "",
+    fullName: typeof meta.full_name === "string" ? meta.full_name : undefined,
+    farmLocation:
+      typeof meta.farm_location === "string" ? meta.farm_location : undefined,
+    farmLat: typeof meta.farm_lat === "number" ? meta.farm_lat : null,
+    farmLon: typeof meta.farm_lon === "number" ? meta.farm_lon : null,
+  };
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
   const [activeTab, setActiveTabState] = useState<NavTab>("dashboard");
   const activeTabRef = useRef<NavTab>("dashboard");
   const [tabHistoryDepth, setTabHistoryDepth] = useState(0);
@@ -510,8 +530,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const authUserRef = useRef<AuthUser | null>(null);
+  const lastActivityAtRef = useRef<number>(0);
   const [toast, setToast] = useState<ToastNotification | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  const recordUserActivity = useCallback(() => {
+    lastActivityAtRef.current = Date.now();
+  }, []);
+
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
+
+  useEffect(() => {
+    authUserRef.current = authUser;
+  }, [authUser]);
+
+  useEffect(() => {
+    lastActivityAtRef.current = Date.now();
+  }, []);
 
   // Unified Global Location
   const [location, setLocation] = useState<GlobalLocation>(
@@ -630,15 +668,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const ensureAuthSession = useCallback(async (): Promise<boolean> => {
-    if (!authUser) return false;
-    if (authConfirmedRef.current === authUser.id) return true;
+    const active = authUserRef.current ?? authUser;
+    if (!active || !isSupabaseConfigured()) return false;
     const supabase = createClient();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (session?.user) {
+      authConfirmedRef.current = session.user.id;
+      return true;
+    }
+
     const {
       data: { user },
       error,
     } = await supabase.auth.getUser();
     if (error || !user) {
-      router.push("/login");
+      authConfirmedRef.current = null;
+      if (!isPublicAuthPath(pathnameRef.current)) {
+        router.push("/login");
+      }
       return false;
     }
     authConfirmedRef.current = user.id;
@@ -649,8 +698,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     timestamp !== null && Date.now() - timestamp < CACHE_TTL_MS;
 
   const loadProfile = useCallback(
-    async (force = false, signal?: AbortSignal): Promise<FarmProfile | null> => {
-      if (!authUser) return null;
+    async (
+      force = false,
+      signal?: AbortSignal,
+      userOverride?: AuthUser | null
+    ): Promise<FarmProfile | null> => {
+      const targetUser = userOverride ?? authUserRef.current ?? authUser;
+      if (!targetUser) return null;
       if (!force && isFresh(profileFetchedAtRef.current)) {
         return profileRef.current;
       }
@@ -675,10 +729,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (json.profile) {
           const mapped = mapProfileRow(
             json.profile,
-            authUser.fullName,
-            authUser.farmLocation,
-            authUser.farmLat,
-            authUser.farmLon
+            targetUser.fullName,
+            targetUser.farmLocation,
+            targetUser.farmLat,
+            targetUser.farmLon
           );
           profileRef.current = mapped;
           setFarmProfile(mapped);
@@ -700,6 +754,74 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [authUser, ensureAuthSession, showError]
   );
+
+  // Hydrate initial location from localStorage immediately so public feeds (Weather & Mandi) never stall on auth
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      const localSaved = readLocationFromLocalStorage();
+      if (localSaved) {
+        setLocation(localSaved);
+      }
+      setLocationReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Sync auth state via Supabase onAuthStateChange (INITIAL_SESSION, SIGNED_IN, TOKEN_REFRESHED, SIGNED_OUT)
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    const supabase = createClient();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        authConfirmedRef.current = null;
+        locationInitializedForUserRef.current = null;
+        profileFetchedAtRef.current = null;
+        scansFetchedAtRef.current = null;
+        chatFetchedAtRef.current = null;
+        profileRef.current = DEFAULT_PROFILE;
+        setAuthUser(null);
+        setFarmProfile(DEFAULT_PROFILE);
+        setSavedScans([]);
+        setChatMessages([]);
+        setLatestCropPlan(null);
+        setInspectedScan(null);
+        return;
+      }
+
+      if (
+        (event === "INITIAL_SESSION" ||
+          event === "SIGNED_IN" ||
+          event === "TOKEN_REFRESHED") &&
+        session?.user
+      ) {
+        const mappedUser = mapSupabaseUserToAuthUser(session.user);
+        const prevUserId = authUserRef.current?.id;
+        authConfirmedRef.current = session.user.id;
+        authUserRef.current = mappedUser;
+        setAuthUser(mappedUser);
+
+        if (event === "SIGNED_IN" || prevUserId !== mappedUser.id) {
+          lastActivityAtRef.current = Date.now();
+          locationInitializedForUserRef.current = null;
+          profileFetchedAtRef.current = null;
+          scansFetchedAtRef.current = null;
+          chatFetchedAtRef.current = null;
+          void loadProfile(true, undefined, mappedUser);
+        }
+      }
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [loadProfile]);
 
   // Initialize unified Global Location once user signs in / mounts
   useEffect(() => {
@@ -839,9 +961,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const loadWeatherForCoords = useCallback(
     async (lat: number, lon: number, lang: Language, signal?: AbortSignal) => {
-      const ok = await ensureAuthSession();
-      if (!ok || signal?.aborted) return;
-
       setWeatherLoading(true);
       setWeatherError(null);
       try {
@@ -866,12 +985,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!signal?.aborted) setWeatherLoading(false);
       }
     },
-    [ensureAuthSession, showError]
+    [showError]
   );
 
-  // Auto-sync Weather & Spray Advisory whenever global location.lat / location.lon or language changes
+  // Auto-sync Weather & Spray Advisory immediately once locationReady (decoupled from auth loading)
   useEffect(() => {
-    if (!authUser || !locationReady) return;
+    if (!locationReady || isPublicAuthPath(pathname)) return;
     const controller = new AbortController();
     const syncWeather = async () => {
       await Promise.resolve();
@@ -887,7 +1006,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       controller.abort();
     };
-  }, [authUser, location.lat, location.lon, locationReady, language, loadWeatherForCoords]);
+  }, [pathname, location.lat, location.lon, locationReady, language, loadWeatherForCoords]);
 
   const refreshWeather = useCallback(async () => {
     await loadWeatherForCoords(location.lat, location.lon, language);
@@ -900,7 +1019,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       signal?: AbortSignal,
       manual?: boolean
     ) => {
-      if (!authUser) return;
       if (typeof manual === "boolean") {
         mandiManualOverrideRef.current = manual;
         setMandiManualOverride(manual);
@@ -915,9 +1033,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ) {
         return;
       }
-
-      const ok = await ensureAuthSession();
-      if (!ok || signal?.aborted) return;
 
       mandiFiltersRef.current = target;
       setMandiFilters(target);
@@ -958,14 +1073,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!signal?.aborted) setMandiLoading(false);
       }
     },
-    [authUser, ensureAuthSession, showError]
+    [showError]
   );
 
-  // Auto-sync Mandi Market Prices from global location:
-  // - Respected only when no manual Mandi filter override is active
-  // - Indian locations sync State/District; non-India locations default to All-India benchmark prices
+  // Auto-sync Mandi Market Prices immediately once locationReady (decoupled from auth loading)
   useEffect(() => {
-    if (!authUser || !locationReady) return;
+    if (!locationReady || isPublicAuthPath(pathname)) return;
     if (mandiManualOverrideRef.current) return;
 
     const controller = new AbortController();
@@ -995,7 +1108,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       controller.abort();
     };
   }, [
-    authUser,
+    pathname,
     location.country,
     location.state,
     location.district,
@@ -1003,6 +1116,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     locationReady,
     fetchMandiPrices,
   ]);
+
+  // Silent session refresh on browser tab return when user has not exceeded the inactivity limit
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+
+    const handleVisibilityRefresh = async () => {
+      if (document.visibilityState !== "visible") return;
+      if (!authUserRef.current || isPublicAuthPath(pathnameRef.current)) return;
+
+      const idleMs = Date.now() - lastActivityAtRef.current;
+      if (idleMs >= INACTIVITY_LIMIT_MS) return;
+
+      try {
+        const supabase = createClient();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (session?.user) {
+          authConfirmedRef.current = session.user.id;
+          const mappedUser = mapSupabaseUserToAuthUser(session.user);
+          authUserRef.current = mappedUser;
+          setAuthUser(mappedUser);
+        }
+      } catch {
+        // Silent failure; individual requests handle retry cleanly
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityRefresh);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityRefresh);
+    };
+  }, []);
 
   const loadScans = useCallback(
     async (force = false, signal?: AbortSignal) => {
@@ -1537,6 +1683,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(
     async (reason?: "inactive") => {
+      if (!authUserRef.current && isPublicAuthPath(pathnameRef.current)) {
+        return;
+      }
       try {
         const supabase = createClient();
         await supabase.auth.signOut();
@@ -1547,6 +1696,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         scansFetchedAtRef.current = null;
         chatFetchedAtRef.current = null;
         mandiFetchedAtRef.current = null;
+        authUserRef.current = null;
         setAuthUser(null);
         setSavedScans([]);
         setChatMessages([]);
@@ -1611,6 +1761,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         authUser,
         displayName,
         setInitialAuthUser,
+        lastActivityAtRef,
+        recordUserActivity,
         toast,
         toastError: toast?.type === "error" ? toast.message : null,
         showToast,

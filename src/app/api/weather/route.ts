@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
 import type {
   Language,
   SpraySuitability,
@@ -54,9 +53,6 @@ function computeSuitability(
 }
 
 export async function GET(request: NextRequest) {
-  const { errorResponse } = await requireAuthenticatedUser();
-  if (errorResponse) return errorResponse;
-
   const apiKey = process.env.OPENWEATHER_API_KEY?.trim();
   if (!apiKey) {
     return NextResponse.json(

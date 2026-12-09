@@ -4,7 +4,6 @@ import {
   normalizeIndianStateName,
 } from "@/lib/india-states";
 import { getCuratedMandiFallback } from "@/lib/mandi-fallback";
-import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
 import type {
   MandiPriceRecord,
   MandiPricesResponse,
@@ -242,9 +241,6 @@ function buildFallbackPayload(
 }
 
 export async function GET(request: NextRequest) {
-  const { errorResponse } = await requireAuthenticatedUser();
-  if (errorResponse) return errorResponse;
-
   const { searchParams } = new URL(request.url);
   const rawState = searchParams.get("state")?.trim() || "";
   const canonicalState = normalizeIndianStateName(rawState);

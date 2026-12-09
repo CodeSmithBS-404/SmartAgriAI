@@ -1,60 +1,74 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Clock, LogOut, ShieldAlert } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import {
+  INACTIVITY_LIMIT_MS,
+  INACTIVITY_WARNING_MS,
+  isPublicAuthPath,
+} from "@/lib/auth-constants";
 
-export const INACTIVITY_LIMIT_MS = 15 * 60 * 1000; // 15 minutes
-export const INACTIVITY_WARNING_MS = 60 * 1000; // Warn 60 seconds before logout
+export { INACTIVITY_LIMIT_MS, INACTIVITY_WARNING_MS };
+
 const ACTIVITY_THROTTLE_MS = 1000;
 
 export function InactivityGuard() {
-  const { authUser, signOut } = useApp();
+  const pathname = usePathname();
+  const { authUser, signOut, recordUserActivity, lastActivityAtRef } = useApp();
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
 
-  const lastActivityAtRef = useRef<number>(0);
   const warningActiveRef = useRef<boolean>(false);
   const loggedOutRef = useRef<boolean>(false);
+  const authUserRef = useRef(authUser);
+  const pathnameRef = useRef(pathname);
+
+  useEffect(() => {
+    authUserRef.current = authUser;
+    pathnameRef.current = pathname;
+  }, [authUser, pathname]);
+
+  const isPublicPage = isPublicAuthPath(pathname);
+  const shouldGuard = Boolean(authUser) && !isPublicPage;
 
   const resetActivityTimer = useCallback(() => {
-    const now = Date.now();
-    lastActivityAtRef.current = now;
+    recordUserActivity();
     warningActiveRef.current = false;
     loggedOutRef.current = false;
     setSecondsLeft(null);
-  }, []);
+  }, [recordUserActivity]);
 
   useEffect(() => {
-    if (!authUser) return;
+    if (!shouldGuard) {
+      warningActiveRef.current = false;
+      loggedOutRef.current = false;
+      void Promise.resolve().then(() => setSecondsLeft(null));
+      return;
+    }
 
-    lastActivityAtRef.current = Date.now();
+    recordUserActivity();
     warningActiveRef.current = false;
     loggedOutRef.current = false;
 
     const handleUserActivity = () => {
-      // Once the 60s countdown warning is displayed, require explicit confirmation
+      // Once the 60s warning modal is visible, require explicit "Stay Logged In" confirmation
       if (warningActiveRef.current || loggedOutRef.current) return;
 
       const now = Date.now();
       if (now - lastActivityAtRef.current >= ACTIVITY_THROTTLE_MS) {
-        lastActivityAtRef.current = now;
+        recordUserActivity();
       }
     };
 
-    const activityEvents: (keyof WindowEventMap)[] = [
-      "mousemove",
-      "keydown",
-      "click",
-      "scroll",
-      "touchstart",
-    ];
-
-    for (const evt of activityEvents) {
-      window.addEventListener(evt, handleUserActivity, { passive: true });
-    }
-
-    const intervalId = window.setInterval(() => {
-      if (loggedOutRef.current) return;
+    const evaluateInactivity = () => {
+      if (
+        loggedOutRef.current ||
+        !authUserRef.current ||
+        isPublicAuthPath(pathnameRef.current)
+      ) {
+        return;
+      }
 
       const elapsed = Date.now() - lastActivityAtRef.current;
       const remainingMs = INACTIVITY_LIMIT_MS - elapsed;
@@ -74,17 +88,39 @@ export function InactivityGuard() {
         warningActiveRef.current = false;
         setSecondsLeft(null);
       }
-    }, 1000);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        evaluateInactivity();
+      }
+    };
+
+    const activityEvents: (keyof WindowEventMap)[] = [
+      "mousemove",
+      "keydown",
+      "click",
+      "scroll",
+      "touchstart",
+    ];
+
+    for (const evt of activityEvents) {
+      window.addEventListener(evt, handleUserActivity, { passive: true });
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    const intervalId = window.setInterval(evaluateInactivity, 1000);
 
     return () => {
       window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       for (const evt of activityEvents) {
         window.removeEventListener(evt, handleUserActivity);
       }
     };
-  }, [authUser, signOut]);
+  }, [lastActivityAtRef, recordUserActivity, shouldGuard, signOut]);
 
-  if (!authUser || secondsLeft === null) {
+  if (!shouldGuard || secondsLeft === null) {
     return null;
   }
 
