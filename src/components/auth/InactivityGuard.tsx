@@ -13,11 +13,14 @@ import {
 export { INACTIVITY_LIMIT_MS, INACTIVITY_WARNING_MS };
 
 const ACTIVITY_THROTTLE_MS = 1000;
+const CHECK_INTERVAL_MS = 15 * 1000; // Single lightweight 15-second check
 
 export function InactivityGuard() {
   const pathname = usePathname();
-  const { authUser, signOut, recordUserActivity, lastActivityAtRef } = useApp();
-  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const { authUser, authLoading, signOut, recordUserActivity, lastActivityAtRef } =
+    useApp();
+  const [showWarning, setShowWarning] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState<number>(60);
 
   const warningActiveRef = useRef<boolean>(false);
   const loggedOutRef = useRef<boolean>(false);
@@ -29,21 +32,22 @@ export function InactivityGuard() {
     pathnameRef.current = pathname;
   }, [authUser, pathname]);
 
-  const isPublicPage = isPublicAuthPath(pathname);
-  const shouldGuard = Boolean(authUser) && !isPublicPage;
+  const shouldGuard =
+    !authLoading && Boolean(authUser) && !isPublicAuthPath(pathname);
 
   const resetActivityTimer = useCallback(() => {
     recordUserActivity();
     warningActiveRef.current = false;
     loggedOutRef.current = false;
-    setSecondsLeft(null);
+    setShowWarning(false);
+    setSecondsLeft(Math.ceil(INACTIVITY_WARNING_MS / 1000));
   }, [recordUserActivity]);
 
   useEffect(() => {
     if (!shouldGuard) {
       warningActiveRef.current = false;
       loggedOutRef.current = false;
-      void Promise.resolve().then(() => setSecondsLeft(null));
+      void Promise.resolve().then(() => setShowWarning(false));
       return;
     }
 
@@ -52,47 +56,11 @@ export function InactivityGuard() {
     loggedOutRef.current = false;
 
     const handleUserActivity = () => {
-      // Once the 60s warning modal is visible, require explicit "Stay Logged In" confirmation
       if (warningActiveRef.current || loggedOutRef.current) return;
 
       const now = Date.now();
       if (now - lastActivityAtRef.current >= ACTIVITY_THROTTLE_MS) {
         recordUserActivity();
-      }
-    };
-
-    const evaluateInactivity = () => {
-      if (
-        loggedOutRef.current ||
-        !authUserRef.current ||
-        isPublicAuthPath(pathnameRef.current)
-      ) {
-        return;
-      }
-
-      const elapsed = Date.now() - lastActivityAtRef.current;
-      const remainingMs = INACTIVITY_LIMIT_MS - elapsed;
-
-      if (remainingMs <= 0) {
-        loggedOutRef.current = true;
-        warningActiveRef.current = false;
-        setSecondsLeft(null);
-        void signOut("inactive");
-        return;
-      }
-
-      if (remainingMs <= INACTIVITY_WARNING_MS) {
-        warningActiveRef.current = true;
-        setSecondsLeft(Math.max(1, Math.ceil(remainingMs / 1000)));
-      } else if (warningActiveRef.current) {
-        warningActiveRef.current = false;
-        setSecondsLeft(null);
-      }
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        evaluateInactivity();
       }
     };
 
@@ -107,20 +75,48 @@ export function InactivityGuard() {
     for (const evt of activityEvents) {
       window.addEventListener(evt, handleUserActivity, { passive: true });
     }
-    document.addEventListener("visibilitychange", handleVisibilityChange);
 
-    const intervalId = window.setInterval(evaluateInactivity, 1000);
+    // Single lightweight 15-second interval using Date.now() timestamp comparison
+    const intervalId = window.setInterval(() => {
+      if (
+        loggedOutRef.current ||
+        !authUserRef.current ||
+        isPublicAuthPath(pathnameRef.current)
+      ) {
+        return;
+      }
+
+      const elapsed = Date.now() - lastActivityAtRef.current;
+      const remainingMs = INACTIVITY_LIMIT_MS - elapsed;
+
+      if (remainingMs <= 0) {
+        loggedOutRef.current = true;
+        warningActiveRef.current = false;
+        setShowWarning(false);
+        void signOut("inactive");
+        return;
+      }
+
+      if (remainingMs <= INACTIVITY_WARNING_MS) {
+        warningActiveRef.current = true;
+        setSecondsLeft(Math.max(1, Math.ceil(remainingMs / 1000)));
+        setShowWarning(true);
+      } else if (warningActiveRef.current) {
+        warningActiveRef.current = false;
+        setShowWarning(false);
+      }
+    }, CHECK_INTERVAL_MS);
 
     return () => {
       window.clearInterval(intervalId);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
       for (const evt of activityEvents) {
         window.removeEventListener(evt, handleUserActivity);
       }
     };
   }, [lastActivityAtRef, recordUserActivity, shouldGuard, signOut]);
 
-  if (!shouldGuard || secondsLeft === null) {
+  // Only render modal container in the DOM when showWarning === true for logged-in users
+  if (!shouldGuard || !showWarning) {
     return null;
   }
 

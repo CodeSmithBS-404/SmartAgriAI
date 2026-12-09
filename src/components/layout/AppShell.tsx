@@ -256,17 +256,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-5 sm:px-6 md:pb-10">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {children}
-            </motion.div>
-          </AnimatePresence>
+          <div key={activeTab} className="animate-fade-slide-up">
+            {children}
+          </div>
         </main>
       </div>
 

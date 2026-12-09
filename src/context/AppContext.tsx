@@ -11,7 +11,7 @@ import React, {
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
-import { INACTIVITY_LIMIT_MS, isPublicAuthPath } from "@/lib/auth-constants";
+import { isPublicAuthPath } from "@/lib/auth-constants";
 import { TRANSLATIONS, type Translations } from "@/lib/i18n";
 import {
   ALL_INDIA_STATES_AND_UTS,
@@ -56,14 +56,6 @@ const LOCATION_STORAGE_KEY = "agrismart_global_location_v1";
 const THEME_STORAGE_KEY = "agrismart_theme_v1";
 const THEME_EVENT_NAME = "agrismart-theme-change";
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-const VALID_TABS: readonly NavTab[] = [
-  "dashboard",
-  "scanner",
-  "advisor",
-  "chat",
-  "market",
-  "history",
-];
 
 function subscribeTheme(callback: () => void) {
   window.addEventListener(THEME_EVENT_NAME, callback);
@@ -210,7 +202,9 @@ export interface ToastNotification {
 interface AppContextValue {
   activeTab: NavTab;
   setActiveTab: (tab: NavTab) => void;
+  goBackTab: () => boolean;
   hasAppTabHistory: boolean;
+  authLoading: boolean;
   theme: ThemeMode;
   setTheme: (mode: ThemeMode) => void;
   toggleTheme: () => void;
@@ -461,7 +455,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const pathnameRef = useRef(pathname);
   const [activeTab, setActiveTabState] = useState<NavTab>("dashboard");
   const activeTabRef = useRef<NavTab>("dashboard");
-  const [tabHistoryDepth, setTabHistoryDepth] = useState(0);
+  const tabHistoryRef = useRef<NavTab[]>([]);
+  const [hasAppTabHistory, setHasAppTabHistory] = useState(false);
   const theme = useSyncExternalStore(
     subscribeTheme,
     getThemeSnapshot,
@@ -478,58 +473,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     applyThemeToDom(current === "dark" ? "light" : "dark");
   }, []);
 
-  // Sync ?tab= URL parameter cleanly on initial mount & browser back/forward navigation
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const readTabFromUrl = (): NavTab => {
-      const param = new URLSearchParams(window.location.search).get("tab");
-      return VALID_TABS.includes(param as NavTab)
-        ? (param as NavTab)
-        : "dashboard";
-    };
-
-    const syncFromUrl = () => {
-      const next = readTabFromUrl();
-      activeTabRef.current = next;
-      setActiveTabState(next);
-    };
-
-    void Promise.resolve().then(() => {
-      if (window.location.pathname.startsWith("/dashboard")) {
-        syncFromUrl();
-      }
-    });
-
-    const handlePopState = () => {
-      if (window.location.pathname.startsWith("/dashboard")) {
-        syncFromUrl();
-        setTabHistoryDepth((d) => Math.max(0, d - 1));
-      }
-    };
-
-    window.addEventListener("popstate", handlePopState);
-    return () => {
-      window.removeEventListener("popstate", handlePopState);
-    };
-  }, []);
-
   const setActiveTab = useCallback((nextTab: NavTab) => {
     if (activeTabRef.current === nextTab) return;
+    tabHistoryRef.current = [...tabHistoryRef.current.slice(-15), activeTabRef.current];
     activeTabRef.current = nextTab;
     setActiveTabState(nextTab);
-    if (
-      typeof window !== "undefined" &&
-      window.location.pathname.startsWith("/dashboard")
-    ) {
-      const targetUrl =
-        nextTab === "dashboard" ? "/dashboard" : `/dashboard?tab=${nextTab}`;
-      window.history.pushState({ agriTab: nextTab }, "", targetUrl);
-      setTabHistoryDepth((d) => d + 1);
+    setHasAppTabHistory(tabHistoryRef.current.length > 0);
+    if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }, []);
+
+  const goBackTab = useCallback((): boolean => {
+    if (tabHistoryRef.current.length > 0) {
+      const prevTab = tabHistoryRef.current[tabHistoryRef.current.length - 1];
+      tabHistoryRef.current = tabHistoryRef.current.slice(0, -1);
+      activeTabRef.current = prevTab;
+      setActiveTabState(prevTab);
+      setHasAppTabHistory(tabHistoryRef.current.length > 0);
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return true;
+    }
+    if (activeTabRef.current !== "dashboard") {
+      activeTabRef.current = "dashboard";
+      setActiveTabState("dashboard");
+      setHasAppTabHistory(false);
+      return true;
+    }
+    return false;
+  }, []);
+
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
   const authUserRef = useRef<AuthUser | null>(null);
   const lastActivityAtRef = useRef<number>(0);
   const [toast, setToast] = useState<ToastNotification | null>(null);
@@ -648,10 +625,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setInitialAuthUser = useCallback((user: AuthUser) => {
+    authUserRef.current = user;
     setAuthUser((prev) => {
       if (prev?.id === user.id) return prev;
       return user;
     });
+    setAuthLoading(false);
     if (user.fullName || user.farmLocation || user.farmLat) {
       setFarmProfile((prev) => {
         const next = {
@@ -668,31 +647,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const ensureAuthSession = useCallback(async (): Promise<boolean> => {
-    const active = authUserRef.current ?? authUser;
-    if (!active || !isSupabaseConfigured()) return false;
-    const supabase = createClient();
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    if (session?.user) {
-      authConfirmedRef.current = session.user.id;
-      return true;
-    }
-
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser();
-    if (error || !user) {
-      authConfirmedRef.current = null;
-      if (!isPublicAuthPath(pathnameRef.current)) {
-        router.push("/login");
-      }
-      return false;
-    }
-    authConfirmedRef.current = user.id;
-    return true;
-  }, [authUser, router]);
+    return Boolean(authUserRef.current ?? authUser);
+  }, [authUser]);
 
   const isFresh = (timestamp: number | null) =>
     timestamp !== null && Date.now() - timestamp < CACHE_TTL_MS;
@@ -771,61 +727,61 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Sync auth state via Supabase onAuthStateChange (INITIAL_SESSION, SIGNED_IN, TOKEN_REFRESHED, SIGNED_OUT)
+  // Sync auth state ONLY via synchronous React state updates inside onAuthStateChange
+  // (Never await Supabase queries inside onAuthStateChange — avoids Supabase JS v2 lock deadlock)
   useEffect(() => {
-    if (!isSupabaseConfigured()) return;
+    if (!isSupabaseConfigured()) {
+      void Promise.resolve().then(() => setAuthLoading(false));
+      return;
+    }
     const supabase = createClient();
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT") {
+      if (event === "SIGNED_OUT" || !session?.user) {
         authConfirmedRef.current = null;
         locationInitializedForUserRef.current = null;
         profileFetchedAtRef.current = null;
         scansFetchedAtRef.current = null;
         chatFetchedAtRef.current = null;
         profileRef.current = DEFAULT_PROFILE;
+        authUserRef.current = null;
         setAuthUser(null);
         setFarmProfile(DEFAULT_PROFILE);
         setSavedScans([]);
         setChatMessages([]);
         setLatestCropPlan(null);
         setInspectedScan(null);
+        setAuthLoading(false);
         return;
       }
 
-      if (
-        (event === "INITIAL_SESSION" ||
-          event === "SIGNED_IN" ||
-          event === "TOKEN_REFRESHED") &&
-        session?.user
-      ) {
-        const mappedUser = mapSupabaseUserToAuthUser(session.user);
-        const prevUserId = authUserRef.current?.id;
-        authConfirmedRef.current = session.user.id;
-        authUserRef.current = mappedUser;
-        setAuthUser(mappedUser);
+      const mappedUser = mapSupabaseUserToAuthUser(session.user);
+      const prevUserId = authUserRef.current?.id;
+      authConfirmedRef.current = session.user.id;
+      authUserRef.current = mappedUser;
+      setAuthUser(mappedUser);
+      setAuthLoading(false);
 
-        if (event === "SIGNED_IN" || prevUserId !== mappedUser.id) {
-          lastActivityAtRef.current = Date.now();
-          locationInitializedForUserRef.current = null;
-          profileFetchedAtRef.current = null;
-          scansFetchedAtRef.current = null;
-          chatFetchedAtRef.current = null;
-          void loadProfile(true, undefined, mappedUser);
-        }
+      if (event === "SIGNED_IN" || prevUserId !== mappedUser.id) {
+        lastActivityAtRef.current = Date.now();
+        locationInitializedForUserRef.current = null;
+        profileFetchedAtRef.current = null;
+        scansFetchedAtRef.current = null;
+        chatFetchedAtRef.current = null;
       }
     });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, [loadProfile]);
+  }, []);
 
-  // Initialize unified Global Location once user signs in / mounts
+  // Initialize profile & Global Location in a separate effect watching authUser?.id
+  const authUserId = authUser?.id ?? null;
   useEffect(() => {
-    if (!authUser || locationInitializedForUserRef.current === authUser.id) {
+    if (!authUserId || locationInitializedForUserRef.current === authUserId) {
       return;
     }
 
@@ -833,131 +789,135 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const { signal } = controller;
 
     const initLocation = async () => {
-      // 1) Check localStorage first for instant hydration, then verify/override with Supabase profile
-      const localSaved = readLocationFromLocalStorage();
-      if (localSaved) {
-        setLocation(localSaved);
-      }
+      try {
+        const localSaved = readLocationFromLocalStorage();
+        if (localSaved) {
+          setLocation(localSaved);
+        }
 
-      const profile = await loadProfile(false, signal);
-      if (signal.aborted) return;
-
-      const savedLabel =
-        profile?.farmLocation?.trim() || authUser.farmLocation?.trim() || "";
-      const savedLat = profile?.farmLat ?? authUser.farmLat ?? null;
-      const savedLon = profile?.farmLon ?? authUser.farmLon ?? null;
-
-      if (savedLabel && savedLat !== null && savedLon !== null) {
-        const parsed = parseSavedLocationLabel(savedLabel);
-        const resolved: GlobalLocation = {
-          city: parsed.city,
-          state: parsed.state,
-          country: parsed.country,
-          lat: savedLat,
-          lon: savedLon,
-          label: savedLabel,
-        };
-        locationInitializedForUserRef.current = authUser.id;
-        saveLocationToLocalStorage(resolved);
-        setLocation(resolved);
-        setLocationReady(true);
-        return;
-      }
-
-      if (savedLabel) {
-        const geoRes = await fetch(
-          `/api/geocode?q=${encodeURIComponent(savedLabel)}`,
-          { cache: "no-store", signal }
-        ).catch(() => null);
+        const profile = await loadProfile(false, signal);
         if (signal.aborted) return;
-        const geoJson = geoRes?.ok
-          ? ((await geoRes.json().catch(() => ({}))) as {
-              results?: GeoLocationOption[];
-            })
-          : null;
-        const top = geoJson?.results?.[0];
-        if (top) {
-          const topCountry = (top.country || "IN").trim().toUpperCase();
+
+        const currentUser = authUserRef.current;
+        const savedLabel =
+          profile?.farmLocation?.trim() || currentUser?.farmLocation?.trim() || "";
+        const savedLat = profile?.farmLat ?? currentUser?.farmLat ?? null;
+        const savedLon = profile?.farmLon ?? currentUser?.farmLon ?? null;
+
+        if (savedLabel && savedLat !== null && savedLon !== null) {
+          const parsed = parseSavedLocationLabel(savedLabel);
           const resolved: GlobalLocation = {
-            city: top.name,
-            district: top.district || undefined,
-            state:
-              topCountry === "IN"
-                ? normalizeIndianStateName(
-                    top.state || inferStateFromLocation(top.label)
-                  )
-                : top.state || "",
-            country: topCountry,
-            lat: top.lat,
-            lon: top.lon,
-            label: top.label,
+            city: parsed.city,
+            state: parsed.state,
+            country: parsed.country,
+            lat: savedLat,
+            lon: savedLon,
+            label: savedLabel,
           };
-          locationInitializedForUserRef.current = authUser.id;
+          locationInitializedForUserRef.current = authUserId;
           saveLocationToLocalStorage(resolved);
           setLocation(resolved);
-          setLocationReady(true);
           return;
         }
-      }
 
-      if (localSaved) {
-        locationInitializedForUserRef.current = authUser.id;
-        setLocationReady(true);
-        return;
-      }
-
-      // Tier 3: Instant IP fallback
-      const ipRes = await fetch("/api/ip-location", {
-        cache: "no-store",
-        signal,
-      }).catch(() => null);
-      if (signal.aborted) return;
-      const ipJson = ipRes?.ok
-        ? ((await ipRes.json().catch(() => ({}))) as {
-            city?: string;
-            state?: string;
-            country?: string;
-            lat?: number;
-            lon?: number;
-            label?: string;
-          })
-        : null;
-
-      const ipCountry = (ipJson?.country || "IN").trim().toUpperCase();
-      const resolved: GlobalLocation =
-        ipJson?.city &&
-        typeof ipJson.lat === "number" &&
-        typeof ipJson.lon === "number"
-          ? {
-              city: ipJson.city,
+        if (savedLabel) {
+          const geoRes = await fetch(
+            `/api/geocode?q=${encodeURIComponent(savedLabel)}`,
+            { cache: "no-store", signal }
+          ).catch(() => null);
+          if (signal.aborted) return;
+          const geoJson = geoRes?.ok
+            ? ((await geoRes.json().catch(() => ({}))) as {
+                results?: GeoLocationOption[];
+              })
+            : null;
+          const top = geoJson?.results?.[0];
+          if (top) {
+            const topCountry = (top.country || "IN").trim().toUpperCase();
+            const resolved: GlobalLocation = {
+              city: top.name,
+              district: top.district || undefined,
               state:
-                ipCountry === "IN"
+                topCountry === "IN"
                   ? normalizeIndianStateName(
-                      ipJson.state || inferStateFromLocation(ipJson.city)
+                      top.state || inferStateFromLocation(top.label)
                     )
-                  : ipJson.state || "",
-              country: ipCountry,
-              lat: ipJson.lat,
-              lon: ipJson.lon,
-              label:
-                ipJson.label ||
-                [ipJson.city, ipJson.state, ipCountry]
-                  .filter(Boolean)
-                  .join(", "),
-            }
-          : DEFAULT_GLOBAL_LOCATION;
+                  : top.state || "",
+              country: topCountry,
+              lat: top.lat,
+              lon: top.lon,
+              label: top.label,
+            };
+            locationInitializedForUserRef.current = authUserId;
+            saveLocationToLocalStorage(resolved);
+            setLocation(resolved);
+            return;
+          }
+        }
 
-      locationInitializedForUserRef.current = authUser.id;
-      saveLocationToLocalStorage(resolved);
-      setLocation(resolved);
-      setLocationReady(true);
+        if (localSaved) {
+          locationInitializedForUserRef.current = authUserId;
+          return;
+        }
+
+        // Tier 3: Instant IP fallback
+        const ipRes = await fetch("/api/ip-location", {
+          cache: "no-store",
+          signal,
+        }).catch(() => null);
+        if (signal.aborted) return;
+        const ipJson = ipRes?.ok
+          ? ((await ipRes.json().catch(() => ({}))) as {
+              city?: string;
+              state?: string;
+              country?: string;
+              lat?: number;
+              lon?: number;
+              label?: string;
+            })
+          : null;
+
+        const ipCountry = (ipJson?.country || "IN").trim().toUpperCase();
+        const resolved: GlobalLocation =
+          ipJson?.city &&
+          typeof ipJson.lat === "number" &&
+          typeof ipJson.lon === "number"
+            ? {
+                city: ipJson.city,
+                state:
+                  ipCountry === "IN"
+                    ? normalizeIndianStateName(
+                        ipJson.state || inferStateFromLocation(ipJson.city)
+                      )
+                    : ipJson.state || "",
+                country: ipCountry,
+                lat: ipJson.lat,
+                lon: ipJson.lon,
+                label:
+                  ipJson.label ||
+                  [ipJson.city, ipJson.state, ipCountry]
+                    .filter(Boolean)
+                    .join(", "),
+              }
+            : DEFAULT_GLOBAL_LOCATION;
+
+        locationInitializedForUserRef.current = authUserId;
+        saveLocationToLocalStorage(resolved);
+        setLocation(resolved);
+      } catch {
+        // Ignore unexpected startup errors; default/cached location stays active
+      } finally {
+        if (!signal.aborted) {
+          setLocationReady(true);
+        }
+      }
     };
 
     void initLocation();
     return () => {
       controller.abort();
     };
-  }, [authUser, loadProfile]);
+  }, [authUserId, loadProfile]);
 
   const loadWeatherForCoords = useCallback(
     async (lat: number, lon: number, lang: Language, signal?: AbortSignal) => {
@@ -1117,46 +1077,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     fetchMandiPrices,
   ]);
 
-  // Silent session refresh on browser tab return when user has not exceeded the inactivity limit
-  useEffect(() => {
-    if (!isSupabaseConfigured()) return;
-
-    const handleVisibilityRefresh = async () => {
-      if (document.visibilityState !== "visible") return;
-      if (!authUserRef.current || isPublicAuthPath(pathnameRef.current)) return;
-
-      const idleMs = Date.now() - lastActivityAtRef.current;
-      if (idleMs >= INACTIVITY_LIMIT_MS) return;
-
-      try {
-        const supabase = createClient();
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        if (session?.user) {
-          authConfirmedRef.current = session.user.id;
-          const mappedUser = mapSupabaseUserToAuthUser(session.user);
-          authUserRef.current = mappedUser;
-          setAuthUser(mappedUser);
-        }
-      } catch {
-        // Silent failure; individual requests handle retry cleanly
-      }
-    };
-
-    document.addEventListener("visibilitychange", handleVisibilityRefresh);
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityRefresh);
-    };
-  }, []);
-
+  // Automatic tab-switch fetching for History & Chat with AbortController
   const loadScans = useCallback(
     async (force = false, signal?: AbortSignal) => {
-      if (!authUser) return;
+      if (!authUserRef.current) return;
       if (!force && isFresh(scansFetchedAtRef.current)) return;
-
-      const ok = await ensureAuthSession();
-      if (!ok || signal?.aborted) return;
 
       setScansLoading(true);
       setScansError(null);
@@ -1181,16 +1106,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!signal?.aborted) setScansLoading(false);
       }
     },
-    [authUser, ensureAuthSession, showError]
+    [showError]
   );
 
   const loadChatHistory = useCallback(
     async (force = false, signal?: AbortSignal) => {
-      if (!authUser) return;
+      if (!authUserRef.current) return;
       if (!force && isFresh(chatFetchedAtRef.current)) return;
-
-      const ok = await ensureAuthSession();
-      if (!ok || signal?.aborted) return;
 
       setChatLoading(true);
       setChatLoadError(null);
@@ -1218,10 +1140,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!signal?.aborted) setChatLoading(false);
       }
     },
-    [authUser, ensureAuthSession, showError]
+    [showError]
   );
-
-  // Automatic tab-switch fetching for History & Chat with AbortController
   useEffect(() => {
     if (!authUser) return;
     const controller = new AbortController();
@@ -1686,35 +1606,55 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!authUserRef.current && isPublicAuthPath(pathnameRef.current)) {
         return;
       }
+
+      // Immediately clear client state so logout feels instant even if session is stale
+      authConfirmedRef.current = null;
+      locationInitializedForUserRef.current = null;
+      profileFetchedAtRef.current = null;
+      scansFetchedAtRef.current = null;
+      chatFetchedAtRef.current = null;
+      mandiFetchedAtRef.current = null;
+      authUserRef.current = null;
+      profileRef.current = DEFAULT_PROFILE;
+      tabHistoryRef.current = [];
+      activeTabRef.current = "dashboard";
+
+      setAuthUser(null);
+      setAuthLoading(false);
+      setFarmProfile(DEFAULT_PROFILE);
+      setSavedScans([]);
+      setChatMessages([]);
+      setWeather(null);
+      setMandiData(null);
+      setLatestCropPlan(null);
+      setInspectedScan(null);
+      setActiveTabState("dashboard");
+      setHasAppTabHistory(false);
+
       try {
-        const supabase = createClient();
-        await supabase.auth.signOut();
-      } finally {
-        authConfirmedRef.current = null;
-        locationInitializedForUserRef.current = null;
-        profileFetchedAtRef.current = null;
-        scansFetchedAtRef.current = null;
-        chatFetchedAtRef.current = null;
-        mandiFetchedAtRef.current = null;
-        authUserRef.current = null;
-        setAuthUser(null);
-        setSavedScans([]);
-        setChatMessages([]);
-        setWeather(null);
-        setMandiData(null);
-        setLatestCropPlan(null);
-        setInspectedScan(null);
-        activeTabRef.current = "dashboard";
-        setActiveTabState("dashboard");
-        try {
-          localStorage.removeItem(LOCATION_STORAGE_KEY);
-        } catch {
-          // Ignore storage errors
+        localStorage.removeItem(LOCATION_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+
+      try {
+        if (isSupabaseConfigured()) {
+          const supabase = createClient();
+          await Promise.race([
+            supabase.auth.signOut(),
+            new Promise<void>((resolve) => setTimeout(resolve, 2000)),
+          ]);
         }
+      } catch {
+        // Ignore signOut errors when clearing stale session
+      } finally {
         const target =
           reason === "inactive" ? "/login?reason=inactive" : "/login";
-        router.replace(target);
-        router.refresh();
+        if (typeof window !== "undefined") {
+          window.location.href = target;
+        } else {
+          router.replace(target);
+        }
       }
     },
     [router]
@@ -1751,7 +1691,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       value={{
         activeTab,
         setActiveTab,
-        hasAppTabHistory: tabHistoryDepth > 0,
+        goBackTab,
+        hasAppTabHistory,
+        authLoading,
         theme,
         setTheme,
         toggleTheme,

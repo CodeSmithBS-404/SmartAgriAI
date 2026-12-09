@@ -17,15 +17,18 @@ export function BackButton({
   className = "",
 }: BackButtonProps) {
   const router = useRouter();
-  const { hasAppTabHistory, setActiveTab } = useApp();
+  const { goBackTab, setActiveTab } = useApp();
 
   const handleBack = () => {
+    if (goBackTab()) {
+      return;
+    }
+
     if (
-      hasAppTabHistory ||
-      (typeof window !== "undefined" &&
-        window.history.length > 1 &&
-        document.referrer &&
-        document.referrer.startsWith(window.location.origin))
+      typeof window !== "undefined" &&
+      window.history.length > 1 &&
+      document.referrer &&
+      document.referrer.startsWith(window.location.origin)
     ) {
       router.back();
       return;
