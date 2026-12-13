@@ -96,7 +96,7 @@ export function SoilAndCropResults({
           subject="plan"
         />
       )}
-      <div className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A]">
+      <div className="agri-glass-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-[#1B4332] dark:text-emerald-300">
@@ -160,7 +160,7 @@ export function SoilAndCropResults({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A]">
+      <div className="agri-glass-card p-5">
         <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-[#1B4332] dark:text-emerald-300">
           <Award className="h-5 w-5 text-[#D97706]" />
           {t.advisor.topCropsTitle}
@@ -225,7 +225,7 @@ export function SoilAndCropResults({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A]">
+      <div className="agri-glass-card p-5">
         <h2 className="flex items-center gap-2 text-lg font-bold text-[#1B4332] dark:text-emerald-300">
           <CalendarClock className="h-5 w-5 text-[#40916C]" />
           {t.advisor.fertilizerTimelineTitle}

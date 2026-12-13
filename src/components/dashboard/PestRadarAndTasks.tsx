@@ -208,7 +208,7 @@ export const PestRadarAndTasks = memo(function PestRadarAndTasks() {
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-4 -right-4 h-36 w-36 text-[#064E3B] opacity-[0.06] dark:text-emerald-300 dark:opacity-[0.08]"
+        className="pointer-events-none absolute -bottom-4 -right-4 h-36 w-36 text-[#059669] opacity-[0.16] dark:text-emerald-300 dark:opacity-[0.14]"
       >
         <circle
           cx="70"

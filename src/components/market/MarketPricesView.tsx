@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import {
   Area,
   AreaChart,
@@ -15,6 +16,7 @@ import {
 } from "recharts";
 import {
   AlertCircle,
+  ArrowRight,
   Calculator,
   Filter,
   Info,
@@ -22,7 +24,10 @@ import {
   Radio,
   RefreshCw,
   RotateCcw,
+  Scale,
+  Sparkles,
   TrendingUp,
+  Warehouse,
   X,
 } from "lucide-react";
 import { BackButton } from "@/components/common/BackButton";
@@ -44,6 +49,9 @@ export function MarketPricesView() {
     mandiError,
     mandiFilters,
     fetchMandiPrices,
+    priceUnit,
+    setPriceUnit,
+    setActiveTab,
   } = useApp();
 
   const isIndiaLocation = (location.country || "IN").toUpperCase() === "IN";
@@ -85,9 +93,15 @@ export function MarketPricesView() {
   const [yieldPerAcre, setYieldPerAcre] = useState<number>(18);
   const [acreage, setAcreage] = useState<number>(farmProfile.acreage || 2);
   const [inputCostPerAcre, setInputCostPerAcre] = useState<number>(16000);
+  const [transportCost, setTransportCost] = useState<number>(1200);
 
   const records = useMemo(() => mandiData?.records ?? [], [mandiData]);
   const trend7d = useMemo(() => mandiData?.trend7d ?? [], [mandiData]);
+
+  const formatPriceValue = (qtlPrice: number) =>
+    priceUnit === "kg"
+      ? (qtlPrice / 100).toFixed(2)
+      : Math.round(qtlPrice).toLocaleString("en-IN");
 
   const selectedRecord: MandiPriceRecord | null = useMemo(() => {
     if (records.length === 0) return null;
@@ -98,6 +112,22 @@ export function MarketPricesView() {
     return records[0];
   }, [records, selectedRecordId]);
 
+  const convertedTrend7d = useMemo(
+    () =>
+      trend7d.map((pt) => ({
+        ...pt,
+        modalPrice:
+          priceUnit === "kg"
+            ? Number((pt.modalPrice / 100).toFixed(2))
+            : pt.modalPrice,
+        maxPrice:
+          priceUnit === "kg"
+            ? Number((pt.maxPrice / 100).toFixed(2))
+            : pt.maxPrice,
+      })),
+    [trend7d, priceUnit],
+  );
+
   const chartSeries = useMemo(() => {
     if (records.length === 0) return [];
     const targetCommodity = selectedRecord?.commodity;
@@ -107,16 +137,18 @@ export function MarketPricesView() {
         )
       : [];
     const source = sameCommodity.length >= 2 ? sameCommodity : records;
+    const toUnit = (val: number) =>
+      priceUnit === "kg" ? Number((val / 100).toFixed(2)) : val;
     return source.slice(0, 8).map((r) => ({
       label:
         sameCommodity.length >= 2
           ? `${r.market.slice(0, 12)}${r.arrivalDate ? ` (${r.arrivalDate.slice(0, 5)})` : ""}`
           : `${r.commodity.slice(0, 12)} (${r.market.slice(0, 8)})`,
-      Min: r.minPrice,
-      Modal: r.modalPrice,
-      Max: r.maxPrice,
+      Min: toUnit(r.minPrice),
+      Modal: toUnit(r.modalPrice),
+      Max: toUnit(r.maxPrice),
     }));
-  }, [records, selectedRecord]);
+  }, [records, selectedRecord, priceUnit]);
 
   const calcCropName =
     customCropName ?? selectedRecord?.commodity ?? farmProfile.primaryCrop ?? "Wheat";
@@ -130,9 +162,63 @@ export function MarketPricesView() {
   const totalInputCost = Math.round(
     Math.max(0, acreage) * Math.max(0, inputCostPerAcre)
   );
-  const netProfit = grossRevenue - totalInputCost;
+  const safeTransportCost = Math.max(0, Math.round(transportCost));
+  const netProfit = grossRevenue - totalInputCost - safeTransportCost;
   const marginPercent =
     grossRevenue > 0 ? Math.round((netProfit / grossRevenue) * 100) : 0;
+
+  // Smart Selling & Profit Suggestions calculations
+  const bestArbitrageMandi = useMemo(() => {
+    if (records.length === 0) return null;
+    const target = calcCropName.toLowerCase().trim();
+    const matching = records.filter(
+      (r) =>
+        r.commodity.toLowerCase().includes(target) ||
+        target.includes(r.commodity.toLowerCase()),
+    );
+    const pool = matching.length > 0 ? matching : records;
+    let best = pool[0];
+    for (const r of pool) {
+      if (r.modalPrice > best.modalPrice) best = r;
+    }
+    return best;
+  }, [records, calcCropName]);
+
+  const extraArbitrageGain =
+    bestArbitrageMandi && bestArbitrageMandi.modalPrice > calcPricePerQuintal
+      ? Math.round(
+          (bestArbitrageMandi.modalPrice - calcPricePerQuintal) * estYieldQuintals,
+        )
+      : 0;
+
+  const breakEvenQtl =
+    estYieldQuintals > 0
+      ? (totalInputCost + safeTransportCost) / estYieldQuintals
+      : 0;
+
+  const isStorableCrop = useMemo(() => {
+    const lower = calcCropName.toLowerCase();
+    return [
+      "potato",
+      "onion",
+      "wheat",
+      "rice",
+      "paddy",
+      "mustard",
+      "apple",
+      "cauliflower",
+      "maize",
+    ].some((kw) => lower.includes(kw));
+  }, [calcCropName]);
+
+  const spreadPositionRatio = useMemo(() => {
+    if (!selectedRecord) return 0.5;
+    const span = selectedRecord.maxPrice - selectedRecord.minPrice;
+    if (span <= 0) return 0.5;
+    return (selectedRecord.modalPrice - selectedRecord.minPrice) / span;
+  }, [selectedRecord]);
+
+  const suggestColdStorageHold = isStorableCrop && spreadPositionRatio <= 0.35;
 
   const handleStateChange = (nextState: string) => {
     const normalizedState = normalizeIndianStateName(nextState);
@@ -232,7 +318,44 @@ export function MarketPricesView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-900/10 bg-white px-3 py-1 text-xs font-bold text-[#064E3B] dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-emerald-300">
+          {/* Sliding Glass Segmented Toggle: ₹ / Quintal | ₹ / Kg */}
+          <div
+            role="group"
+            aria-label="Mandi price unit"
+            className="glass-pill relative inline-flex items-center p-1"
+          >
+            {(
+              [
+                { id: "qtl", label: t.market.unitQuintal },
+                { id: "kg", label: t.market.unitKg },
+              ] as const
+            ).map(({ id, label }) => {
+              const active = priceUnit === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setPriceUnit(id)}
+                  className={`relative rounded-full px-3.5 py-1 text-xs font-extrabold transition-colors duration-200 ${
+                    active
+                      ? "text-white"
+                      : "text-slate-600 hover:text-[#064E3B] dark:text-slate-300 dark:hover:text-emerald-300"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="mandi-unit-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-gradient-to-r from-[#064E3B] to-[#10B981] shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <span className="glass-pill inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-[#064E3B] dark:text-emerald-300">
             <MapPin className="h-3.5 w-3.5 text-[#10B981]" />
             {isIndiaLocation
               ? [location.city, location.state].filter(Boolean).join(", ")
@@ -244,7 +367,7 @@ export function MarketPricesView() {
           </span>
 
           {mandiData?.source === "live" && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-500/30 dark:text-emerald-300">
               <Radio className="h-3.5 w-3.5 text-[#10B981]" />
               {t.market.liveFeedBadge}
             </span>
@@ -263,7 +386,7 @@ export function MarketPricesView() {
                 true
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-900/10 bg-white px-3.5 py-2 text-xs font-bold text-[#064E3B] shadow-xs transition-all duration-300 hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-emerald-300 dark:hover:bg-[#1B2A24]"
+            className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-[#064E3B] disabled:opacity-60 dark:text-emerald-300"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${mandiLoading ? "animate-spin" : ""}`}
@@ -306,12 +429,12 @@ export function MarketPricesView() {
             onSubmit={handleApplyFilters}
             className="agri-glass-card p-4"
           >
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
               <select
                 value={stateFilter}
                 onChange={(e) => handleStateChange(e.target.value)}
                 aria-label="Filter by State or Union Territory"
-                className="rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:focus:border-[#10B981] sm:text-xs"
+                className="min-w-0 rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:focus:border-[#10B981] sm:text-xs lg:col-span-3"
               >
                 <option value="">{t.market.allIndiaOption}</option>
                 {ALL_INDIA_STATES_AND_UTS.map((stateName) => (
@@ -326,7 +449,7 @@ export function MarketPricesView() {
                 onChange={(e) => updateDraftField("district", e.target.value)}
                 placeholder={t.market.districtPlaceholder}
                 aria-label={t.market.districtPlaceholder}
-                className="rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs"
+                className="min-w-0 rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs lg:col-span-2"
               />
               <input
                 type="text"
@@ -334,7 +457,7 @@ export function MarketPricesView() {
                 onChange={(e) => updateDraftField("commodity", e.target.value)}
                 placeholder={t.market.commodityPlaceholder}
                 aria-label={t.market.commodityPlaceholder}
-                className="rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs"
+                className="min-w-0 rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs lg:col-span-3"
               />
               <input
                 type="text"
@@ -342,25 +465,27 @@ export function MarketPricesView() {
                 onChange={(e) => updateDraftField("market", e.target.value)}
                 placeholder={t.market.marketPlaceholder}
                 aria-label={t.market.marketPlaceholder}
-                className="rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs"
+                className="min-w-0 rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs lg:col-span-2"
               />
-              <button
-                type="submit"
-                disabled={mandiLoading}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#064E3B] px-3 py-2 text-xs font-bold text-white transition-all duration-300 hover:bg-[#043b2d] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-              >
-                <Filter className="h-3.5 w-3.5" />
-                {t.common.apply}
-              </button>
-              <button
-                type="button"
-                disabled={mandiLoading}
-                onClick={handleClearFilters}
-                className="inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-xs font-bold text-slate-600 transition-all duration-300 hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-slate-300 dark:hover:bg-[#1B2A24]"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                {t.common.clear}
-              </button>
+              <div className="grid grid-cols-2 gap-2 sm:col-span-2 lg:col-span-2">
+                <button
+                  type="submit"
+                  disabled={mandiLoading}
+                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#064E3B] px-2.5 py-2 text-xs font-bold text-white transition-all duration-300 hover:bg-[#043b2d] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                >
+                  <Filter className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{t.common.apply}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={mandiLoading}
+                  onClick={handleClearFilters}
+                  className="inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-2.5 py-2 text-xs font-bold text-slate-600 transition-all duration-300 hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-slate-300 dark:hover:bg-[#1B2A24]"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{t.common.clear}</span>
+                </button>
+              </div>
             </div>
 
             {mandiData?.source === "live" &&
@@ -485,14 +610,23 @@ export function MarketPricesView() {
                             </span>
                           </td>
                           <td className="py-3 pr-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400">
-                            ₹{rec.minPrice.toLocaleString("en-IN")} – ₹
-                            {rec.maxPrice.toLocaleString("en-IN")}
+                            ₹{formatPriceValue(rec.minPrice)} – ₹
+                            {formatPriceValue(rec.maxPrice)}
                           </td>
                           <td className="py-3 text-right font-extrabold text-[#064E3B] dark:text-emerald-300">
-                            ₹{rec.modalPrice.toLocaleString("en-IN")}
-                            <span className="block text-[10px] font-medium text-slate-400 dark:text-slate-500">
-                              / {t.common.quintals}
+                            ₹{formatPriceValue(rec.modalPrice)}
+                            <span className="block text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                              {priceUnit === "kg"
+                                ? `/ ${t.market.perKgShort}`
+                                : `/ ${t.common.quintals}`}
                             </span>
+                            {priceUnit === "qtl" && (
+                              <span className="block text-[10px] font-semibold text-emerald-700/80 dark:text-emerald-400/80">
+                                {t("market.approxPerKg", {
+                                  price: (rec.modalPrice / 100).toFixed(2),
+                                })}
+                              </span>
+                            )}
                           </td>
                         </tr>
                       );
@@ -513,6 +647,12 @@ export function MarketPricesView() {
                 </table>
               </div>
             )}
+            {!mandiLoading && records.length > 0 && (
+              <p className="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <Scale className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
+                {t.market.wholesaleFloorNote}
+              </p>
+            )}
           </form>
 
           {/* 7-Day Trend / Market Comparison Chart */}
@@ -527,9 +667,9 @@ export function MarketPricesView() {
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {selectedRecord
-                    ? t("market.reportingFor", {
+                    ? `${t("market.reportingFor", {
                         commodity: selectedRecord.commodity,
-                      })
+                      })} (${priceUnit === "kg" ? t.market.unitKg : t.market.unitQuintal})`
                     : t.market.minModalMaxDesc}
                 </p>
               </div>
@@ -541,7 +681,7 @@ export function MarketPricesView() {
               <div className="h-56 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart
-                    data={trend7d}
+                    data={convertedTrend7d}
                     margin={{ top: 10, right: 12, left: -10, bottom: 0 }}
                   >
                     <defs>
@@ -568,7 +708,9 @@ export function MarketPricesView() {
                     />
                     <Tooltip
                       formatter={(val) =>
-                        `₹${Number(val).toLocaleString("en-IN")}`
+                        priceUnit === "kg"
+                          ? `₹${Number(val).toFixed(2)}/${t.market.perKgShort}`
+                          : `₹${Number(val).toLocaleString("en-IN")}/${t.market.perQuintalShort}`
                       }
                       contentStyle={{
                         borderRadius: "12px",
@@ -621,7 +763,9 @@ export function MarketPricesView() {
                     />
                     <Tooltip
                       formatter={(val) =>
-                        `₹${Number(val).toLocaleString("en-IN")}`
+                        priceUnit === "kg"
+                          ? `₹${Number(val).toFixed(2)}/${t.market.perKgShort}`
+                          : `₹${Number(val).toLocaleString("en-IN")}/${t.market.perQuintalShort}`
                       }
                       contentStyle={{
                         borderRadius: "12px",
@@ -674,7 +818,9 @@ export function MarketPricesView() {
               <p className="mt-1 text-xs font-semibold text-[#10B981]">
                 {t("market.autoPopulated", {
                   market: selectedRecord.market,
-                  price: selectedRecord.modalPrice.toLocaleString("en-IN"),
+                  price: `${formatPriceValue(selectedRecord.modalPrice)}/${
+                    priceUnit === "kg" ? t.market.perKgShort : t.market.perQuintalShort
+                  }`,
                 })}
               </p>
             )}
@@ -702,17 +848,24 @@ export function MarketPricesView() {
                     htmlFor="profit-price"
                     className="text-xs font-semibold text-slate-600 dark:text-slate-300"
                   >
-                    {t.market.modalPriceInputLabel}
+                    {priceUnit === "kg"
+                      ? t.market.modalPriceKgInputLabel
+                      : t.market.modalPriceInputLabel}
                   </label>
                   <input
                     id="profit-price"
                     type="number"
                     min={0}
-                    step={50}
-                    value={calcPricePerQuintal}
-                    onChange={(e) =>
-                      setCustomPrice(Number(e.target.value) || 0)
+                    step={priceUnit === "kg" ? 0.5 : 50}
+                    value={
+                      priceUnit === "kg"
+                        ? Number((calcPricePerQuintal / 100).toFixed(2))
+                        : calcPricePerQuintal
                     }
+                    onChange={(e) => {
+                      const val = Number(e.target.value) || 0;
+                      setCustomPrice(priceUnit === "kg" ? val * 100 : val);
+                    }}
                     className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-bold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:focus:border-[#10B981] sm:text-sm"
                   />
                 </div>
@@ -722,17 +875,24 @@ export function MarketPricesView() {
                     htmlFor="profit-yield"
                     className="text-xs font-semibold text-slate-600 dark:text-slate-300"
                   >
-                    {t.market.yieldInputLabel}
+                    {priceUnit === "kg"
+                      ? t.market.yieldKgInputLabel
+                      : t.market.yieldInputLabel}
                   </label>
                   <input
                     id="profit-yield"
                     type="number"
                     min={0}
-                    step={0.5}
-                    value={yieldPerAcre}
-                    onChange={(e) =>
-                      setYieldPerAcre(Number(e.target.value) || 0)
+                    step={priceUnit === "kg" ? 50 : 0.5}
+                    value={
+                      priceUnit === "kg"
+                        ? Math.round(yieldPerAcre * 100)
+                        : yieldPerAcre
                     }
+                    onChange={(e) => {
+                      const val = Number(e.target.value) || 0;
+                      setYieldPerAcre(priceUnit === "kg" ? val / 100 : val);
+                    }}
                     className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-bold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:focus:border-[#10B981] sm:text-sm"
                   />
                 </div>
@@ -778,13 +938,33 @@ export function MarketPricesView() {
                   />
                 </div>
               </div>
+
+              <div>
+                <label
+                  htmlFor="profit-transport"
+                  className="text-xs font-semibold text-slate-600 dark:text-slate-300"
+                >
+                  {t.market.transportCostLabel}
+                </label>
+                <input
+                  id="profit-transport"
+                  type="number"
+                  min={0}
+                  step={100}
+                  value={transportCost}
+                  onChange={(e) => setTransportCost(Number(e.target.value) || 0)}
+                  className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-bold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:focus:border-[#10B981] sm:text-sm"
+                />
+              </div>
             </div>
 
-            <div className="relative z-10 mt-5 space-y-3 rounded-2xl border border-emerald-900/10 bg-[#FAFBF7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/80">
+            <div className="glass-panel relative z-10 mt-5 space-y-3 p-4">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-slate-500 dark:text-slate-400">{t.market.estYield}</span>
                 <span className="font-bold text-slate-900 dark:text-slate-100">
-                  {estYieldQuintals.toFixed(1)} {t.common.quintals}
+                  {priceUnit === "kg"
+                    ? `${Math.round(estYieldQuintals * 100).toLocaleString("en-IN")} ${t.market.estYieldKgUnit}`
+                    : `${estYieldQuintals.toFixed(1)} ${t.common.quintals}`}
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs">
@@ -799,8 +979,18 @@ export function MarketPricesView() {
                   - ₹{totalInputCost.toLocaleString("en-IN")}
                 </span>
               </div>
+              {safeTransportCost > 0 && (
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {t.market.transportCostLabel}
+                  </span>
+                  <span className="font-bold text-[#D97706] dark:text-amber-400">
+                    - ₹{safeTransportCost.toLocaleString("en-IN")}
+                  </span>
+                </div>
+              )}
 
-              <div className="border-t border-slate-200 pt-3 dark:border-slate-700">
+              <div className="border-t border-slate-200/80 pt-3 dark:border-slate-700/80">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wide text-[#064E3B] dark:text-emerald-300">
                     {t.market.netProfit}
@@ -819,17 +1009,116 @@ export function MarketPricesView() {
                   <span className="text-slate-500 dark:text-slate-400">{t.market.profitMargin}</span>
                   <span
                     className={`rounded-full px-2.5 py-0.5 font-bold ${
-                      marginPercent >= 30
-                        ? "bg-emerald-50 text-[#064E3B] dark:bg-emerald-950/70 dark:text-emerald-300"
-                        : marginPercent >= 0
-                          ? "bg-amber-50 text-[#D97706] dark:bg-amber-950/70 dark:text-amber-300"
-                          : "bg-red-50 text-[#DC2626] dark:bg-red-950/70 dark:text-red-300"
+                      marginPercent > 30
+                        ? "bg-emerald-500/15 text-[#064E3B] dark:text-emerald-300"
+                        : marginPercent >= 15
+                          ? "bg-amber-500/15 text-[#D97706] dark:text-amber-300"
+                          : "bg-rose-500/15 text-[#DC2626] dark:text-red-300"
                     }`}
                   >
-                    {marginPercent}%
+                    {marginPercent}% •{" "}
+                    {marginPercent > 30
+                      ? t.market.marginStrong
+                      : marginPercent >= 15
+                        ? t.market.marginHealthy
+                        : t.market.marginTight}
                   </span>
                 </div>
               </div>
+            </div>
+
+            {/* Smart Profit Suggestions Panel */}
+            <div className="glass-panel relative z-10 mt-4 space-y-3 p-4">
+              <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
+                <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
+                {t.market.smartSuggestionsTitle}
+              </h3>
+
+              {/* 1. Best Mandi Arbitrage Alert */}
+              {bestArbitrageMandi && (
+                <div
+                  className={`rounded-xl border p-3 text-xs ${
+                    extraArbitrageGain > 0
+                      ? "border-emerald-400/50 bg-emerald-500/12 text-slate-800 dark:bg-emerald-500/15 dark:text-slate-100"
+                      : "border-white/60 bg-white/55 text-slate-700 dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-200"
+                  }`}
+                >
+                  <p className="font-extrabold text-[#064E3B] dark:text-emerald-300">
+                    {t.market.bestMandiTitle}
+                  </p>
+                  <p className="mt-1 leading-relaxed">
+                    {extraArbitrageGain > 0
+                      ? t("market.bestMandiDesc", {
+                          market: bestArbitrageMandi.market,
+                          price: `₹${bestArbitrageMandi.modalPrice.toLocaleString("en-IN")}/${t.market.perQuintalShort} (₹${(bestArbitrageMandi.modalPrice / 100).toFixed(2)}/${t.market.perKgShort})`,
+                          extra: `₹${extraArbitrageGain.toLocaleString("en-IN")}`,
+                        })
+                      : t("market.bestMandiOptimal", {
+                          commodity: calcCropName,
+                        })}
+                  </p>
+                </div>
+              )}
+
+              {/* 2. Break-Even Price Indicator */}
+              <div className="rounded-xl border border-white/60 bg-white/55 p-3 text-xs dark:border-white/10 dark:bg-slate-900/50">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-extrabold text-slate-800 dark:text-slate-100">
+                    {t.market.breakEvenTitle}
+                  </span>
+                  <span className="font-extrabold text-[#064E3B] dark:text-emerald-300">
+                    ₹{Math.round(breakEvenQtl).toLocaleString("en-IN")}/
+                    {t.market.perQuintalShort} · ₹
+                    {(breakEvenQtl / 100).toFixed(2)}/{t.market.perKgShort}
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  {t.market.breakEvenDesc}
+                </p>
+              </div>
+
+              {/* 3. Sell Now vs. Cold Storage Hold Tip */}
+              {selectedRecord && (
+                <div
+                  className={`rounded-xl border p-3 text-xs ${
+                    suggestColdStorageHold
+                      ? "border-amber-400/50 bg-amber-500/12 text-slate-800 dark:bg-amber-500/15 dark:text-slate-100"
+                      : "border-white/60 bg-white/55 text-slate-700 dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-200"
+                  }`}
+                >
+                  <p className="flex items-center gap-1.5 font-extrabold text-slate-900 dark:text-slate-100">
+                    <Warehouse className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                    {t.market.coldStorageTipTitle}
+                  </p>
+                  <p className="mt-1 leading-relaxed">
+                    {suggestColdStorageHold
+                      ? t("market.coldStorageHoldDesc", {
+                          min: `₹${formatPriceValue(selectedRecord.minPrice)}`,
+                          max: `₹${formatPriceValue(selectedRecord.maxPrice)}`,
+                        })
+                      : t.market.coldStorageSellDesc}
+                  </p>
+                  {suggestColdStorageHold && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("storage")}
+                      className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#064E3B] px-3 py-1 text-[11px] font-bold text-white transition hover:bg-[#043b2d] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                    >
+                      <span>{t.market.findColdStorageCta}</span>
+                      <ArrowRight className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* 4. Margin Action Tip */}
+              <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                {marginPercent > 30
+                  ? t.market.marginTipStrong
+                  : marginPercent >= 15
+                    ? t.market.marginTipHealthy
+                    : t.market.marginTipTight}
+              </p>
             </div>
           </div>
         </div>

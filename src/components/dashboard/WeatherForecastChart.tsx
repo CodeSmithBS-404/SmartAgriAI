@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   Area,
   Bar,
@@ -15,6 +15,8 @@ import {
 } from "recharts";
 import {
   AlertCircle,
+  ChevronLeft,
+  ChevronRight,
   Cloud,
   CloudLightning,
   CloudRain,
@@ -30,22 +32,32 @@ import type { SpraySuitability, WeatherForecastDay } from "@/lib/types";
 
 interface ChartDataRow extends WeatherForecastDay {
   localizedDayLabel: string;
+  localizedDateShort: string;
 }
 
 type ChartViewMode = "overview" | "spray" | "tempRain";
 
-function WeatherDayIcon({ icon }: { icon: WeatherForecastDay["icon"] }) {
+function WeatherDayIcon({
+  icon,
+  size = "sm",
+}: {
+  icon: WeatherForecastDay["icon"];
+  size?: "sm" | "lg";
+}) {
+  const dim = size === "lg" ? "h-8 w-8" : "h-4 w-4";
   switch (icon) {
     case "sun":
-      return <Sun className="h-4 w-4 text-[#D97706] dark:text-amber-300" />;
+      return <Sun className={`${dim} text-[#D97706] dark:text-amber-300`} />;
     case "rain":
-      return <CloudRain className="h-4 w-4 text-sky-600 dark:text-sky-300" />;
+      return <CloudRain className={`${dim} text-sky-600 dark:text-sky-300`} />;
     case "storm":
       return (
-        <CloudLightning className="h-4 w-4 text-[#DC2626] dark:text-rose-400" />
+        <CloudLightning
+          className={`${dim} text-[#DC2626] dark:text-rose-400`}
+        />
       );
     default:
-      return <Cloud className="h-4 w-4 text-slate-500 dark:text-slate-300" />;
+      return <Cloud className={`${dim} text-slate-500 dark:text-slate-300`} />;
   }
 }
 
@@ -165,25 +177,40 @@ export const WeatherForecastChart = React.memo(function WeatherForecastChart() {
 
   const [viewMode, setViewMode] = useState<ChartViewMode>("overview");
   const [selectedDayIdx, setSelectedDayIdx] = useState(0);
+  const scrollTrackRef = useRef<HTMLDivElement | null>(null);
 
   const chartData = useMemo<ChartDataRow[]>(() => {
     if (!weather?.forecast) return [];
     return weather.forecast.slice(0, 7).map((day, idx) => {
+      const parsed = new Date(day.date);
+      const validDate = !Number.isNaN(parsed.getTime());
       let localizedDayLabel = day.dayLabel;
       if (idx === 0) localizedDayLabel = t.dashboard.today;
       else if (idx === 1) localizedDayLabel = t.dashboard.tomorrow;
-      else {
-        const parsed = new Date(day.date);
-        if (!Number.isNaN(parsed.getTime())) {
-          localizedDayLabel = parsed.toLocaleDateString(
-            LANGUAGE_LABELS[language].speechLang,
-            { weekday: "short" },
-          );
-        }
+      else if (validDate) {
+        localizedDayLabel = parsed.toLocaleDateString(
+          LANGUAGE_LABELS[language].speechLang,
+          { weekday: "short" },
+        );
       }
-      return { ...day, localizedDayLabel };
+      const localizedDateShort = validDate
+        ? parsed.toLocaleDateString(LANGUAGE_LABELS[language].speechLang, {
+            day: "numeric",
+            month: "short",
+          })
+        : day.date;
+      return { ...day, localizedDayLabel, localizedDateShort };
     });
   }, [language, t.dashboard.today, t.dashboard.tomorrow, weather]);
+
+  const scrollForecastTrack = (direction: "left" | "right") => {
+    const el = scrollTrackRef.current;
+    if (!el) return;
+    el.scrollBy({
+      left: direction === "left" ? -260 : 260,
+      behavior: "smooth",
+    });
+  };
 
   const safeSelectedIdx =
     chartData.length > 0 ? Math.min(selectedDayIdx, chartData.length - 1) : 0;
@@ -267,7 +294,7 @@ export const WeatherForecastChart = React.memo(function WeatherForecastChart() {
 
   return (
     <section className="agri-glass-card relative overflow-hidden p-5 sm:p-6">
-      <LeafSproutFlourish className="absolute -right-2 -top-2 h-24 w-24 text-emerald-700 opacity-10 dark:text-emerald-400 dark:opacity-10" />
+      <LeafSproutFlourish className="absolute -right-2 -top-2 h-24 w-24 text-emerald-700 opacity-[0.18] dark:text-emerald-400 dark:opacity-[0.14]" />
 
       {/* Top Header: Title + Legend + View Filter Pills */}
       <div className="relative z-10 mb-4 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
@@ -336,7 +363,7 @@ export const WeatherForecastChart = React.memo(function WeatherForecastChart() {
       </div>
 
       {/* Main 7-Day Composed Chart */}
-      <div className="relative z-10 h-60 w-full sm:h-64">
+      <div className="relative z-10 h-[300px] w-full sm:h-[340px]">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={chartData}
@@ -489,63 +516,98 @@ export const WeatherForecastChart = React.memo(function WeatherForecastChart() {
         </ResponsiveContainer>
       </div>
 
-      {/* Single-Row Interactive 7-Day Forecast Strip */}
-      <div className="no-scrollbar relative z-10 mt-4 flex snap-x gap-2.5 overflow-x-auto pb-1 lg:grid lg:grid-cols-7 lg:overflow-visible">
-        {chartData.map((day, idx) => {
-          const isSelected = idx === safeSelectedIdx;
-          const sprayBadgeStyle =
-            day.spraySuitability === "Good"
-              ? "bg-emerald-500/15 text-[#064E3B] ring-emerald-500/30 dark:text-emerald-300"
-              : day.spraySuitability === "Caution"
-                ? "bg-amber-500/15 text-[#D97706] ring-amber-500/30 dark:text-amber-300"
-                : "bg-rose-500/15 text-rose-700 ring-rose-500/30 dark:text-rose-300";
-
-          return (
+      {/* Inner Scrollable Frame for Large 7-Day Forecast Cards */}
+      <div className="relative z-10 mt-4 rounded-2xl border border-emerald-950/10 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-slate-950/40">
+        <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            {t.forecast7d.title}
+          </span>
+          <div className="hidden items-center gap-1.5 sm:flex">
             <button
-              key={day.date}
               type="button"
-              onClick={() => setSelectedDayIdx(idx)}
-              className={`flex min-w-[126px] shrink-0 snap-start flex-col justify-between rounded-xl border p-3 text-left transition-all duration-200 lg:min-w-0 ${
-                isSelected
-                  ? "border-emerald-500 bg-white/90 shadow-md ring-2 ring-emerald-500/30 dark:border-emerald-400 dark:bg-slate-900/90"
-                  : "border-emerald-950/10 bg-white/60 hover:-translate-y-0.5 hover:border-emerald-500/35 hover:bg-white/85 dark:border-white/10 dark:bg-slate-950/45 dark:hover:bg-slate-900/75"
-              }`}
+              aria-label="Scroll forecast left"
+              onClick={() => scrollForecastTrack("left")}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-emerald-950/10 bg-white/80 text-slate-600 transition hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/15 dark:bg-slate-900/75 dark:text-slate-300 dark:hover:bg-slate-800"
             >
-              <div className="flex w-full items-center justify-between gap-1.5">
-                <span className="truncate text-xs font-extrabold text-slate-800 dark:text-slate-100">
-                  {day.localizedDayLabel}
-                </span>
-                <WeatherDayIcon icon={day.icon} />
-              </div>
-
-              <div className="mt-1.5 flex w-full items-baseline justify-between gap-1">
-                <span className="text-base font-extrabold text-slate-900 dark:text-slate-50">
-                  {day.tempAvg}°
-                </span>
-                <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
-                  {day.tempMin}°–{day.tempMax}°
-                </span>
-              </div>
-
-              <div className="mt-1.5 flex w-full items-center justify-between text-[10px] font-semibold text-slate-600 dark:text-slate-400">
-                <span className="inline-flex items-center gap-0.5">
-                  <Droplets className="h-3 w-3 text-sky-500" />
-                  {day.rainProb}%
-                </span>
-                <span className="inline-flex items-center gap-0.5">
-                  <Wind className="h-3 w-3 text-[#10B981]" />
-                  {day.windKmh}
-                </span>
-              </div>
-
-              <span
-                className={`mt-2 inline-flex w-full items-center justify-center rounded-full px-2 py-0.5 text-[10px] font-extrabold ring-1 ${sprayBadgeStyle}`}
-              >
-                {translateSprayBadge(day.spraySuitability)}
-              </span>
+              <ChevronLeft className="h-4 w-4" />
             </button>
-          );
-        })}
+            <button
+              type="button"
+              aria-label="Scroll forecast right"
+              onClick={() => scrollForecastTrack("right")}
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-emerald-950/10 bg-white/80 text-slate-600 transition hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/15 dark:bg-slate-900/75 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        <div
+          ref={scrollTrackRef}
+          className="agri-thin-scrollbar flex snap-x snap-mandatory gap-3.5 overflow-x-auto scroll-smooth px-1 py-2"
+        >
+          {chartData.map((day, idx) => {
+            const isSelected = idx === safeSelectedIdx;
+            const sprayBadgeStyle =
+              day.spraySuitability === "Good"
+                ? "bg-emerald-500/15 text-[#064E3B] ring-emerald-500/30 dark:text-emerald-300"
+                : day.spraySuitability === "Caution"
+                  ? "bg-amber-500/15 text-[#D97706] ring-amber-500/30 dark:text-amber-300"
+                  : "bg-rose-500/15 text-rose-700 ring-rose-500/30 dark:text-rose-300";
+
+            return (
+              <button
+                key={day.date}
+                type="button"
+                onClick={() => setSelectedDayIdx(idx)}
+                className={`flex min-h-[172px] w-[160px] shrink-0 snap-start flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-200 sm:w-[178px] ${
+                  isSelected
+                    ? "border-emerald-400 bg-emerald-500/12 shadow-[0_0_0_2px_rgba(52,211,153,0.35)] dark:border-emerald-400 dark:bg-emerald-500/15"
+                    : "border-emerald-950/10 bg-white/80 hover:-translate-y-0.5 hover:border-emerald-500/35 hover:bg-white dark:border-white/10 dark:bg-slate-900/75 dark:hover:bg-slate-900"
+                }`}
+              >
+                <div className="flex w-full items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-50">
+                      {day.localizedDayLabel}
+                    </p>
+                    <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      {day.localizedDateShort}
+                    </p>
+                  </div>
+                  <WeatherDayIcon icon={day.icon} size="lg" />
+                </div>
+
+                <div className="mt-2">
+                  <p className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                    {day.tempMax}°
+                    <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+                      {" "}
+                      / {day.tempMin}°
+                    </span>
+                  </p>
+                </div>
+
+                <div className="mt-1.5 flex w-full items-center justify-between gap-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  <span className="inline-flex items-center gap-1">
+                    <Droplets className="h-3.5 w-3.5 text-sky-500" />
+                    {day.rainProb}%
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    {day.humidity}% • <Wind className="h-3.5 w-3.5 text-[#10B981]" />
+                    {day.windKmh}
+                  </span>
+                </div>
+
+                <span
+                  className={`mt-2.5 inline-flex w-full items-center justify-center rounded-full px-2.5 py-1 text-[11px] font-extrabold ring-1 ${sprayBadgeStyle}`}
+                >
+                  {translateSprayBadge(day.spraySuitability)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Expanded 1-Row Summary Bar for Selected Day */}

@@ -26,7 +26,7 @@ export function TopBar() {
     [location.city, location.state, location.country].filter(Boolean).join(", ");
 
   return (
-    <header className="sticky top-0 z-30 border-b border-emerald-950/10 bg-[#F4F8F5]/80 backdrop-blur-xl transition-colors duration-300 dark:border-white/10 dark:bg-[#060D0A]/80">
+    <header className="sticky top-0 z-30 border-b border-emerald-950/10 bg-white/65 backdrop-blur-2xl backdrop-saturate-[180%] shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.5)] transition-colors duration-300 dark:border-white/10 dark:bg-slate-950/65 dark:shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:gap-3 sm:px-6">
         {/* Clickable Mobile Brand Logo + Heading */}
         <Link
@@ -66,7 +66,7 @@ export function TopBar() {
 
         {/* Right Controls: User Full Name, Theme Toggle, Language Switcher, Sign Out */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <div className="hidden items-center gap-1.5 rounded-xl border border-emerald-900/10 bg-white px-3 py-1.5 text-xs font-bold text-[#064E3B] shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-emerald-300 lg:inline-flex">
+          <div className="glass-pill hidden items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#064E3B] dark:text-emerald-300 lg:inline-flex">
             <User className="h-3.5 w-3.5 text-[#10B981]" />
             <span className="max-w-[140px] truncate">{displayName}</span>
           </div>
@@ -80,7 +80,7 @@ export function TopBar() {
             title={
               theme === "dark" ? t.common.switchToLight : t.common.switchToDark
             }
-            className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-emerald-950/10 bg-white/80 text-slate-700 shadow-xs backdrop-blur-md transition-all duration-300 hover:bg-emerald-50 hover:text-[#064E3B] active:scale-[0.95] dark:border-white/10 dark:bg-slate-900/60 dark:text-amber-300 dark:hover:bg-slate-800/80"
+            className="glass-pill relative inline-flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden text-slate-700 hover:text-[#064E3B] dark:text-amber-300"
           >
             <Sun
               className={`absolute h-4 w-4 transition-all duration-300 ${
@@ -104,7 +104,7 @@ export function TopBar() {
             type="button"
             onClick={() => void signOut()}
             title={`Sign out (${displayName})`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-950/10 bg-white/80 px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs backdrop-blur-md transition-all duration-300 hover:border-red-200 hover:bg-red-50 hover:text-[#DC2626] active:scale-[0.97] dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:border-red-800 dark:hover:bg-red-950/50 dark:hover:text-red-300"
+            className="glass-pill inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-red-200 hover:bg-red-50/80 hover:text-[#DC2626] dark:text-slate-200 dark:hover:border-red-800 dark:hover:bg-red-950/50 dark:hover:text-red-300"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">{t.common.signOut}</span>

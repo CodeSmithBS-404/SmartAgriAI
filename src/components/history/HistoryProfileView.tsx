@@ -358,7 +358,7 @@ export function HistoryProfileView() {
             </div>
           )}
           {profileLoading ? (
-            <div className="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-800">
+            <div className="agri-glass-card space-y-4 p-5">
               <div className="shimmer-skeleton h-6 w-1/2 rounded-lg" />
               <div className="shimmer-skeleton h-10 w-full rounded-xl" />
               <div className="shimmer-skeleton h-10 w-full rounded-xl" />

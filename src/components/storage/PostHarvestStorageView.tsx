@@ -1130,7 +1130,7 @@ export function PostHarvestStorageView() {
               </div>
             </div>
           ) : (
-            <div className="relative flex h-full min-h-[340px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed border-emerald-900/20 bg-white/80 p-8 text-center dark:border-emerald-400/20 dark:bg-[#131E1A]/80">
+            <div className="agri-glass-card relative flex h-full min-h-[340px] flex-col items-center justify-center overflow-hidden border-2 border-dashed border-emerald-900/15 p-8 text-center dark:border-white/15">
               <WheatStalkFlourish className="absolute -bottom-3 -right-3 h-32 w-28 text-amber-600 opacity-10 dark:text-amber-400 dark:opacity-10" />
               <div className="flex h-14 w-14 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-emerald-50 text-[#064E3B] dark:bg-emerald-950/70 dark:text-emerald-300">
                 <Warehouse className="h-7 w-7 text-[#10B981]" />
@@ -1388,7 +1388,7 @@ export function PostHarvestStorageView() {
             {/* Interactive Leaflet Map (waits for initial live GPS lock or fallback) */}
             <div className="min-w-0 md:col-span-7">
               {!gpsResolved ? (
-                <div className="flex h-[380px] w-full flex-col items-center justify-center rounded-2xl border border-emerald-900/15 bg-[#FAFBF7] p-6 text-center dark:border-emerald-400/20 dark:bg-[#0D1512] md:h-[460px]">
+                <div className="glass-panel flex h-[380px] w-full flex-col items-center justify-center p-6 text-center md:h-[460px]">
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
                     <Loader2 className="h-6 w-6 animate-spin text-[#10B981]" />
                   </div>

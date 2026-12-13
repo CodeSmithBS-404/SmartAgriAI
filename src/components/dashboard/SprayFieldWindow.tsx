@@ -1,16 +1,22 @@
 "use client";
 
-import React, { memo, useMemo, useState } from "react";
+import React, { memo, useMemo, useRef, useState } from "react";
 import {
+  ChevronLeft,
+  ChevronRight,
   Clock,
+  Cloud,
+  CloudRain,
   Droplets,
   Gauge,
   Leaf,
   Sprout,
+  Sun,
   Thermometer,
   Wind,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { LANGUAGE_LABELS } from "@/lib/i18n";
 import type { WeatherHourlySlot } from "@/lib/types";
 
 function formatTemplate(
@@ -23,9 +29,38 @@ function formatTemplate(
   );
 }
 
+function formatSlotWindow(
+  timeIso: string,
+  hourOffset: number,
+  speechLang: string,
+  nowLabel: string,
+): string {
+  if (hourOffset === 0) return nowLabel;
+  try {
+    const start = new Date(timeIso);
+    if (Number.isNaN(start.getTime())) return `+${hourOffset}h`;
+    const end = new Date(start.getTime() + 3 * 3600000);
+    const fmt = (d: Date) =>
+      d.toLocaleTimeString(speechLang, { hour: "numeric" });
+    return `${fmt(start)}–${fmt(end)}`;
+  } catch {
+    return `+${hourOffset}h`;
+  }
+}
+
 export const SprayFieldWindow = memo(function SprayFieldWindow() {
-  const { weather, weatherLoading, t } = useApp();
+  const { weather, weatherLoading, language, t } = useApp();
   const [selectedSlotIdx, setSelectedSlotIdx] = useState(0);
+  const timelineRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollTimeline = (dir: "left" | "right") => {
+    const el = timelineRef.current;
+    if (!el) return;
+    el.scrollBy({
+      left: dir === "left" ? -260 : 260,
+      behavior: "smooth",
+    });
+  };
 
   const slots24h: WeatherHourlySlot[] = useMemo(() => {
     if (!weather) return [];
@@ -366,72 +401,136 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
         </div>
       </div>
 
-      {/* Interactive 24-Hour Spray Timeline Strip */}
+      {/* Spacious Frosted Inner Frame for 24-Hour Spray Timeline */}
       {slots24h.length > 0 && (
-        <div className="mt-4 rounded-2xl border border-emerald-950/10 bg-white/55 p-3.5 backdrop-blur-sm dark:border-white/10 dark:bg-slate-950/45">
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              {t.sprayWindow.timelineTitle}
-            </span>
-            <div className="flex items-center gap-3 text-[10px] font-bold text-slate-500 dark:text-slate-400">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                {t.dashboard.optimalLabel}
+        <div className="mt-4 rounded-2xl border border-white/60 bg-white/45 p-3.5 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/35">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                {t.sprayWindow.timelineTitle}
               </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-amber-500" />
-                {t.dashboard.cautionSprayWindow}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-rose-500" />
-                {t.dashboard.avoidSprayWindow}
-              </span>
+              <div className="flex items-center gap-2.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  {t.dashboard.optimalLabel}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-amber-500" />
+                  {t.dashboard.cautionSprayWindow}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-rose-500" />
+                  {t.dashboard.avoidSprayWindow}
+                </span>
+              </div>
+            </div>
+
+            <div className="hidden items-center gap-1.5 sm:flex">
+              <button
+                type="button"
+                aria-label="Scroll spray timeline left"
+                onClick={() => scrollTimeline("left")}
+                className="glass-pill inline-flex h-7 w-7 items-center justify-center text-slate-700 hover:text-[#064E3B] dark:text-slate-200 dark:hover:text-emerald-300"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Scroll spray timeline right"
+                onClick={() => scrollTimeline("right")}
+                className="glass-pill inline-flex h-7 w-7 items-center justify-center text-slate-700 hover:text-[#064E3B] dark:text-slate-200 dark:hover:text-emerald-300"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
           </div>
 
-          <div className="no-scrollbar flex snap-x gap-2 overflow-x-auto pb-1">
+          <div
+            ref={timelineRef}
+            className="agri-thin-scrollbar flex snap-x snap-mandatory gap-3.5 overflow-x-auto scroll-smooth px-1 py-2"
+          >
             {slots24h.map((slot, idx) => {
               const isSelected = idx === safeSelectedIdx;
-              const pillColor =
+              const statusBadge =
                 slot.spraySuitability === "Good"
-                  ? "border-emerald-500/35 bg-emerald-500/12 text-[#064E3B] dark:text-emerald-200"
+                  ? "bg-emerald-500/15 text-[#064E3B] ring-emerald-500/30 dark:text-emerald-300"
                   : slot.spraySuitability === "Caution"
-                    ? "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-200"
-                    : "border-rose-500/35 bg-rose-500/12 text-rose-800 dark:text-rose-200";
-              const dotColor =
+                    ? "bg-amber-500/15 text-[#D97706] ring-amber-500/30 dark:text-amber-300"
+                    : "bg-rose-500/15 text-rose-700 ring-rose-500/30 dark:text-rose-300";
+              const statusLabel =
                 slot.spraySuitability === "Good"
-                  ? "bg-emerald-500"
+                  ? t.dashboard.optimalLabel
                   : slot.spraySuitability === "Caution"
-                    ? "bg-amber-500"
-                    : "bg-rose-500";
+                    ? t.dashboard.cautionSprayWindow
+                    : t.dashboard.avoidSprayWindow;
+              const SlotWeatherIcon =
+                slot.rainProb >= 40
+                  ? CloudRain
+                  : slot.rainProb >= 20
+                    ? Cloud
+                    : Sun;
+              const iconColor =
+                slot.rainProb >= 40
+                  ? "text-sky-600 dark:text-sky-300"
+                  : slot.rainProb >= 20
+                    ? "text-slate-500 dark:text-slate-300"
+                    : "text-amber-500 dark:text-amber-300";
+
               return (
                 <button
                   key={`${slot.timeIso}-${idx}`}
                   type="button"
                   onClick={() => setSelectedSlotIdx(idx)}
-                  className={`flex min-w-[82px] flex-1 snap-start flex-col items-center rounded-full border px-3 py-2 text-center transition-all active:scale-[0.97] ${pillColor} ${
+                  className={`flex min-h-[144px] w-[156px] shrink-0 snap-start flex-col justify-between rounded-2xl border p-3.5 text-left transition-all duration-300 ease-[var(--ease-spring)] sm:w-[172px] ${
                     isSelected
-                      ? "ring-2 ring-emerald-600/60 shadow-xs dark:ring-emerald-400/60"
-                      : "opacity-85 hover:opacity-100"
+                      ? "border-emerald-400 bg-emerald-500/15 shadow-[inset_0_0_0_1.5px_rgba(52,211,153,0.65)] dark:bg-emerald-500/20"
+                      : "border-white/70 bg-white/75 hover:-translate-y-0.5 hover:border-emerald-400/50 dark:border-white/10 dark:bg-slate-900/65 dark:hover:bg-slate-900/85"
                   }`}
                 >
-                  <span className="flex items-center gap-1.5 text-[11px] font-extrabold">
-                    <span className={`h-2 w-2 rounded-full ${dotColor}`} />
-                    {idx === 0 || slot.hourOffset === 0
-                      ? t.sprayWindow.nowLabel
-                      : `+${slot.hourOffset}h`}
-                  </span>
-                  <span className="mt-0.5 text-[10px] font-semibold opacity-80">
-                    {slot.temp}° • {slot.rainProb}%
+                  <div className="flex w-full items-center justify-between gap-1.5">
+                    <span className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-50">
+                      {formatSlotWindow(
+                        slot.timeIso,
+                        idx === 0 ? 0 : slot.hourOffset,
+                        LANGUAGE_LABELS[language].speechLang,
+                        t.sprayWindow.nowLabel,
+                      )}
+                    </span>
+                    <SlotWeatherIcon className={`h-4 w-4 shrink-0 ${iconColor}`} />
+                  </div>
+
+                  <div className="mt-1.5">
+                    <p className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
+                      {slot.temp}°C
+                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-500/10 px-2 py-0.5 text-sky-700 dark:text-sky-300">
+                        <Droplets className="h-3 w-3" />
+                        {slot.rainProb}%
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-300">
+                        <Wind className="h-3 w-3" />
+                        {slot.windKmh} km/h
+                      </span>
+                      <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                        {slot.humidity}% RH
+                      </span>
+                    </div>
+                  </div>
+
+                  <span
+                    className={`mt-2 inline-flex w-full items-center justify-center rounded-full px-2 py-1 text-[10px] font-extrabold ring-1 ${statusBadge}`}
+                  >
+                    {statusLabel}
                   </span>
                 </button>
               );
             })}
           </div>
 
-          {/* Inline Telemetry Bar for Selected Slot */}
+          {/* Separated Selected Slot Telemetry Summary Panel */}
           {activeSlot && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-emerald-950/10 bg-white/75 px-3.5 py-2.5 text-xs dark:border-white/10 dark:bg-slate-900/70">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-white/60 bg-white/70 p-3.5 text-xs backdrop-blur-md dark:border-white/10 dark:bg-slate-950/60">
               <div className="flex flex-wrap items-center gap-3 font-bold text-slate-700 dark:text-slate-200">
                 <span className="inline-flex items-center gap-1">
                   <Thermometer className="h-3.5 w-3.5 text-amber-500" />

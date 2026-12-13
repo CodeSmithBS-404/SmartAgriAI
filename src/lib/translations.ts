@@ -357,6 +357,24 @@ export interface Translations {
     filterAll: string;
     filterHealthy: string;
     filterAttention: string;
+    clarityGood: string;
+    clarityLowLight: string;
+    clarityBlurry: string;
+    cropHintLabel: string;
+    affectedPartLabel: string;
+    hintAuto: string;
+    partLeaf: string;
+    partStem: string;
+    partFruit: string;
+    severityMeterLabel: string;
+    compareLastScan: string;
+    hideCompare: string;
+    previousScanLabel: string;
+    currentScanLabel: string;
+    severityImproved: string;
+    severityWorsened: string;
+    severityUnchanged: string;
+    saveSummary: string;
   };
   advisor: {
     title: string;
@@ -469,6 +487,32 @@ export interface Translations {
     modalPriceInputLabel: string;
     yieldInputLabel: string;
     totalInputCost: string;
+    unitQuintal: string;
+    unitKg: string;
+    perQuintalShort: string;
+    perKgShort: string;
+    approxPerKg: string;
+    wholesaleFloorNote: string;
+    modalPriceKgInputLabel: string;
+    yieldKgInputLabel: string;
+    transportCostLabel: string;
+    estYieldKgUnit: string;
+    smartSuggestionsTitle: string;
+    bestMandiTitle: string;
+    bestMandiDesc: string;
+    bestMandiOptimal: string;
+    breakEvenTitle: string;
+    breakEvenDesc: string;
+    coldStorageTipTitle: string;
+    coldStorageHoldDesc: string;
+    coldStorageSellDesc: string;
+    findColdStorageCta: string;
+    marginTight: string;
+    marginHealthy: string;
+    marginStrong: string;
+    marginTipTight: string;
+    marginTipHealthy: string;
+    marginTipStrong: string;
   };
   history: {
     title: string;
@@ -1061,9 +1105,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       sharePrevention: "Prevention Tips",
       dropzoneBadge: "Drag & Drop • Camera • Gallery",
       fileReadyBadge: "Ready to scan",
-      scanStep1: "Mapping leaf cells...",
-      scanStep2: "Detecting patterns...",
-      scanStep3: "Finalizing diagnosis...",
+      scanStep1: "Checking leaf clarity...",
+      scanStep2: "Mapping lesions & color spectrum...",
+      scanStep3: "Generating treatment plan...",
       tabDiagnosis: "Diagnosis",
       tabTreatment: "Immediate Treatment",
       tabPrevention: "Prevention Tips",
@@ -1092,6 +1136,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       filterAll: "All",
       filterHealthy: "Healthy",
       filterAttention: "Needs Attention",
+      clarityGood: "Good Clarity",
+      clarityLowLight: "Low Light — Move to brighter spot",
+      clarityBlurry: "Slightly Blurry",
+      cropHintLabel: "Crop Hint",
+      affectedPartLabel: "Affected Part",
+      hintAuto: "Auto-Detect",
+      partLeaf: "Leaf",
+      partStem: "Stem",
+      partFruit: "Fruit",
+      severityMeterLabel: "Affected Severity Gauge",
+      compareLastScan: "Compare with Last Scan",
+      hideCompare: "Hide Comparison",
+      previousScanLabel: "Previous Scan",
+      currentScanLabel: "Current Scan",
+      severityImproved: "Severity improved vs. last scan",
+      severityWorsened: "Severity worsened vs. last scan",
+      severityUnchanged: "Severity unchanged vs. last scan",
+      saveSummary: "Save Summary",
     },
     advisor: {
       title: "Precision Crop, Soil & Fertilizer Advisor",
@@ -1215,6 +1277,32 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       modalPriceInputLabel: "Modal Price (₹ / Quintal)",
       yieldInputLabel: "Yield (Qtl / Acre)",
       totalInputCost: "Total Input Cost",
+      unitQuintal: "₹ / Quintal",
+      unitKg: "₹ / Kg",
+      perQuintalShort: "qtl",
+      perKgShort: "kg",
+      approxPerKg: "≈ ₹{price}/kg",
+      wholesaleFloorNote: "Converted per-kg figures reflect wholesale APMC floor rates before retail margin.",
+      modalPriceKgInputLabel: "Modal Price (₹ / kg)",
+      yieldKgInputLabel: "Yield (kg / Acre)",
+      transportCostLabel: "Est. Transport & Mandi Cost (₹)",
+      estYieldKgUnit: "kg",
+      smartSuggestionsTitle: "Smart Profit Suggestions",
+      bestMandiTitle: "Best Mandi Arbitrage Alert",
+      bestMandiDesc: "Higher rate at {market} ({price}) — could add +{extra} before transport.",
+      bestMandiOptimal: "This mandi currently offers the top rate among loaded {commodity} markets.",
+      breakEvenTitle: "Break-Even Selling Price",
+      breakEvenDesc: "Minimum rate needed to cover input & transport costs",
+      coldStorageTipTitle: "Sell Now vs. Cold Storage Hold",
+      coldStorageHoldDesc: "Modal price sits in the bottom 35% of today's {min}–{max} spread. Storing could capture better off-peak rates.",
+      coldStorageSellDesc: "Current modal price sits in a strong spread zone — selling now locks solid returns.",
+      findColdStorageCta: "Find Nearby Cold Storage →",
+      marginTight: "Tight Margin",
+      marginHealthy: "Healthy",
+      marginStrong: "Strong",
+      marginTipTight: "Keep transport & chemical costs lean or compare higher-paying mandis.",
+      marginTipHealthy: "Balanced returns — monitor 7-day arrival trends before final dispatch.",
+      marginTipStrong: "Strong net margin — lock partial sales now to hedge price dips.",
     },
     history: {
       title: "Scan History & Farm Profile",
@@ -1835,9 +1923,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       sharePrevention: "रोकथाम के उपाय",
       dropzoneBadge: "ड्रैग और ड्रॉप • कैमरा • गैलरी",
       fileReadyBadge: "स्कैन के लिए तैयार",
-      scanStep1: "पत्ती की कोशिकाओं की मैपिंग...",
-      scanStep2: "रोग के पैटर्न की पहचान...",
-      scanStep3: "निदान रिपोर्ट तैयार हो रही है...",
+      scanStep1: "पत्ती की स्पष्टता जांची जा रही है...",
+      scanStep2: "धब्बों व रंग स्पेक्ट्रम का मानचित्रण...",
+      scanStep3: "उपचार योजना तैयार हो रही है...",
       tabDiagnosis: "रोग पहचान",
       tabTreatment: "तुरंत उपचार",
       tabPrevention: "रोकथाम के उपाय",
@@ -1866,6 +1954,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       filterAll: "सभी",
       filterHealthy: "स्वस्थ",
       filterAttention: "ध्यान दें",
+      clarityGood: "अच्छी स्पष्टता",
+      clarityLowLight: "कम रोशनी — अधिक उजाले में जाएं",
+      clarityBlurry: "थोड़ा धुंधला",
+      cropHintLabel: "फसल संकेत",
+      affectedPartLabel: "प्रभावित भाग",
+      hintAuto: "स्वतः पहचान",
+      partLeaf: "पत्ती",
+      partStem: "तना",
+      partFruit: "फल",
+      severityMeterLabel: "प्रभावित गंभीरता स्तर",
+      compareLastScan: "पिछले स्कैन से तुलना करें",
+      hideCompare: "तुलना छिपाएं",
+      previousScanLabel: "पिछला स्कैन",
+      currentScanLabel: "वर्तमान स्कैन",
+      severityImproved: "पिछले स्कैन की तुलना में सुधार हुआ",
+      severityWorsened: "पिछले स्कैन की तुलना में गंभीरता बढ़ी",
+      severityUnchanged: "पिछले स्कैन जैसी ही स्थिति",
+      saveSummary: "सारांश सहेजें",
     },
     advisor: {
       title: "सटीक फसल, मिट्टी और उर्वरक सलाहकार",
@@ -1989,6 +2095,32 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       modalPriceInputLabel: "मॉडल भाव (₹ / क्विंटल)",
       yieldInputLabel: "उपज (क्विंटल / एकड़)",
       totalInputCost: "कुल इनपुट लागत",
+      unitQuintal: "₹ / क्विंटल",
+      unitKg: "₹ / किग्रा",
+      perQuintalShort: "क्विंटल",
+      perKgShort: "किग्रा",
+      approxPerKg: "≈ ₹{price}/किग्रा",
+      wholesaleFloorNote: "प्रति किलोग्राम दरें खुदरा मार्जिन से पहले थोक APMC आधार भाव दर्शाती हैं।",
+      modalPriceKgInputLabel: "मॉडल भाव (₹ / किग्रा)",
+      yieldKgInputLabel: "उपज (किग्रा / एकड़)",
+      transportCostLabel: "अनुमानित परिवहन व मंडी खर्च (₹)",
+      estYieldKgUnit: "किग्रा",
+      smartSuggestionsTitle: "स्मार्ट लाभ सुझाव",
+      bestMandiTitle: "सर्वश्रेष्ठ मंडी भाव अलर्ट",
+      bestMandiDesc: "{market} पर ऊंचा भाव ({price}) — परिवहन से पहले +{extra} अतिरिक्त मिल सकते हैं।",
+      bestMandiOptimal: "लोड किए गए {commodity} बाजारों में यह मंडी अभी शीर्ष भाव दे रही है।",
+      breakEvenTitle: "ब्रेक-ईवन बिक्री मूल्य",
+      breakEvenDesc: "इनपुट और परिवहन लागत निकालने के लिए न्यूनतम दर",
+      coldStorageTipTitle: "अभी बेचें बनाम कोल्ड स्टोरेज",
+      coldStorageHoldDesc: "मॉडल भाव आज की {min}–{max} सीमा के निचले 35% में है। भंडारण से बेहतर भाव मिल सकता है।",
+      coldStorageSellDesc: "वर्तमान मॉडल भाव मजबूत क्षेत्र में है — अभी बेचने पर अच्छा लाभ सुरक्षित होगा।",
+      findColdStorageCta: "नज़दीकी कोल्ड स्टोरेज खोजें →",
+      marginTight: "कम मार्जिन",
+      marginHealthy: "संतुलित",
+      marginStrong: "मजबूत",
+      marginTipTight: "परिवहन व दवा लागत सीमित रखें या ऊंचे भाव वाली मंडी से तुलना करें।",
+      marginTipHealthy: "संतुलित रिटर्न — अंतिम बिक्री से पहले 7-दिन का ट्रेंड देखें।",
+      marginTipStrong: "मजबूत शुद्ध मार्जिन — गिरावट से बचने के लिए आंशिक बिक्री अभी तय करें।",
     },
     history: {
       title: "स्कैन इतिहास और खेत प्रोफ़ाइल",
@@ -2608,9 +2740,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       sharePrevention: "প্রতিরোধের উপায়",
       dropzoneBadge: "ড্র্যাগ ও ড্রপ • ক্যামেরা • গ্যালারি",
       fileReadyBadge: "স্ক্যানের জন্য প্রস্তুত",
-      scanStep1: "পাতার কোষ বিশ্লেষণ চলছে...",
-      scanStep2: "রোগের ধরন শনাক্ত হচ্ছে...",
-      scanStep3: "চূড়ান্ত রিপোর্ট তৈরি হচ্ছে...",
+      scanStep1: "পাতার স্বচ্ছতা পরীক্ষা করা হচ্ছে...",
+      scanStep2: "দাগ ও রঙের স্পেকট্রাম বিশ্লেষণ...",
+      scanStep3: "চিকিৎসা পরিকল্পনা তৈরি হচ্ছে...",
       tabDiagnosis: "রোগ নির্ণয়",
       tabTreatment: "তাৎক্ষণিক চিকিৎসা",
       tabPrevention: "প্রতিরোধের উপায়",
@@ -2639,6 +2771,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       filterAll: "সব",
       filterHealthy: "সুস্থ",
       filterAttention: "যত্ন প্রয়োজন",
+      clarityGood: "পরিষ্কার ছবি",
+      clarityLowLight: "আলো কম — উজ্জ্বল জায়গায় যান",
+      clarityBlurry: "সামান্য ঝাপসা",
+      cropHintLabel: "ফসলের ইঙ্গিত",
+      affectedPartLabel: "আক্রান্ত অংশ",
+      hintAuto: "স্বয়ংক্রিয়",
+      partLeaf: "পাতা",
+      partStem: "কাণ্ড",
+      partFruit: "ফল",
+      severityMeterLabel: "আক্রান্ত তীব্রতা মিটার",
+      compareLastScan: "পূর্বের স্ক্যানের সাথে তুলনা",
+      hideCompare: "তুলনা লুকান",
+      previousScanLabel: "পূর্বের স্ক্যান",
+      currentScanLabel: "বর্তমান স্ক্যান",
+      severityImproved: "পূর্বের স্ক্যানের চেয়ে অবস্থার উন্নতি হয়েছে",
+      severityWorsened: "পূর্বের স্ক্যানের চেয়ে তীব্রতা বেড়েছে",
+      severityUnchanged: "পূর্বের স্ক্যানের মতোই অবস্থা",
+      saveSummary: "সারসংক্ষেপ সংরক্ষণ",
     },
     advisor: {
       title: "নির্ভুল ফসল, মাটি ও সার পরামর্শদাতা",
@@ -2762,6 +2912,32 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       modalPriceInputLabel: "মডাল দর (₹ / কুইন্টাল)",
       yieldInputLabel: "ফলন (কুইন্টাল / একর)",
       totalInputCost: "মোট খরচ",
+      unitQuintal: "₹ / কুইন্টাল",
+      unitKg: "₹ / কেজি",
+      perQuintalShort: "কুইন্টাল",
+      perKgShort: "কেজি",
+      approxPerKg: "≈ ₹{price}/কেজি",
+      wholesaleFloorNote: "প্রতি কেজি হিসাব খুচরা মার্জিন ছাড়া পাইকারি APMC ন্যূনতম দর নির্দেশ করে।",
+      modalPriceKgInputLabel: "মডাল দর (₹ / কেজি)",
+      yieldKgInputLabel: "ফলন (কেজি / একর)",
+      transportCostLabel: "সম্ভাব্য পরিবহন ও মান্ডি খরচ (₹)",
+      estYieldKgUnit: "কেজি",
+      smartSuggestionsTitle: "স্মার্ট লাভের পরামর্শ",
+      bestMandiTitle: "সেরা মান্ডি দর সতর্কতা",
+      bestMandiDesc: "{market}-এ বেশি দর ({price}) — পরিবহনের আগে +{extra} অতিরিক্ত আয় হতে পারে।",
+      bestMandiOptimal: "তালিকাভুক্ত {commodity} বাজারগুলোর মধ্যে এই মান্ডি বর্তমানে সর্বোচ্চ দর দিচ্ছে।",
+      breakEvenTitle: "ব্রেক-ইভেন বিক্রয় দর",
+      breakEvenDesc: "চাষ ও পরিবহন খরচ তুলতে ন্যূনতম বিক্রয় দর",
+      coldStorageTipTitle: "এখন বিক্রি বনাম কোল্ড স্টোরেজ",
+      coldStorageHoldDesc: "মডাল দর আজকের {min}–{max} পরিসরের নিচের ৩৫%-এ আছে। সংরক্ষণ করলে বেশি দাম মিলতে পারে।",
+      coldStorageSellDesc: "বর্তমান মডাল দর শক্তিশালী অবস্থানে আছে — এখন বিক্রি করলে ভালো লাভ নিশ্চিত হবে।",
+      findColdStorageCta: "কাছাকাছি কোল্ড স্টোরেজ খুঁজুন →",
+      marginTight: "কম মার্জিন",
+      marginHealthy: "স্বাস্থ্যকর",
+      marginStrong: "শক্তিশালী",
+      marginTipTight: "পরিবহন ও সার খরচ কম রাখুন বা বেশি দামের মান্ডিতে যাচাই করুন।",
+      marginTipHealthy: "ভারসাম্যপূর্ণ আয় — চূড়ান্ত বিক্রির আগে ৭-দিনের দর ট্রেন্ড দেখুন।",
+      marginTipStrong: "উচ্চ নিট লাভ — দর পতন এড়াতে আংশিক ফসল এখনই বিক্রি করতে পারেন।",
     },
     history: {
       title: "স্ক্যান ইতিহাস ও খামার প্রোফাইল",

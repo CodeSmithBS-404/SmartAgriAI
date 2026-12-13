@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Calendar,
@@ -32,7 +33,28 @@ export const ActiveCropStageCard = React.memo(function ActiveCropStageCard() {
     weather,
   } = useApp();
 
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSheetOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [sheetOpen]);
   const [draftCropId, setDraftCropId] = useState<ActiveCropId>(activeCrop.cropId);
   const [draftStageKey, setDraftStageKey] = useState<CropStageKey>(
     activeCrop.stageKey
@@ -98,8 +120,8 @@ export const ActiveCropStageCard = React.memo(function ActiveCropStageCard() {
 
   return (
     <>
-      <div className="agri-glass-interactive relative flex h-full flex-col justify-between overflow-hidden bg-gradient-to-br from-emerald-500/[0.09] via-teal-500/[0.04] to-transparent p-5 dark:from-emerald-500/[0.12] dark:via-teal-500/[0.05] dark:to-transparent">
-        <LeafSproutFlourish className="absolute -bottom-3 -right-3 h-24 w-24 text-emerald-700 opacity-[0.07] dark:text-emerald-300 dark:opacity-[0.09]" />
+      <div className="agri-glass-interactive relative flex h-full flex-col justify-between gap-4 overflow-hidden bg-gradient-to-br from-emerald-500/[0.09] via-teal-500/[0.04] to-transparent p-5 dark:from-emerald-500/[0.12] dark:via-teal-500/[0.05] dark:to-transparent sm:p-6">
+        <LeafSproutFlourish className="absolute -bottom-3 -right-3 h-24 w-24 text-emerald-700 opacity-[0.20] dark:text-emerald-300 dark:opacity-[0.16]" />
 
         <div className="relative z-10">
           <div className="flex items-center justify-between gap-2">
@@ -198,25 +220,27 @@ export const ActiveCropStageCard = React.memo(function ActiveCropStageCard() {
         </div>
       </div>
 
-      {/* Mobile Bottom Sheet / Desktop Modal for Quick Crop & Stage Switcher */}
-      <AnimatePresence>
-        {sheetOpen && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={t.cropStage.changeBtn}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-sm md:items-center md:p-4"
-            onClick={() => setSheetOpen(false)}
-          >
-            <motion.form
-              initial={{ opacity: 0, y: 36 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 24 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-              onClick={(e) => e.stopPropagation()}
-              onSubmit={handleSave}
-              className="w-full max-w-lg rounded-t-3xl border border-emerald-950/15 bg-white/95 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-md dark:border-white/15 dark:bg-slate-900/95 dark:ring-1 dark:ring-inset dark:ring-white/10 md:rounded-3xl md:p-6"
-            >
+      {/* Mobile Bottom Sheet / Desktop Modal rendered via React Portal */}
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {sheetOpen && (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={t.cropStage.changeBtn}
+                className="fixed inset-0 z-[100] flex items-end justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+                onClick={() => setSheetOpen(false)}
+              >
+                <motion.form
+                  initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 16, scale: 0.96 }}
+                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={(e) => e.stopPropagation()}
+                  onSubmit={handleSave}
+                  className="w-full max-w-lg rounded-t-3xl border border-white/75 bg-white/92 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.85),0_24px_60px_rgba(15,23,42,0.28)] backdrop-blur-2xl backdrop-saturate-[180%] dark:border-white/15 dark:bg-slate-900/90 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.14),0_24px_60px_rgba(0,0,0,0.65)] sm:rounded-2xl"
+                >
               {/* Mobile drag handle */}
               <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-300 dark:bg-slate-700 md:hidden" />
 
@@ -334,11 +358,13 @@ export const ActiveCropStageCard = React.memo(function ActiveCropStageCard() {
                   <Check className="h-4 w-4" />
                   {t.cropStage.saveBtn}
                 </button>
+                  </div>
+                </motion.form>
               </div>
-            </motion.form>
-          </div>
+            )}
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
     </>
   );
 });

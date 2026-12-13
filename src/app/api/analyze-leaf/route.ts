@@ -111,6 +111,8 @@ export async function POST(request: NextRequest) {
     rasterBase64?: string;
     mimeType?: string;
     language?: string;
+    cropHint?: string;
+    affectedPart?: string;
   } = {};
 
   try {
@@ -135,10 +137,17 @@ export async function POST(request: NextRequest) {
       'Keep ONLY the JSON property keys and the two fixed enum values ("condition_type" and "severity") in English so the frontend UI does not break.',
   });
 
+  const cropHint = body.cropHint?.trim();
+  const affectedPart = body.affectedPart?.trim();
+  const farmerHintContext =
+    cropHint || affectedPart
+      ? `\nFarmer Context Hint (use to narrow down identification if visually consistent): Expected Crop = ${cropHint || "Auto-Detect"}; Affected Plant Part = ${affectedPart || "Leaf"}.\n`
+      : "";
+
   try {
     const prompt = `${languageRule}
 
-You are a senior plant pathologist and precision agronomist. Perform a multi-stage visual inspection of this uploaded image.
+You are a senior plant pathologist and precision agronomist. Perform a multi-stage visual inspection of this uploaded image.${farmerHintContext}
 
 Stage 1 — Object & Plant Validation:
 First determine what is actually shown in the photo. If it is NOT a plant, crop leaf, stem, fruit, soil, or agricultural pest (for example, a person's face, hand, desk, vehicle, or document), return valid JSON with:

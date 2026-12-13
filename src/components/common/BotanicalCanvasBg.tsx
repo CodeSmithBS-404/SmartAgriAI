@@ -56,7 +56,7 @@ export function BotanicalCanvasBg() {
         viewBox="0 0 220 900"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="absolute bottom-0 left-0 top-0 hidden h-full w-40 text-[#064E3B] opacity-[0.07] dark:text-emerald-300 dark:opacity-[0.09] lg:block xl:w-52"
+        className="absolute bottom-0 left-0 top-0 hidden h-full w-40 text-[#064E3B] opacity-[0.07] dark:text-emerald-300 dark:opacity-[0.10] lg:block xl:w-52"
         preserveAspectRatio="xMinYMid slice"
       >
         <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
@@ -66,36 +66,37 @@ export function BotanicalCanvasBg() {
           <circle cx="28" cy="210" r="30" strokeWidth="1" opacity="0.35" />
 
           {/* Tall Swaying Wheat / Paddy Stalk 1 */}
-          <path d="M46 890 C 52 720, 62 560, 82 380 C 92 290, 96 220, 88 150" strokeWidth="1.8" />
-          {/* Leaves */}
-          <path d="M56 710 C 24 670, 12 630, 18 590 C 34 622, 48 662, 58 695" strokeWidth="1.4" />
-          <path d="M68 545 C 102 510, 126 472, 134 432 C 110 462, 86 500, 70 532" strokeWidth="1.4" />
-          <path d="M84 370 C 48 335, 28 298, 22 256 C 48 286, 68 320, 82 356" strokeWidth="1.4" />
-          {/* Rice/Wheat Panicle Grains */}
-          <g strokeWidth="1.4">
-            <ellipse cx="80" cy="182" rx="6" ry="13" transform="rotate(-24 80 182)" />
-            <ellipse cx="97" cy="192" rx="6" ry="13" transform="rotate(22 97 192)" />
-            <ellipse cx="78" cy="212" rx="6" ry="13" transform="rotate(-26 78 212)" />
-            <ellipse cx="97" cy="222" rx="6" ry="13" transform="rotate(24 97 222)" />
-            <ellipse cx="76" cy="242" rx="6" ry="13" transform="rotate(-24 76 242)" />
-            <ellipse cx="96" cy="252" rx="6" ry="13" transform="rotate(24 96 252)" />
-            <ellipse cx="88" cy="154" rx="5.5" ry="12" transform="rotate(-4 88 154)" />
-            {/* Fine awns */}
-            <path d="M88 140 L85 112" strokeWidth="1" opacity="0.7" />
-            <path d="M74 170 L60 144" strokeWidth="1" opacity="0.7" />
-            <path d="M104 180 L118 156" strokeWidth="1" opacity="0.7" />
+          <g className="animate-botanical-sway-a">
+            <path d="M46 890 C 52 720, 62 560, 82 380 C 92 290, 96 220, 88 150" strokeWidth="1.8" />
+            <path d="M56 710 C 24 670, 12 630, 18 590 C 34 622, 48 662, 58 695" strokeWidth="1.4" />
+            <path d="M68 545 C 102 510, 126 472, 134 432 C 110 462, 86 500, 70 532" strokeWidth="1.4" />
+            <path d="M84 370 C 48 335, 28 298, 22 256 C 48 286, 68 320, 82 356" strokeWidth="1.4" />
+            <g strokeWidth="1.4">
+              <ellipse cx="80" cy="182" rx="6" ry="13" transform="rotate(-24 80 182)" />
+              <ellipse cx="97" cy="192" rx="6" ry="13" transform="rotate(22 97 192)" />
+              <ellipse cx="78" cy="212" rx="6" ry="13" transform="rotate(-26 78 212)" />
+              <ellipse cx="97" cy="222" rx="6" ry="13" transform="rotate(24 97 222)" />
+              <ellipse cx="76" cy="242" rx="6" ry="13" transform="rotate(-24 76 242)" />
+              <ellipse cx="96" cy="252" rx="6" ry="13" transform="rotate(24 96 252)" />
+              <ellipse cx="88" cy="154" rx="5.5" ry="12" transform="rotate(-4 88 154)" />
+              <path d="M88 140 L85 112" strokeWidth="1" opacity="0.7" />
+              <path d="M74 170 L60 144" strokeWidth="1" opacity="0.7" />
+              <path d="M104 180 L118 156" strokeWidth="1" opacity="0.7" />
+            </g>
           </g>
 
           {/* Secondary Shorter Paddy Stalk */}
-          <path d="M108 895 C 112 770, 126 655, 144 545 C 154 480, 150 430, 142 390" strokeWidth="1.5" opacity="0.85" />
-          <path d="M120 740 C 152 708, 174 676, 182 642 C 160 668, 138 698, 122 728" strokeWidth="1.25" opacity="0.85" />
-          <path d="M138 595 C 110 568, 92 542, 88 510 C 106 534, 124 560, 138 585" strokeWidth="1.25" opacity="0.85" />
-          <g strokeWidth="1.25" opacity="0.85">
-            <ellipse cx="136" cy="420" rx="5" ry="10.5" transform="rotate(-22 136 420)" />
-            <ellipse cx="151" cy="428" rx="5" ry="10.5" transform="rotate(22 151 428)" />
-            <ellipse cx="136" cy="446" rx="5" ry="10.5" transform="rotate(-22 136 446)" />
-            <ellipse cx="152" cy="454" rx="5" ry="10.5" transform="rotate(22 152 454)" />
-            <ellipse cx="143" cy="396" rx="4.5" ry="10" transform="rotate(-6 143 396)" />
+          <g className="animate-botanical-sway-b">
+            <path d="M108 895 C 112 770, 126 655, 144 545 C 154 480, 150 430, 142 390" strokeWidth="1.5" opacity="0.85" />
+            <path d="M120 740 C 152 708, 174 676, 182 642 C 160 668, 138 698, 122 728" strokeWidth="1.25" opacity="0.85" />
+            <path d="M138 595 C 110 568, 92 542, 88 510 C 106 534, 124 560, 138 585" strokeWidth="1.25" opacity="0.85" />
+            <g strokeWidth="1.25" opacity="0.85">
+              <ellipse cx="136" cy="420" rx="5" ry="10.5" transform="rotate(-22 136 420)" />
+              <ellipse cx="151" cy="428" rx="5" ry="10.5" transform="rotate(22 151 428)" />
+              <ellipse cx="136" cy="446" rx="5" ry="10.5" transform="rotate(-22 136 446)" />
+              <ellipse cx="152" cy="454" rx="5" ry="10.5" transform="rotate(22 152 454)" />
+              <ellipse cx="143" cy="396" rx="4.5" ry="10" transform="rotate(-6 143 396)" />
+            </g>
           </g>
 
           {/* Lower Field Elevation Contour Arcs */}
@@ -109,7 +110,7 @@ export function BotanicalCanvasBg() {
         viewBox="0 0 220 900"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="absolute bottom-0 right-0 top-0 hidden h-full w-40 text-[#064E3B] opacity-[0.07] dark:text-emerald-300 dark:opacity-[0.09] lg:block xl:w-52"
+        className="absolute bottom-0 right-0 top-0 hidden h-full w-40 text-[#064E3B] opacity-[0.07] dark:text-emerald-300 dark:opacity-[0.10] lg:block xl:w-52"
         preserveAspectRatio="xMaxYMid slice"
       >
         <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
@@ -123,16 +124,18 @@ export function BotanicalCanvasBg() {
             <circle cx="0" cy="0" r="4" fill="currentColor" opacity="0.55" />
           </g>
 
-          {/* Botanical Leaf-Vein Sketch (Mid-Right) */}
+          {/* Botanical Leaf-Vein Sketch (Mid-Right) with Gentle Breeze Sway */}
           <g transform="translate(86, 360)">
-            <path
-              d="M96 18 C 34 38, 10 105, 18 192 C 74 182, 118 128, 118 52 C 118 36, 108 24, 96 18 Z"
-              strokeWidth="1.6"
-            />
-            <path d="M18 192 C 48 134, 74 78, 96 18" strokeWidth="1.4" />
-            <path d="M40 152 L24 120 M56 122 L34 86 M72 90 L52 58" strokeWidth="1.1" opacity="0.8" />
-            <path d="M42 150 L78 142 M58 120 L98 110 M74 88 L110 78" strokeWidth="1.1" opacity="0.8" />
-            <path d="M18 192 L6 238" strokeWidth="1.5" />
+            <g className="animate-botanical-sway-c">
+              <path
+                d="M96 18 C 34 38, 10 105, 18 192 C 74 182, 118 128, 118 52 C 118 36, 108 24, 96 18 Z"
+                strokeWidth="1.6"
+              />
+              <path d="M18 192 C 48 134, 74 78, 96 18" strokeWidth="1.4" />
+              <path d="M40 152 L24 120 M56 122 L34 86 M72 90 L52 58" strokeWidth="1.1" opacity="0.8" />
+              <path d="M42 150 L78 142 M58 120 L98 110 M74 88 L110 78" strokeWidth="1.1" opacity="0.8" />
+              <path d="M18 192 L6 238" strokeWidth="1.5" />
+            </g>
           </g>
 
           {/* Terraced-Field Contour Curves (Bottom Right) */}

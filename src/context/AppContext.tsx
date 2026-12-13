@@ -65,10 +65,12 @@ export interface MandiFilters {
 }
 
 export type ThemeMode = "light" | "dark";
+export type MandiPriceUnit = "qtl" | "kg";
 
 const LOCATION_STORAGE_KEY = "agrismart_global_location_v1";
 const LANGUAGE_STORAGE_KEY = "agrismart_language_v1";
 const ACTIVE_CROP_STORAGE_KEY = "agrismart_active_crop_v1";
+const PRICE_UNIT_STORAGE_KEY = "agrismart_price_unit_v1";
 const THEME_STORAGE_KEY = "agrismart_theme_v1";
 const THEME_EVENT_NAME = "agrismart-theme-change";
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -331,6 +333,8 @@ interface AppContextValue {
   mandiError: string | null;
   mandiFilters: MandiFilters;
   mandiManualOverride: boolean;
+  priceUnit: MandiPriceUnit;
+  setPriceUnit: (unit: MandiPriceUnit) => void;
   fetchMandiPrices: (
     filters?: MandiFilters,
     force?: boolean,
@@ -623,6 +627,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Weather state
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
+  const [priceUnit, setPriceUnitState] = useState<MandiPriceUnit>("qtl");
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        const stored = window.localStorage.getItem(PRICE_UNIT_STORAGE_KEY);
+        if (stored === "qtl" || stored === "kg") {
+          setPriceUnitState(stored);
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const setPriceUnit = useCallback((unit: MandiPriceUnit) => {
+    setPriceUnitState(unit);
+    try {
+      window.localStorage.setItem(PRICE_UNIT_STORAGE_KEY, unit);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState<string | null>(null);
 
@@ -1935,6 +1967,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         mandiError,
         mandiFilters,
         mandiManualOverride,
+        priceUnit,
+        setPriceUnit,
         fetchMandiPrices: (filters, force, manual) =>
           fetchMandiPrices(filters, force, undefined, manual),
         latestCropPlan,

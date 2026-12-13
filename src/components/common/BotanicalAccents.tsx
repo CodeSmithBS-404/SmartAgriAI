@@ -68,7 +68,7 @@ export function WheatStalkFlourish({
         fill="currentColor"
         opacity="0.65"
       />
-      {/* Delicate base leaves */}
+      {/* Slender base leaves */}
       <path
         d="M60 112C45 104 33 105 24 114C37 118 50 116 60 112Z"
         fill="currentColor"
@@ -79,6 +79,75 @@ export function WheatStalkFlourish({
         fill="currentColor"
         opacity="0.5"
       />
+    </svg>
+  );
+}
+
+/**
+ * Layered cluster of softly swaying paddy panicles, golden wheat stalks, and slender leaves
+ * for the dashboard hero banner (transform-only GPU animation, strict z-0 background).
+ */
+export function HeroPaddyCluster({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 240 160"
+      fill="none"
+      className={`pointer-events-none select-none ${className}`}
+    >
+      {/* Left Golden Wheat Stalk */}
+      <g className="animate-botanical-sway-b">
+        <path
+          d="M72 160 C70 118, 66 78, 56 34"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+        <path d="M68 124 C46 112, 32 114, 22 126 C38 130, 54 128, 68 124 Z" fill="currentColor" opacity="0.55" />
+        <path d="M64 96 C82 86, 94 86, 104 94 C90 98, 76 98, 64 96 Z" fill="currentColor" opacity="0.45" />
+        <ellipse cx="53" cy="36" rx="4.5" ry="9.5" transform="rotate(-18 53 36)" fill="currentColor" opacity="0.9" />
+        <ellipse cx="64" cy="42" rx="4.5" ry="9.5" transform="rotate(16 64 42)" fill="currentColor" opacity="0.85" />
+        <ellipse cx="54" cy="54" rx="4.5" ry="9.5" transform="rotate(-22 54 54)" fill="currentColor" opacity="0.8" />
+        <ellipse cx="66" cy="58" rx="4.5" ry="9.5" transform="rotate(18 66 58)" fill="currentColor" opacity="0.78" />
+        <ellipse cx="57" cy="70" rx="4" ry="8.5" transform="rotate(-20 57 70)" fill="currentColor" opacity="0.72" />
+      </g>
+
+      {/* Center Tall Swaying Paddy Panicle */}
+      <g className="animate-botanical-sway-a">
+        <path
+          d="M128 160 C128 112, 132 68, 144 22"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        <path d="M130 132 C108 114, 92 116, 80 128 C98 134, 114 134, 130 132 Z" fill="currentColor" opacity="0.6" />
+        <path d="M132 104 C156 88, 174 90, 186 102 C168 106, 150 106, 132 104 Z" fill="currentColor" opacity="0.55" />
+        {/* Drooping paddy panicle branchlets */}
+        <path d="M142 26 C158 34, 166 52, 168 72" stroke="currentColor" strokeWidth="1.4" opacity="0.8" />
+        <path d="M138 38 C124 48, 118 64, 116 82" stroke="currentColor" strokeWidth="1.4" opacity="0.75" />
+        <ellipse cx="144" cy="24" rx="4" ry="8" transform="rotate(14 144 24)" fill="currentColor" opacity="0.9" />
+        <ellipse cx="155" cy="38" rx="3.8" ry="7.5" transform="rotate(26 155 38)" fill="currentColor" opacity="0.88" />
+        <ellipse cx="163" cy="54" rx="3.8" ry="7.5" transform="rotate(20 163 54)" fill="currentColor" opacity="0.85" />
+        <ellipse cx="167" cy="70" rx="3.5" ry="7" transform="rotate(14 167 70)" fill="currentColor" opacity="0.8" />
+        <ellipse cx="129" cy="48" rx="3.8" ry="7.5" transform="rotate(-18 129 48)" fill="currentColor" opacity="0.85" />
+        <ellipse cx="120" cy="64" rx="3.8" ry="7.5" transform="rotate(-14 120 64)" fill="currentColor" opacity="0.82" />
+        <ellipse cx="116" cy="80" rx="3.5" ry="7" transform="rotate(-10 116 80)" fill="currentColor" opacity="0.75" />
+      </g>
+
+      {/* Right Slender Wheat & Leaf Blade */}
+      <g className="animate-botanical-sway-c">
+        <path
+          d="M192 160 C196 120, 204 86, 214 52"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <path d="M196 126 C214 114, 226 116, 234 124 C220 128, 208 128, 196 126 Z" fill="currentColor" opacity="0.5" />
+        <ellipse cx="212" cy="54" rx="4" ry="8.5" transform="rotate(12 212 54)" fill="currentColor" opacity="0.85" />
+        <ellipse cx="203" cy="68" rx="4" ry="8.5" transform="rotate(-16 203 68)" fill="currentColor" opacity="0.78" />
+        <ellipse cx="216" cy="72" rx="4" ry="8.5" transform="rotate(20 216 72)" fill="currentColor" opacity="0.75" />
+        <ellipse cx="204" cy="86" rx="3.8" ry="8" transform="rotate(-14 204 86)" fill="currentColor" opacity="0.7" />
+      </g>
     </svg>
   );
 }

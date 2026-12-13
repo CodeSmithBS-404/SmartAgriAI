@@ -31,11 +31,11 @@ import {
 } from "lucide-react";
 import {
   BotanicalDivider,
+  HeroPaddyCluster,
   LeafSproutFlourish,
   MarketSparklineWatermark,
   SoilLayersWatermark,
   WeatherSkyWatermark,
-  WheatStalkFlourish,
 } from "@/components/common/BotanicalAccents";
 import { useApp } from "@/context/AppContext";
 import type { MandiPriceRecord } from "@/lib/types";
@@ -125,6 +125,8 @@ export function DashboardView() {
     latestCropPlan,
     mandiData,
     mandiLoading,
+    priceUnit,
+    setPriceUnit,
   } = useApp();
 
   const [tickerIndex, setTickerIndex] = useState(0);
@@ -194,42 +196,70 @@ export function DashboardView() {
         : "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-100 dark:ring-emerald-800/70";
 
   return (
-    <div className="space-y-6">
-      {/* Hero Status Bar */}
-      <section className="relative overflow-hidden rounded-3xl border border-emerald-800/30 bg-gradient-to-br from-[#064E3B] via-[#065F46] to-[#047857] p-5 text-white shadow-md dark:border-emerald-400/20 dark:from-[#0C241B] dark:via-[#0F3124] dark:to-[#131E1A] sm:p-7">
-        {/* Decorative Botanical Corner Flourishes */}
-        <WheatStalkFlourish
-          sway
-          className="absolute -bottom-3 right-2 h-36 w-32 text-emerald-100 opacity-12"
-        />
+    <div className="space-y-6 overflow-x-hidden pt-6 sm:pt-8">
+      {/* Hero Status Bar — Luminous Emerald-Teal Glass */}
+      <section className="glass-hero relative flex min-h-[210px] flex-col justify-end overflow-hidden px-6 pb-6 pt-8 sm:min-h-[230px] sm:px-8 sm:pt-10">
+        {/* Decorative Animated Paddy / Wheat Cluster, Motes & Botanical Flourish (strictly z-0 behind text) */}
+        <HeroPaddyCluster className="absolute -bottom-2 right-1 z-0 h-40 w-56 text-amber-200 opacity-40 dark:text-emerald-300 dark:opacity-35 sm:right-4 sm:h-44 sm:w-64" />
         <LeafSproutFlourish
-          className="absolute -left-2 -top-2 h-24 w-24 text-amber-200 opacity-10"
+          sway
+          className="absolute -left-2 -top-2 z-0 h-24 w-24 text-amber-200 opacity-20"
         />
+        {/* 6 Drifting Sunlight & Breeze Motes inside Hero Banner */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden select-none"
+        >
+          <span
+            style={{ animationDelay: "0s" }}
+            className="animate-mote absolute left-[18%] top-[24%] h-2 w-2 rounded-full bg-amber-200/80 blur-[0.5px]"
+          />
+          <span
+            style={{ animationDelay: "1.4s" }}
+            className="animate-mote absolute left-[38%] top-[16%] h-1.5 w-1.5 rounded-full bg-emerald-200/80"
+          />
+          <span
+            style={{ animationDelay: "2.8s" }}
+            className="animate-mote absolute left-[54%] top-[32%] h-2 w-2 rounded-full bg-amber-100/75"
+          />
+          <span
+            style={{ animationDelay: "0.9s" }}
+            className="animate-mote absolute left-[68%] top-[20%] h-1.5 w-1.5 rounded-full bg-emerald-200/85"
+          />
+          <span
+            style={{ animationDelay: "3.5s" }}
+            className="animate-mote absolute left-[76%] top-[54%] h-2 w-2 rounded-full bg-amber-200/80 blur-[0.5px]"
+          />
+          <span
+            style={{ animationDelay: "2.1s" }}
+            className="animate-mote absolute left-[28%] top-[68%] h-1.5 w-1.5 rounded-full bg-emerald-100/75"
+          />
+        </div>
 
-        <div className="relative z-10 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+        <div className="relative z-10 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-100 backdrop-blur-xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-50 backdrop-blur-md">
               <Sprout className="h-3.5 w-3.5 text-amber-300" />
               {farmProfile.farmName} •{" "}
               {location.label || weather?.locationName || location.city}
             </span>
-            <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
+            <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
               {profileLoading && displayName === "Farmer" ? (
                 <span className="inline-block h-8 w-56 animate-pulse rounded-lg bg-white/20 align-middle" />
               ) : (
                 `${greeting}, ${firstName}`
               )}
             </h1>
-            <p className="mt-1 text-sm text-emerald-100/90">
+            <p className="mt-1.5 text-sm text-emerald-100/90">
               {t.dashboard.subtitle}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             {weatherLoading && !weather ? (
-              <div className="h-14 w-48 animate-pulse rounded-2xl border border-white/15 bg-white/15" />
+              <div className="h-14 w-48 animate-pulse rounded-2xl border border-white/20 bg-white/15" />
             ) : weather ? (
-              <div className="flex items-center gap-3.5 rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 backdrop-blur-xs">
+              <div className="flex items-center gap-3.5 rounded-2xl border border-white/20 bg-white/15 px-4 py-2.5 backdrop-blur-md">
                 <ThermometerSun className="h-8 w-8 text-[#FBBF24]" />
                 <div>
                   <p className="text-2xl font-extrabold leading-none">
@@ -241,7 +271,7 @@ export function DashboardView() {
                 </div>
               </div>
             ) : (
-              <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs text-emerald-100">
+              <div className="rounded-2xl border border-white/20 bg-white/15 px-4 py-2.5 text-xs text-emerald-100 backdrop-blur-md">
                 {t.dashboard.weatherUnavailable}
               </div>
             )}
@@ -250,7 +280,7 @@ export function DashboardView() {
               type="button"
               onClick={detectCurrentLocation}
               disabled={gpsDetecting || weatherLoading}
-              className="inline-flex items-center gap-1.5 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-md transition-all duration-300 hover:bg-white/25 active:scale-[0.97] disabled:opacity-60"
             >
               {gpsDetecting ? (
                 <Loader2 className="h-4 w-4 animate-spin text-[#10B981]" />
@@ -265,7 +295,7 @@ export function DashboardView() {
               onClick={() => void refreshWeather()}
               disabled={weatherLoading}
               aria-label={t.common.sync}
-              className="inline-flex items-center gap-1.5 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-md transition-all duration-300 hover:bg-white/25 active:scale-[0.97] disabled:opacity-60"
             >
               <RefreshCw
                 className={`h-4 w-4 ${weatherLoading ? "animate-spin" : ""}`}
@@ -304,9 +334,9 @@ export function DashboardView() {
               setActiveTab("advisor");
             }
           }}
-          className="agri-glass-interactive relative flex h-full cursor-pointer flex-col justify-between overflow-hidden bg-gradient-to-br from-amber-500/[0.09] via-emerald-500/[0.05] to-transparent p-5 text-left dark:from-amber-500/[0.12] dark:via-emerald-500/[0.05] dark:to-transparent"
+          className="agri-glass-interactive relative flex h-full cursor-pointer flex-col justify-between gap-4 overflow-hidden bg-gradient-to-br from-amber-500/[0.09] via-emerald-500/[0.05] to-transparent p-5 text-left dark:from-amber-500/[0.12] dark:via-emerald-500/[0.05] dark:to-transparent sm:p-6"
         >
-          <SoilLayersWatermark className="absolute -bottom-3 -right-3 h-24 w-24 text-amber-700 opacity-[0.08] dark:text-amber-300 dark:opacity-[0.09]" />
+          <SoilLayersWatermark className="absolute -bottom-3 -right-3 h-24 w-24 text-amber-700 opacity-[0.20] dark:text-amber-300 dark:opacity-[0.16]" />
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
@@ -374,17 +404,17 @@ export function DashboardView() {
 
         {/* Card 2: Weather / 24h Rain Risk — Dynamic Atmospheric Sky Theme */}
         <div
-          className={`agri-glass-interactive relative flex h-full flex-col justify-between overflow-hidden bg-gradient-to-br p-5 ${
+          className={`agri-glass-interactive relative flex h-full flex-col justify-between gap-4 overflow-hidden bg-gradient-to-br p-5 sm:p-6 ${
             (weather?.rainRiskPercent ?? 0) >= 45
               ? "from-sky-500/[0.12] via-indigo-500/[0.06] to-transparent dark:from-sky-500/[0.15] dark:via-indigo-500/[0.07] dark:to-transparent"
               : "from-amber-400/[0.11] via-sky-400/[0.05] to-transparent dark:from-amber-500/[0.12] dark:via-sky-500/[0.06] dark:to-transparent"
           }`}
         >
           <WeatherSkyWatermark
-            className={`absolute -bottom-3 -right-3 h-24 w-24 opacity-[0.08] dark:opacity-[0.1] ${
+            className={`absolute -bottom-3 -right-3 h-24 w-24 opacity-[0.20] dark:opacity-[0.16] ${
               (weather?.rainRiskPercent ?? 0) >= 45
                 ? "text-sky-700 dark:text-sky-300"
-                : "text-amber-600 dark:text-amber-300"
+                : "text-amber-700 dark:text-amber-300"
             }`}
           />
           <div className="relative z-10">
@@ -516,9 +546,9 @@ export function DashboardView() {
           onMouseLeave={() => setTickerPaused(false)}
           onFocus={() => setTickerPaused(true)}
           onBlur={() => setTickerPaused(false)}
-          className="agri-glass-interactive relative flex h-full cursor-pointer flex-col justify-between overflow-hidden bg-gradient-to-br from-amber-500/[0.11] via-yellow-500/[0.05] to-transparent p-5 text-left dark:from-amber-500/[0.14] dark:via-amber-400/[0.04] dark:to-transparent"
+          className="agri-glass-interactive relative flex h-full cursor-pointer flex-col justify-between gap-4 overflow-hidden bg-gradient-to-br from-amber-500/[0.11] via-yellow-500/[0.05] to-transparent p-5 text-left dark:from-amber-500/[0.14] dark:via-amber-400/[0.04] dark:to-transparent sm:p-6"
         >
-          <MarketSparklineWatermark className="absolute -bottom-3 -right-3 h-24 w-24 text-amber-600 opacity-[0.08] dark:text-amber-300 dark:opacity-[0.1]" />
+          <MarketSparklineWatermark className="absolute -bottom-3 -right-3 h-24 w-24 text-amber-700 opacity-[0.20] dark:text-amber-300 dark:opacity-[0.16]" />
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -531,33 +561,65 @@ export function DashboardView() {
                   </span>
                 )}
               </div>
-              <span
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                  mandiData?.source === "live"
-                    ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25"
-                    : "bg-amber-50 text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25"
-                }`}
-              >
-                <span className="relative flex h-2 w-2">
-                  <span
-                    className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
-                      mandiData?.source === "live"
-                        ? "bg-[#10B981]"
-                        : "bg-[#D97706]"
-                    }`}
-                  />
-                  <span
-                    className={`relative inline-flex h-2 w-2 rounded-full ${
-                      mandiData?.source === "live"
-                        ? "bg-[#10B981]"
-                        : "bg-[#D97706]"
-                    }`}
-                  />
+              <div className="flex items-center gap-1.5">
+                <div
+                  role="group"
+                  aria-label="Mandi price unit"
+                  onClick={(e) => e.stopPropagation()}
+                  className="inline-flex items-center rounded-full border border-emerald-950/10 bg-white/70 p-0.5 text-[10px] font-extrabold dark:border-white/15 dark:bg-slate-900/70"
+                >
+                  {(["qtl", "kg"] as const).map((unit) => {
+                    const active = priceUnit === unit;
+                    return (
+                      <button
+                        key={unit}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPriceUnit(unit);
+                        }}
+                        className={`rounded-full px-2 py-0.5 transition-all ${
+                          active
+                            ? "bg-[#064E3B] text-white dark:bg-emerald-500"
+                            : "text-slate-600 hover:text-[#064E3B] dark:text-slate-300"
+                        }`}
+                      >
+                        {unit === "qtl"
+                          ? t.market.perQuintalShort
+                          : t.market.perKgShort}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                    mandiData?.source === "live"
+                      ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25"
+                      : "bg-amber-50 text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25"
+                  }`}
+                >
+                  <span className="relative flex h-2 w-2">
+                    <span
+                      className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
+                        mandiData?.source === "live"
+                          ? "bg-[#10B981]"
+                          : "bg-[#D97706]"
+                      }`}
+                    />
+                    <span
+                      className={`relative inline-flex h-2 w-2 rounded-full ${
+                        mandiData?.source === "live"
+                          ? "bg-[#10B981]"
+                          : "bg-[#D97706]"
+                      }`}
+                    />
+                  </span>
+                  {mandiData?.source === "live"
+                    ? t.dashboard.liveTag
+                    : t.dashboard.feedTag}
                 </span>
-                {mandiData?.source === "live"
-                  ? t.dashboard.liveTag
-                  : t.dashboard.feedTag}
-              </span>
+              </div>
             </div>
 
             {mandiLoading && !activeTicker ? (
@@ -575,17 +637,26 @@ export function DashboardView() {
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
-                        ₹{activeTicker.modalPrice.toLocaleString("en-IN")}
-                        <span className="text-xs font-semibold text-slate-400 dark:text-slate-500">
+                    <p className="truncate text-lg font-bold leading-tight text-slate-900 dark:text-white sm:text-xl">
+                      {activeTicker.commodity}
+                    </p>
+                    <div className="mt-1 flex items-baseline justify-between gap-2">
+                      <p className="text-2xl font-extrabold tracking-tight text-emerald-700 dark:text-emerald-400 sm:text-3xl">
+                        ₹
+                        {priceUnit === "kg"
+                          ? (activeTicker.modalPrice / 100).toFixed(2)
+                          : activeTicker.modalPrice.toLocaleString("en-IN")}
+                        <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
                           {" "}
-                          / {t.common.quintalShort}
+                          /
+                          {priceUnit === "kg"
+                            ? t.market.perKgShort
+                            : t.common.quintalShort}
                         </span>
                       </p>
                       {activeTrend && (
                         <span
-                          className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                             activeTrend.positive
                               ? "bg-emerald-500/15 text-[#064E3B] dark:text-emerald-300"
                               : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
@@ -600,11 +671,8 @@ export function DashboardView() {
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 truncate text-xs font-bold text-[#064E3B] dark:text-emerald-300">
-                      {activeTicker.commodity}
-                    </p>
-                    <div className="mt-0.5 flex items-center justify-between gap-2">
-                      <p className="min-w-0 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <p className="min-w-0 truncate text-xs font-medium text-slate-600 dark:text-slate-300 sm:text-sm">
                         {activeTicker.market}
                         {activeTicker.state ? `, ${activeTicker.state}` : ""}
                       </p>

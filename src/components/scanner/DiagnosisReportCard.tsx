@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import NextImage from "next/image";
 import { motion } from "framer-motion";
 import {
   AlertOctagon,
@@ -11,8 +12,10 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Download,
   Eye,
   FlaskConical,
+  GitCompare,
   Leaf,
   Loader2,
   MessageSquarePlus,
@@ -23,6 +26,7 @@ import {
 } from "lucide-react";
 import { TranslateResultBanner } from "@/components/common/TranslateResultBanner";
 import { useApp } from "@/context/AppContext";
+import { getOptimizedCloudinaryUrl } from "@/lib/cloudinary-url";
 import { LANGUAGE_LABELS } from "@/lib/i18n";
 import {
   CONDITION_LABELS,
@@ -50,6 +54,37 @@ export function DiagnosisReportCard({
   const [activeTab, setActiveTab] = useState<"diagnosis" | "treatment" | "prevention">(
     "diagnosis"
   );
+  const [treatmentMode, setTreatmentMode] = useState<"organic" | "chemical">(
+    "organic"
+  );
+  const [showCompare, setShowCompare] = useState(false);
+
+  const previousMatchingScan = useMemo(() => {
+    const currentCrop = (report.cropName || "").toLowerCase().trim();
+    if (!currentCrop || savedScans.length === 0) return null;
+    const primaryToken = currentCrop.split(/[\s(]/)[0];
+    return (
+      savedScans.find((item) => {
+        if (item.id === report.id || !item.isPlant) return false;
+        const itemCrop = (item.cropName || "").toLowerCase();
+        return (
+          itemCrop === currentCrop ||
+          (primaryToken.length >= 3 && itemCrop.includes(primaryToken))
+        );
+      }) ?? null
+    );
+  }, [report.cropName, report.id, savedScans]);
+
+  const severityRank = (r: DiagnosisReport) =>
+    r.isHealthy ? 0 : r.severity === "Low" ? 1 : r.severity === "Moderate" ? 2 : 3;
+
+  const comparisonDelta = previousMatchingScan
+    ? severityRank(report) < severityRank(previousMatchingScan)
+      ? "improved"
+      : severityRank(report) > severityRank(previousMatchingScan)
+        ? "worsened"
+        : "unchanged"
+    : null;
 
   const reportLanguage = report.language ?? "en";
   const needsTranslation = Boolean(onTranslated && reportLanguage !== language);
@@ -240,26 +275,165 @@ export function DiagnosisReportCard({
         </div>
       </div>
 
-      {/* Confidence % Bar */}
-      <div className="mt-4">
-        <div className="flex items-center justify-between text-xs font-bold">
-          <span className="text-slate-600 dark:text-slate-400">{t.scanner.confidence}</span>
-          <span className="text-[#064E3B] dark:text-emerald-300">{report.confidence}%</span>
+      {/* Confidence % & Visual Affected Severity Gauge */}
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <div className="flex items-center justify-between text-xs font-bold">
+            <span className="text-slate-600 dark:text-slate-400">{t.scanner.confidence}</span>
+            <span className="text-[#064E3B] dark:text-emerald-300">{report.confidence}%</span>
+          </div>
+          <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
+            <motion.div
+              key={`${report.id}-${report.confidence}`}
+              initial={{ width: 0 }}
+              animate={{ width: `${report.confidence}%` }}
+              transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+              className={`h-full rounded-full ${
+                report.isHealthy
+                  ? "bg-gradient-to-r from-[#10B981] to-teal-400"
+                  : "bg-gradient-to-r from-[#064E3B] to-[#10B981]"
+              }`}
+            />
+          </div>
         </div>
-        <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
-          <motion.div
-            key={`${report.id}-${report.confidence}`}
-            initial={{ width: 0 }}
-            animate={{ width: `${report.confidence}%` }}
-            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-            className={`h-full rounded-full ${
-              report.isHealthy
-                ? "bg-gradient-to-r from-[#10B981] to-teal-400"
-                : "bg-gradient-to-r from-[#064E3B] to-[#10B981]"
-            }`}
-          />
+
+        <div>
+          <div className="flex items-center justify-between text-xs font-bold">
+            <span className="text-slate-600 dark:text-slate-400">
+              {t.scanner.severityMeterLabel}
+            </span>
+            <span
+              className={
+                report.isHealthy
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : report.severity === "Critical"
+                    ? "text-rose-600 dark:text-rose-400"
+                    : report.severity === "Moderate"
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-emerald-600 dark:text-emerald-400"
+              }
+            >
+              {report.isHealthy ? t.scanner.healthStatusHealthy : severityLabel}
+            </span>
+          </div>
+          <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+            {[1, 2, 3].map((step) => {
+              const currentLevel = report.isHealthy
+                ? 0
+                : report.severity === "Low"
+                  ? 1
+                  : report.severity === "Moderate"
+                    ? 2
+                    : 3;
+              const active = step <= currentLevel;
+              const barColor =
+                currentLevel === 3
+                  ? "bg-rose-500"
+                  : currentLevel === 2
+                    ? "bg-amber-500"
+                    : "bg-emerald-500";
+              return (
+                <div
+                  key={step}
+                  className={`h-2.5 rounded-full transition-all duration-500 ${
+                    report.isHealthy && step === 1
+                      ? "bg-emerald-500/50"
+                      : active
+                        ? barColor
+                        : "bg-slate-200/75 dark:bg-slate-800"
+                  }`}
+                />
+              );
+            })}
+          </div>
         </div>
       </div>
+
+      {/* Compare With Previous Scan (when a matching crop scan exists in history) */}
+      {previousMatchingScan && (
+        <div className="mt-3.5 rounded-2xl border border-white/60 bg-white/45 p-3 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/35">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setShowCompare((v) => !v)}
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#064E3B] transition hover:opacity-80 dark:text-emerald-300"
+            >
+              <GitCompare className="h-3.5 w-3.5 text-[#10B981]" />
+              {showCompare ? t.scanner.hideCompare : t.scanner.compareLastScan}
+            </button>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ring-1 ${
+                comparisonDelta === "improved"
+                  ? "bg-emerald-500/15 text-[#064E3B] ring-emerald-500/30 dark:text-emerald-300"
+                  : comparisonDelta === "worsened"
+                    ? "bg-rose-500/15 text-rose-700 ring-rose-500/30 dark:text-rose-300"
+                    : "bg-slate-500/10 text-slate-600 ring-slate-400/30 dark:text-slate-300"
+              }`}
+            >
+              {comparisonDelta === "improved"
+                ? t.scanner.severityImproved
+                : comparisonDelta === "worsened"
+                  ? t.scanner.severityWorsened
+                  : t.scanner.severityUnchanged}
+            </span>
+          </div>
+
+          {showCompare && (
+            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="flex items-center gap-2.5 rounded-xl border border-white/60 bg-white/70 p-2.5 dark:border-white/10 dark:bg-slate-900/60">
+                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
+                  <NextImage
+                    src={getOptimizedCloudinaryUrl(previousMatchingScan.imageDataUrl, 160)}
+                    alt={previousMatchingScan.diseaseName}
+                    fill
+                    sizes="48px"
+                    unoptimized={previousMatchingScan.imageDataUrl.startsWith("data:")}
+                    className="object-cover"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    {t.scanner.previousScanLabel}
+                  </p>
+                  <p className="truncate text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                    {previousMatchingScan.diseaseName}
+                  </p>
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    {previousMatchingScan.isHealthy
+                      ? t.scanner.healthStatusHealthy
+                      : SEVERITY_LABELS[language][previousMatchingScan.severity] ??
+                        previousMatchingScan.severity}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 rounded-xl border border-emerald-400/50 bg-emerald-500/10 p-2.5 dark:bg-emerald-500/15">
+                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
+                  <NextImage
+                    src={getOptimizedCloudinaryUrl(report.imageDataUrl, 160)}
+                    alt={report.diseaseName}
+                    fill
+                    sizes="48px"
+                    unoptimized={report.imageDataUrl.startsWith("data:")}
+                    className="object-cover"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
+                    {t.scanner.currentScanLabel}
+                  </p>
+                  <p className="truncate text-xs font-extrabold text-slate-900 dark:text-slate-50">
+                    {report.diseaseName}
+                  </p>
+                  <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                    {report.isHealthy ? t.scanner.healthStatusHealthy : severityLabel}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Segmented Tabs: Diagnosis | Immediate Treatment | Prevention Tips */}
       <div
@@ -316,52 +490,81 @@ export function DiagnosisReportCard({
         </div>
       )}
 
-      {/* Tab Panel: Immediate Treatment (Organic + Chemical) */}
+      {/* Tab Panel: Immediate Treatment (Organic vs. Chemical Toggle) */}
       {activeTab === "treatment" && (
-        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="rounded-xl bg-emerald-50/50 p-4 ring-1 ring-emerald-200/80 dark:bg-emerald-950/35 dark:ring-emerald-800/70">
-            <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
-              <Leaf className="h-4 w-4 text-[#10B981]" />
-              {t.scanner.organicTab}
-            </h4>
-            <ul className="mt-3 space-y-2">
-              {report.organicTreatment.map((step, idx) => (
-                <li
-                  key={idx}
-                  className="flex items-start gap-2 text-xs leading-relaxed text-slate-800 dark:text-slate-200"
-                >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-slate-900 dark:text-emerald-300 dark:ring-emerald-800">
-                    {idx + 1}
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ul>
+        <div className="mt-4 space-y-3">
+          <div className="grid grid-cols-2 gap-1.5 rounded-full border border-white/60 bg-white/50 p-1 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/45">
+            <button
+              type="button"
+              onClick={() => setTreatmentMode("organic")}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold transition-all ${
+                treatmentMode === "organic"
+                  ? "bg-emerald-600 text-white shadow-xs dark:bg-emerald-500"
+                  : "text-slate-600 hover:text-[#064E3B] dark:text-slate-300"
+              }`}
+            >
+              <Leaf className="h-3.5 w-3.5" />
+              <span className="truncate">{t.scanner.organicTab}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTreatmentMode("chemical")}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-extrabold transition-all ${
+                treatmentMode === "chemical"
+                  ? "bg-amber-600 text-white shadow-xs dark:bg-amber-500"
+                  : "text-slate-600 hover:text-amber-700 dark:text-slate-300"
+              }`}
+            >
+              <FlaskConical className="h-3.5 w-3.5" />
+              <span className="truncate">{t.scanner.chemicalTab}</span>
+            </button>
           </div>
 
-          <div className="rounded-xl bg-amber-50/50 p-4 ring-1 ring-amber-200/80 dark:bg-amber-950/35 dark:ring-amber-800/70">
-            <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#D97706] dark:text-amber-300">
-              <FlaskConical className="h-4 w-4 text-[#D97706]" />
-              {t.scanner.chemicalTab}
-            </h4>
-            <ul className="mt-3 space-y-2">
-              {report.chemicalTreatment.steps.map((step, idx) => (
-                <li
-                  key={idx}
-                  className="flex items-start gap-2 text-xs leading-relaxed text-slate-800 dark:text-slate-200"
-                >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#D97706] ring-1 ring-amber-200 dark:bg-slate-900 dark:text-amber-300 dark:ring-amber-800">
-                    {idx + 1}
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-3 rounded-lg bg-white/80 p-2.5 text-[11px] leading-relaxed text-amber-950 ring-1 ring-amber-200 dark:bg-slate-900/80 dark:text-amber-200 dark:ring-amber-800">
-              <strong className="font-bold">{t.scanner.dosageCaution}:</strong>{" "}
-              {report.chemicalTreatment.caution}
+          {treatmentMode === "organic" ? (
+            <div className="rounded-2xl bg-emerald-50/55 p-4 ring-1 ring-emerald-200/80 dark:bg-emerald-950/35 dark:ring-emerald-800/70">
+              <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
+                <Leaf className="h-4 w-4 text-[#10B981]" />
+                {t.scanner.organicTab}
+              </h4>
+              <ul className="mt-3 space-y-2">
+                {report.organicTreatment.map((step, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2 text-xs leading-relaxed text-slate-800 dark:text-slate-200 sm:text-sm"
+                  >
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-slate-900 dark:text-emerald-300 dark:ring-emerald-800">
+                      {idx + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
+          ) : (
+            <div className="rounded-2xl bg-amber-50/55 p-4 ring-1 ring-amber-200/80 dark:bg-amber-950/35 dark:ring-amber-800/70">
+              <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#D97706] dark:text-amber-300">
+                <FlaskConical className="h-4 w-4 text-[#D97706]" />
+                {t.scanner.chemicalTab}
+              </h4>
+              <ul className="mt-3 space-y-2">
+                {report.chemicalTreatment.steps.map((step, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2 text-xs leading-relaxed text-slate-800 dark:text-slate-200 sm:text-sm"
+                  >
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#D97706] ring-1 ring-amber-200 dark:bg-slate-900 dark:text-amber-300 dark:ring-amber-800">
+                      {idx + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-3 rounded-xl bg-white/80 p-3 text-xs leading-relaxed text-amber-950 ring-1 ring-amber-200 dark:bg-slate-900/80 dark:text-amber-200 dark:ring-amber-800">
+                <strong className="font-bold">{t.scanner.dosageCaution}:</strong>{" "}
+                {report.chemicalTreatment.caution}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -417,40 +620,49 @@ export function DiagnosisReportCard({
           {t.scanner.askFollowup}
         </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            if (typeof navigator !== "undefined" && navigator.share) {
-              void navigator
-                .share({
-                  title: `${report.cropName} — ${report.diseaseName}`,
-                  text: formattedShareText,
-                })
-                .catch(() => {
-                  window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-                });
-            } else {
-              window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-            }
-          }}
+        <a
+          href={whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
           className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-emerald-300/40 bg-emerald-500/85 px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_22px_rgba(16,185,129,0.28)] ring-1 ring-inset ring-white/25 backdrop-blur-xl transition-all hover:bg-emerald-500 active:scale-[0.98] sm:text-sm"
         >
           <Share2 className="h-4 w-4" />
-          {t.scanner.shareReport}
-        </button>
+          {t.scanner.shareWhatsApp}
+        </a>
 
-        <button
-          type="button"
-          onClick={() => void handleCopyPlan()}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/45 bg-white/35 px-4 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 backdrop-blur-xl transition-all hover:bg-white/60 active:scale-[0.98] dark:border-white/15 dark:bg-slate-900/50 dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800/70 sm:text-sm"
-        >
-          {copied ? (
-            <Check className="h-4 w-4 text-[#10B981]" />
-          ) : (
-            <Copy className="h-4 w-4" />
-          )}
-          {copied ? t.scanner.copiedPlan : t.scanner.copyPlan}
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => void handleCopyPlan()}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-white/45 bg-white/35 px-3 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 backdrop-blur-xl transition-all hover:bg-white/60 active:scale-[0.98] dark:border-white/15 dark:bg-slate-900/50 dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800/70"
+          >
+            {copied ? (
+              <Check className="h-4 w-4 text-[#10B981]" />
+            ) : (
+              <Copy className="h-4 w-4" />
+            )}
+            <span className="truncate">{copied ? t.scanner.copiedPlan : t.scanner.copyPlan}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const blob = new Blob([formattedShareText], {
+                type: "text/plain;charset=utf-8",
+              });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `${(report.cropName || "leaf").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-report.txt`;
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-white/45 bg-white/35 px-3 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 backdrop-blur-xl transition-all hover:bg-white/60 active:scale-[0.98] dark:border-white/15 dark:bg-slate-900/50 dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800/70"
+          >
+            <Download className="h-4 w-4 text-[#10B981]" />
+            <span className="truncate">{t.scanner.saveSummary}</span>
+          </button>
+        </div>
       </div>
 
       {(onResetScanner || onTryAnotherPhoto) && (

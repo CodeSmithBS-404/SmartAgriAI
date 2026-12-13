@@ -15,7 +15,9 @@ import {
   Loader2,
   RefreshCw,
   ScanLine,
+  ShieldCheck,
   Sparkles,
+  SunDim,
   Trash2,
   UploadCloud,
   X,
@@ -37,19 +39,74 @@ const CameraCaptureModal = dynamic(
 const MAX_DIMENSION = 1024;
 const MAX_PAYLOAD_BYTES = 480 * 1024; // Keep strictly under 500 KB
 
-function buildRingDots(count: number, radius: number) {
-  return Array.from({ length: count }, (_, idx) => {
-    const angle = (idx / count) * Math.PI * 2;
-    return {
-      cx: Number((100 + Math.cos(angle) * radius).toFixed(2)),
-      cy: Number((100 + Math.sin(angle) * radius).toFixed(2)),
+type ClarityStatus = "good" | "lowLight" | "blurry";
+type CropHintId = "auto" | "rice" | "potato" | "tomato" | "wheat" | "mustard";
+type AffectedPartId = "leaf" | "stem" | "fruit";
+
+const CROP_HINT_IDS: CropHintId[] = [
+  "auto",
+  "rice",
+  "potato",
+  "tomato",
+  "wheat",
+  "mustard",
+];
+
+const AFFECTED_PART_IDS: AffectedPartId[] = ["leaf", "stem", "fruit"];
+
+async function analyzeImageClarity(dataUrl: string): Promise<ClarityStatus> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const size = 96;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve("good");
+          return;
+        }
+        ctx.drawImage(img, 0, 0, size, size);
+        const { data } = ctx.getImageData(0, 0, size, size);
+
+        let lumSum = 0;
+        let edgeSum = 0;
+        const pixelCount = size * size;
+        const gray = new Float32Array(pixelCount);
+
+        for (let i = 0; i < pixelCount; i++) {
+          const idx = i * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          gray[i] = lum;
+          lumSum += lum;
+        }
+
+        for (let y = 0; y < size - 1; y++) {
+          for (let x = 0; x < size - 1; x++) {
+            const p = y * size + x;
+            const dx = Math.abs(gray[p] - gray[p + 1]);
+            const dy = Math.abs(gray[p] - gray[p + size]);
+            edgeSum += dx + dy;
+          }
+        }
+
+        const avgLum = lumSum / pixelCount;
+        const avgEdge = edgeSum / ((size - 1) * (size - 1));
+
+        if (avgLum < 52) resolve("lowLight");
+        else if (avgEdge < 8.5) resolve("blurry");
+        else resolve("good");
+      } catch {
+        resolve("good");
+      }
     };
+    img.onerror = () => resolve("good");
+    img.src = dataUrl;
   });
 }
-
-const OUTER_SCAN_DOTS = buildRingDots(20, 74);
-const MIDDLE_SCAN_DOTS = buildRingDots(14, 50);
-const INNER_SCAN_DOTS = buildRingDots(8, 27);
 
 const LIQUID_GLASS_PILL =
   "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-white/25 dark:bg-slate-900/45 px-5 py-3 text-xs font-bold text-[#064E3B] dark:text-emerald-200 backdrop-blur-xl border border-white/40 dark:border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-inset ring-white/30 dark:ring-white/10 hover:bg-white/45 dark:hover:bg-slate-900/65 active:scale-[0.97] transition-all sm:text-sm";
@@ -139,6 +196,9 @@ export function LeafScannerView() {
   const [report, setReport] = useState<DiagnosisReport | null>(
     () => inspectedScan
   );
+  const [clarityStatus, setClarityStatus] = useState<ClarityStatus | null>(null);
+  const [cropHint, setCropHint] = useState<CropHintId>("auto");
+  const [affectedPart, setAffectedPart] = useState<AffectedPartId>("leaf");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [historyFilter, setHistoryFilter] = useState<
     "all" | "healthy" | "attention"
@@ -304,10 +364,14 @@ export function LeafScannerView() {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
-        setPreviewUrl(reader.result);
+        const resultUrl = reader.result;
+        setPreviewUrl(resultUrl);
         setFileBadge(file.name);
         setSelectedSampleId(undefined);
         setReport(null);
+        void analyzeImageClarity(resultUrl).then((status) => {
+          setClarityStatus(status);
+        });
       }
     };
     reader.readAsDataURL(file);
@@ -330,6 +394,11 @@ export function LeafScannerView() {
         throw new Error(t.scanner.imageTooLargeError);
       }
 
+      const cropHintText =
+        cropHint === "auto"
+          ? undefined
+          : t.cropStage[`crop_${cropHint}`];
+
       const res = await fetch("/api/leaf-scan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -338,6 +407,8 @@ export function LeafScannerView() {
           rasterBase64: compressed.base64,
           mimeType: "image/jpeg",
           language: getTargetLanguageLabel(language),
+          cropHint: cropHintText,
+          affectedPart,
         }),
       });
 
@@ -401,6 +472,7 @@ export function LeafScannerView() {
     setPreviewUrl(preset.dataUrl);
     setFileBadge(localizedLabel);
     setSelectedSampleId(preset.id);
+    setClarityStatus("good");
     setErrorMsg(null);
     void runDiagnosis(preset.dataUrl);
   };
@@ -567,6 +639,7 @@ export function LeafScannerView() {
     setPreviewUrl(null);
     setFileBadge(null);
     setSelectedSampleId(undefined);
+    setClarityStatus(null);
     setReport(null);
     setInspectedScan(null);
     setErrorMsg(null);
@@ -613,23 +686,45 @@ export function LeafScannerView() {
               const file = e.dataTransfer.files?.[0];
               if (file) handleFile(file);
             }}
-            className={`rounded-3xl border-2 border-dashed p-4 backdrop-blur-md shadow-sm transition-all duration-300 ${
+            className={`rounded-3xl border-2 border-dashed p-4 backdrop-blur-2xl backdrop-saturate-[180%] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.85),0_10px_32px_-10px_rgba(15,45,35,0.10)] transition-all duration-300 ${
               isDragging
-                ? "scale-[1.01] border-[#10B981] bg-emerald-50/90 shadow-md dark:bg-emerald-950/50"
-                : "border-emerald-900/20 bg-white/90 dark:border-emerald-400/20 dark:bg-[#131E1A]/90"
+                ? "scale-[1.01] border-[#10B981] bg-emerald-50/85 shadow-md dark:bg-emerald-950/50"
+                : "border-emerald-900/20 bg-white/62 dark:border-white/15 dark:bg-slate-900/52"
             }`}
           >
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-[#064E3B] ring-1 ring-emerald-200/80 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800/70">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-2.5 py-1 text-[11px] font-bold text-[#064E3B] ring-1 ring-emerald-500/25 dark:text-emerald-300">
                 <Sparkles className="h-3 w-3 text-[#10B981]" />
                 {t.scanner.dropzoneBadge}
               </span>
-              {previewUrl && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  <FileImage className="h-3 w-3 text-[#10B981]" />
-                  {t.scanner.fileReadyBadge}
-                </span>
-              )}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {previewUrl && clarityStatus && (
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ${
+                      clarityStatus === "good"
+                        ? "bg-emerald-500/15 text-[#064E3B] ring-emerald-500/25 dark:text-emerald-300"
+                        : "bg-amber-500/15 text-amber-800 ring-amber-500/30 dark:text-amber-300"
+                    }`}
+                  >
+                    {clarityStatus === "good" ? (
+                      <ShieldCheck className="h-3 w-3 text-emerald-500" />
+                    ) : (
+                      <SunDim className="h-3 w-3 text-amber-500" />
+                    )}
+                    {clarityStatus === "good"
+                      ? t.scanner.clarityGood
+                      : clarityStatus === "lowLight"
+                        ? t.scanner.clarityLowLight
+                        : t.scanner.clarityBlurry}
+                  </span>
+                )}
+                {previewUrl && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800/75 dark:text-slate-300">
+                    <FileImage className="h-3 w-3 text-[#10B981]" />
+                    {t.scanner.fileReadyBadge}
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="relative overflow-hidden rounded-2xl border border-emerald-900/10 bg-[#FAFBF7] dark:border-emerald-400/15 dark:bg-[#0D1512]">
@@ -673,66 +768,50 @@ export function LeafScannerView() {
               )}
 
               {analyzing && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/25 backdrop-blur-[2px]">
-                  <div
-                    aria-hidden="true"
-                    className="animate-dot-ripple pointer-events-none absolute h-44 w-44 rounded-full border border-emerald-300/60 bg-emerald-400/10"
-                  />
-                  <svg
-                    viewBox="0 0 200 200"
-                    aria-hidden="true"
-                    className="pointer-events-none h-44 w-44 drop-shadow-[0_0_12px_rgba(16,185,129,0.75)] sm:h-48 sm:w-48"
-                  >
-                    <g className="origin-center animate-dot-spin-cw">
-                      {OUTER_SCAN_DOTS.map((dot, idx) => (
-                        <circle
-                          key={`o-${idx}`}
-                          cx={dot.cx}
-                          cy={dot.cy}
-                          r={idx % 2 === 0 ? 3.2 : 2.2}
-                          fill={idx % 2 === 0 ? "#34D399" : "#2DD4BF"}
-                          opacity={0.9}
-                        />
-                      ))}
-                    </g>
-                    <g className="origin-center animate-dot-spin-ccw">
-                      {MIDDLE_SCAN_DOTS.map((dot, idx) => (
-                        <circle
-                          key={`m-${idx}`}
-                          cx={dot.cx}
-                          cy={dot.cy}
-                          r={2.8}
-                          fill="#10B981"
-                          opacity={0.95}
-                        />
-                      ))}
-                    </g>
-                    <g className="origin-center animate-dot-pulse">
-                      {INNER_SCAN_DOTS.map((dot, idx) => (
-                        <circle
-                          key={`i-${idx}`}
-                          cx={dot.cx}
-                          cy={dot.cy}
-                          r={2.4}
-                          fill="#A7F3D0"
-                        />
-                      ))}
-                      <circle cx={100} cy={100} r={5} fill="#34D399" />
-                      <circle
-                        cx={100}
-                        cy={100}
-                        r={12}
-                        fill="none"
-                        stroke="#6EE7B7"
-                        strokeOpacity={0.65}
-                        strokeWidth={1.5}
-                      />
-                    </g>
-                  </svg>
+                <div className="pointer-events-none absolute inset-0 overflow-hidden bg-slate-950/35 backdrop-blur-[2px]">
+                  {/* Concentric Expanding Bioluminescent Pulse Ripples */}
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div
+                      aria-hidden="true"
+                      className="animate-wave-ripple h-36 w-36 rounded-full border-2 border-emerald-300/60 bg-emerald-400/10 shadow-[0_0_24px_rgba(52,211,153,0.4)]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="animate-wave-ripple-delayed absolute h-36 w-36 rounded-full border border-cyan-300/55 bg-cyan-400/10"
+                    />
+                  </div>
 
+                  {/* Sweeping Emerald-to-Cyan Light-Wave Beam */}
+                  <div className="animate-wave-beam absolute inset-x-0 top-0 h-20">
+                    <div className="h-14 w-full bg-gradient-to-b from-transparent via-emerald-400/25 to-cyan-300/45 blur-[2px]" />
+                    <div className="relative h-6 w-full overflow-hidden">
+                      <svg
+                        viewBox="0 0 400 24"
+                        preserveAspectRatio="none"
+                        className="animate-wave-crest h-6 w-[200%]"
+                        aria-hidden="true"
+                      >
+                        <defs>
+                          <linearGradient id="leafWaveBeamGrad" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stopColor="#34D399" />
+                            <stop offset="50%" stopColor="#22D3EE" />
+                            <stop offset="100%" stopColor="#34D399" />
+                          </linearGradient>
+                        </defs>
+                        <path
+                          d="M0 12 Q 25 2, 50 12 T 100 12 T 150 12 T 200 12 T 250 12 T 300 12 T 350 12 T 400 12"
+                          fill="none"
+                          stroke="url(#leafWaveBeamGrad)"
+                          strokeWidth="3"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+
+                  {/* Floating Live Stage Telemetry Pill */}
                   <div className="absolute inset-x-3 bottom-3 flex flex-col items-center gap-1.5">
-                    <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/35 bg-white/20 px-4 py-1.5 text-xs font-bold text-white shadow-[0_8px_24px_rgba(0,0,0,0.22)] ring-1 ring-inset ring-white/25 backdrop-blur-xl">
-                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-emerald-300" />
+                    <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/40 bg-slate-900/55 px-4 py-1.5 text-xs font-bold text-white shadow-[0_8px_24px_rgba(0,0,0,0.3)] ring-1 ring-inset ring-white/25 backdrop-blur-xl">
+                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-cyan-300" />
                       <span className="truncate">{scanSteps[scanStepIndex]}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -741,7 +820,7 @@ export function LeafScannerView() {
                           key={step}
                           className={`h-1.5 rounded-full transition-all duration-300 ${
                             step === scanStepIndex
-                              ? "w-5 bg-[#10B981]"
+                              ? "w-5 bg-cyan-300"
                               : step < scanStepIndex
                                 ? "w-2 bg-emerald-300/80"
                                 : "w-2 bg-white/40"
@@ -752,6 +831,69 @@ export function LeafScannerView() {
                   </div>
                 </div>
               )}
+            </div>
+
+            {/* Interactive Crop Hint & Affected Part Quick Chips */}
+            <div className="mt-3.5 space-y-2 rounded-2xl border border-white/60 bg-white/45 p-3 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/35">
+              <div>
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {t.scanner.cropHintLabel}
+                </p>
+                <div className="agri-thin-scrollbar mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
+                  {CROP_HINT_IDS.map((cid) => {
+                    const active = cropHint === cid;
+                    const label =
+                      cid === "auto"
+                        ? t.scanner.hintAuto
+                        : t.cropStage[`crop_${cid}`];
+                    return (
+                      <button
+                        key={cid}
+                        type="button"
+                        onClick={() => setCropHint(cid)}
+                        className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition-all active:scale-[0.97] ${
+                          active
+                            ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-500"
+                            : "border border-white/60 bg-white/65 text-slate-700 hover:bg-emerald-50 dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:bg-slate-800"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {t.scanner.affectedPartLabel}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {AFFECTED_PART_IDS.map((pid) => {
+                    const active = affectedPart === pid;
+                    const label =
+                      pid === "leaf"
+                        ? t.scanner.partLeaf
+                        : pid === "stem"
+                          ? t.scanner.partStem
+                          : t.scanner.partFruit;
+                    return (
+                      <button
+                        key={pid}
+                        type="button"
+                        onClick={() => setAffectedPart(pid)}
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-all active:scale-[0.97] ${
+                          active
+                            ? "bg-teal-600 text-white shadow-xs dark:bg-teal-500"
+                            : "border border-white/60 bg-white/65 text-slate-700 hover:bg-emerald-50 dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:bg-slate-800"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             <div className="mt-4 text-center">
@@ -908,7 +1050,7 @@ export function LeafScannerView() {
           </div>
 
           {/* Sample Leaf Inputs */}
-          <div className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A]">
+          <div className="agri-glass-card p-4">
             <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
               <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
               {t.scanner.sampleLeavesTitle}

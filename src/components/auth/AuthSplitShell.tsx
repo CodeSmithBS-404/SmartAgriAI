@@ -10,6 +10,7 @@ import {
   Sun,
   Warehouse,
 } from "lucide-react";
+import { AgriMotionBackground } from "@/components/common/AgriMotionBackground";
 import {
   LeafSproutFlourish,
   WheatStalkFlourish,
@@ -44,18 +45,10 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
   ];
 
   return (
-    <div className="relative flex min-h-[100dvh] max-w-full items-center justify-center overflow-x-hidden bg-transparent px-4 py-6 sm:px-6">
-      {/* Subtle Botanical Ambient Glows */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-emerald-400/15 blur-3xl dark:bg-emerald-500/10"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-teal-400/15 blur-3xl dark:bg-teal-600/10"
-      />
+    <div className="relative flex min-h-[100dvh] max-w-full items-center justify-center overflow-x-hidden bg-[#E8F3EC] px-4 py-6 dark:bg-[#050C09] sm:px-6">
+      <AgriMotionBackground fullViewport />
 
-      <div className="animate-fade-slide-up relative z-10 grid w-full max-w-5xl overflow-hidden rounded-3xl border border-emerald-950/10 bg-white/75 shadow-[0_16px_48px_rgba(15,23,42,0.08)] backdrop-blur-2xl dark:border-white/10 dark:bg-slate-900/60 dark:ring-1 dark:ring-inset dark:ring-white/5 dark:shadow-[0_20px_54px_rgba(0,0,0,0.5)] md:grid-cols-12">
+      <div className="glass-surface animate-fade-slide-up relative z-10 grid w-full max-w-5xl overflow-hidden rounded-3xl md:grid-cols-12">
         {/* Desktop Botanical Brand Showcase */}
         <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#064E3B] via-[#065F46] to-[#043B2D] p-8 text-white md:col-span-6 md:flex lg:p-9">
           <WheatStalkFlourish

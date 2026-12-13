@@ -484,7 +484,7 @@ export function AgronomistChatView() {
                   notify: true,
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-900/15 bg-emerald-50/70 px-3 py-2 text-xs font-bold text-[#064E3B] transition hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-400/20 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950"
+              className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#064E3B] disabled:opacity-50 dark:text-emerald-300"
             >
               <Languages className="h-3.5 w-3.5 text-[#10B981]" />
               {translatingChat ? t.chat.translating : t.chat.translateChat}
@@ -496,7 +496,7 @@ export function AgronomistChatView() {
             disabled={chatLoading}
             onClick={() => void refreshChatHistory(true)}
             aria-label={t.common.refresh}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4DFCC] bg-white px-3 py-2 text-xs font-bold text-[#1B4332] transition hover:bg-[#EDF3E8] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-slate-800"
+            className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#1B4332] disabled:opacity-50 dark:text-emerald-300"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${chatLoading ? "animate-spin" : ""}`}
@@ -508,7 +508,7 @@ export function AgronomistChatView() {
             <button
               type="button"
               onClick={() => void clearChatHistory()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4DFCC] bg-white px-3 py-2 text-xs font-bold text-[#546B5C] transition hover:border-[#DC2626] hover:text-[#DC2626] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-red-500 dark:hover:text-red-400"
+              className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#546B5C] hover:border-[#DC2626] hover:text-[#DC2626] dark:text-slate-300 dark:hover:border-red-500 dark:hover:text-red-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
               {t.chat.clearChat}
