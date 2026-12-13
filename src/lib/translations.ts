@@ -188,6 +188,11 @@ export interface Translations {
     healthStatusHealthy: string;
     scanAnotherLeaf: string;
     clearAndReset: string;
+    scanHistoryTitle: string;
+    scanHistorySubtitle: string;
+    scanHistoryEmpty: string;
+    viewReport: string;
+    deleteScan: string;
   };
   advisor: {
     title: string;
@@ -698,6 +703,13 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       healthStatusHealthy: "Healthy",
       scanAnotherLeaf: "Scan Another Leaf",
       clearAndReset: "Clear & Reset",
+      scanHistoryTitle: "Scan History",
+      scanHistorySubtitle:
+        "Past leaf scans, Cloudinary photos, and treatment plans saved to your farm archive.",
+      scanHistoryEmpty:
+        "No saved leaf scans yet. Run a diagnosis above to automatically store the photo and treatment plan.",
+      viewReport: "View Report",
+      deleteScan: "Delete",
     },
     advisor: {
       title: "Precision Crop, Soil & Fertilizer Advisor",
@@ -1247,6 +1259,13 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       healthStatusHealthy: "स्वस्थ",
       scanAnotherLeaf: "दूसरी पत्ती स्कैन करें",
       clearAndReset: "रीसेट करें",
+      scanHistoryTitle: "स्कैन इतिहास",
+      scanHistorySubtitle:
+        "आपके खेत के लिए सहेजे गए पिछले पत्ती स्कैन, फ़ोटो और उपचार योजनाएं।",
+      scanHistoryEmpty:
+        "अभी तक कोई सहेजा गया स्कैन नहीं है। फ़ोटो और उपचार योजना सहेजने के लिए ऊपर पत्ती स्कैन करें।",
+      viewReport: "रिपोर्ट देखें",
+      deleteScan: "हटाएं",
     },
     advisor: {
       title: "सटीक फसल, मिट्टी और उर्वरक सलाहकार",
@@ -1795,6 +1814,13 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       healthStatusHealthy: "সুস্থ",
       scanAnotherLeaf: "অন্য পাতা স্ক্যান করুন",
       clearAndReset: "রিসেট করুন",
+      scanHistoryTitle: "স্ক্যান ইতিহাস",
+      scanHistorySubtitle:
+        "আপনার খামারের জন্য সংরক্ষিত পূর্ববর্তী পাতার স্ক্যান, ছবি ও চিকিৎসা পরিকল্পনা।",
+      scanHistoryEmpty:
+        "এখনো কোনো সংরক্ষিত স্ক্যান নেই। ছবি ও চিকিৎসা পরিকল্পনা সংরক্ষণ করতে উপরে একটি পাতা স্ক্যান করুন।",
+      viewReport: "রিপোর্ট দেখুন",
+      deleteScan: "মুছুন",
     },
     advisor: {
       title: "নির্ভুল ফসল, মাটি ও সার পরামর্শদাতা",

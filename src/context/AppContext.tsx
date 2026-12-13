@@ -1192,6 +1192,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           loadProfile(false, signal),
           loadScans(false, signal),
         ]);
+      } else if (activeTab === "scanner") {
+        await loadScans(false, signal);
       } else if (activeTab === "chat") {
         await loadChatHistory(false, signal);
       }

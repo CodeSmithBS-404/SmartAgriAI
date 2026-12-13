@@ -4,7 +4,11 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Camera,
+  CheckCircle2,
+  Clock,
+  Eye,
   FileImage,
+  History,
   ImagePlus,
   Loader2,
   RefreshCw,
@@ -17,7 +21,7 @@ import {
 import { BackButton } from "@/components/common/BackButton";
 import { LeafSproutFlourish } from "@/components/common/BotanicalAccents";
 import { useApp } from "@/context/AppContext";
-import { getTargetLanguageLabel } from "@/lib/language";
+import { getTargetLanguageLabel, SEVERITY_LABELS } from "@/lib/language";
 import { SAMPLE_LEAF_PRESETS, type SampleLeafPreset } from "@/lib/sample-leaves";
 import type { DiagnosisReport } from "@/lib/types";
 import { DiagnosisReportCard } from "./DiagnosisReportCard";
@@ -100,7 +104,18 @@ async function compressImageToJpeg(
 }
 
 export function LeafScannerView() {
-  const { t, language, inspectedScan, setInspectedScan, showError } = useApp();
+  const {
+    t,
+    language,
+    inspectedScan,
+    setInspectedScan,
+    savedScans,
+    scansLoading,
+    scansError,
+    refreshScans,
+    deleteScan,
+    showError,
+  } = useApp();
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(
     () => inspectedScan?.imageDataUrl ?? null
@@ -210,8 +225,11 @@ export function LeafScannerView() {
         throw new Error(data?.error || "Leaf diagnosis request failed.");
       }
 
-      setPreviewUrl(compressed.jpegDataUrl);
+      setPreviewUrl(data.imageDataUrl || compressed.jpegDataUrl);
       setReport(data);
+      if (data.isPlant) {
+        void refreshScans(true);
+      }
     } catch (err) {
       const msg =
         err instanceof Error
@@ -632,6 +650,162 @@ export function LeafScannerView() {
           )}
         </div>
       </div>
+
+      {/* Scan History Section (Cloudinary + Postgres) */}
+      <section className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
+              <History className="h-5 w-5 text-[#10B981]" />
+              {t.scanner.scanHistoryTitle}
+              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
+                {savedScans.length}
+              </span>
+            </h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+              {t.scanner.scanHistorySubtitle}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={scansLoading}
+            onClick={() => void refreshScans(true)}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-emerald-900/15 bg-[#FAFBF7] px-3.5 py-1.5 text-xs font-bold text-[#064E3B] transition hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-400/20 dark:bg-[#0D1512] dark:text-emerald-300 dark:hover:bg-[#1B2A24]"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${scansLoading ? "animate-spin" : ""}`}
+            />
+            {t.common.refresh}
+          </button>
+        </div>
+
+        {scansError && (
+          <div
+            role="alert"
+            className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DC2626]/30 bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-semibold text-[#991B1B] dark:border-red-800 dark:bg-red-950/50 dark:text-red-200"
+          >
+            <span className="flex items-center gap-1.5">
+              <AlertCircle className="h-4 w-4 shrink-0 text-[#DC2626]" />
+              {scansError}
+            </span>
+            <button
+              type="button"
+              onClick={() => void refreshScans(true)}
+              className="rounded-lg bg-[#064E3B] px-2.5 py-1 text-[11px] font-bold text-white"
+            >
+              {t.common.retry}
+            </button>
+          </div>
+        )}
+
+        {scansLoading && savedScans.length === 0 ? (
+          <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="shimmer-skeleton h-52 rounded-2xl" />
+            <div className="shimmer-skeleton h-52 rounded-2xl" />
+            <div className="shimmer-skeleton h-52 rounded-2xl" />
+          </div>
+        ) : savedScans.length === 0 ? (
+          <div className="mt-4 rounded-2xl border border-dashed border-emerald-900/15 bg-[#FAFBF7] p-6 text-center text-xs leading-relaxed text-slate-500 dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:text-slate-400 sm:text-sm">
+            {t.scanner.scanHistoryEmpty}
+          </div>
+        ) : (
+          <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {savedScans.map((scan) => {
+              const sevLabel = scan.isHealthy
+                ? t.scanner.healthStatusHealthy
+                : (SEVERITY_LABELS[language][scan.severity] ?? scan.severity);
+              const sevBadgeClass = scan.isHealthy
+                ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800"
+                : scan.severity === "Critical"
+                  ? "bg-red-50 text-[#DC2626] ring-1 ring-red-200 dark:bg-red-950/60 dark:text-red-300 dark:ring-red-800"
+                  : scan.severity === "Moderate"
+                    ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800"
+                    : "bg-emerald-50 text-[#10B981] ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800";
+
+              return (
+                <article
+                  key={scan.id}
+                  className="flex flex-col justify-between overflow-hidden rounded-2xl border border-emerald-900/10 bg-[#FAFBF7] transition-all duration-200 hover:border-emerald-500/35 hover:bg-white hover:shadow-sm dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:hover:bg-[#192822]"
+                >
+                  <div>
+                    <div className="relative h-36 w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
+                      {scan.imageDataUrl ? (
+                        <img
+                          src={scan.imageDataUrl}
+                          alt={scan.diseaseName}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-slate-400">
+                          <FileImage className="h-8 w-8" />
+                        </div>
+                      )}
+                      <span
+                        className={`absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold backdrop-blur-md ${sevBadgeClass}`}
+                      >
+                        {scan.isHealthy && (
+                          <CheckCircle2 className="h-3 w-3" />
+                        )}
+                        {sevLabel}
+                      </span>
+                      <span className="absolute right-2.5 top-2.5 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">
+                        {scan.confidence}%
+                      </span>
+                    </div>
+
+                    <div className="p-3.5">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#10B981]">
+                        {scan.cropName}
+                      </p>
+                      <h3 className="mt-0.5 truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                        {scan.diseaseName}
+                      </h3>
+                      {scan.summary && (
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                          {scan.summary}
+                        </p>
+                      )}
+                      <p className="mt-2 flex items-center gap-1 text-[11px] text-slate-400">
+                        <Clock className="h-3 w-3 shrink-0" />
+                        <span>{new Date(scan.timestamp).toLocaleString()}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 border-t border-emerald-900/10 px-3.5 py-2.5 dark:border-emerald-400/15">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPreviewUrl(scan.imageDataUrl || null);
+                        setFileBadge(scan.cropName);
+                        setSelectedSampleId(undefined);
+                        setErrorMsg(null);
+                        setReport(scan);
+                        setInspectedScan(scan);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#064E3B] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#043b2d] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      {t.scanner.viewReport}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void deleteScan(scan.id)}
+                      aria-label={t.scanner.deleteScan}
+                      className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-full border border-red-200 bg-red-50/80 px-3 py-1.5 text-xs font-bold text-[#DC2626] transition hover:bg-red-100 dark:border-red-800/70 dark:bg-red-950/50 dark:text-red-300 dark:hover:bg-red-950"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {t.scanner.deleteScan}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { uploadLeafScanToCloudinary } from "@/lib/cloudinary";
 import {
   formatGeminiErrorMessage,
   GeminiBusyError,
@@ -83,8 +84,16 @@ interface RawGeminiLeafPayload {
 }
 
 export async function POST(request: NextRequest) {
-  const { errorResponse } = await requireAuthenticatedUser();
-  if (errorResponse) return errorResponse;
+  const { user, supabase, errorResponse } = await requireAuthenticatedUser();
+  if (errorResponse || !user || !supabase) {
+    return (
+      errorResponse ??
+      NextResponse.json(
+        { error: "Authentication required. Please sign in." },
+        { status: 401 }
+      )
+    );
+  }
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -238,11 +247,30 @@ ${languageRule}`;
           ? "Low"
           : "Moderate";
 
+    const scanId = crypto.randomUUID();
+    const timestamp = new Date().toISOString();
+    let persistedImageUrl = body.imageDataUrl || "";
+    let savedToHistory = false;
+
+    if (isPlant) {
+      const mimeType = body.mimeType || "image/jpeg";
+      const uploadSource =
+        persistedImageUrl.trim() ||
+        `data:${mimeType};base64,${body.rasterBase64}`;
+      const cloudinaryUrl = await uploadLeafScanToCloudinary(
+        uploadSource,
+        scanId
+      );
+      if (cloudinaryUrl) {
+        persistedImageUrl = cloudinaryUrl;
+      }
+    }
+
     const report: DiagnosisReport = {
-      id: crypto.randomUUID(),
-      timestamp: new Date().toISOString(),
+      id: scanId,
+      timestamp,
       language,
-      imageDataUrl: body.imageDataUrl || "",
+      imageDataUrl: persistedImageUrl,
       isPlant,
       detectedObject: isPlant ? undefined : detectedObject,
       nonPlantMessage: isPlant ? undefined : nonPlantMessage,
@@ -273,6 +301,40 @@ ${languageRule}`;
         : [],
     };
 
+    if (isPlant) {
+      const { error: dbError } = await supabase.from("scan_history").upsert({
+        id: report.id,
+        user_id: user.id,
+        crop_name: report.cropName,
+        disease_detected: report.diseaseName,
+        confidence: report.confidence,
+        severity: report.severity,
+        is_healthy: report.isHealthy,
+        summary: report.summary,
+        symptoms: report.symptoms,
+        treatment_plan: {
+          conditionType: report.conditionType,
+          organicTreatment: report.organicTreatment,
+          chemicalTreatment: report.chemicalTreatment,
+          preventionSteps: report.preventionSteps,
+        },
+        image_data_url: persistedImageUrl,
+        created_at: report.timestamp,
+      });
+
+      if (dbError) {
+        console.error("[analyze-leaf] Failed to persist scan_history row:", {
+          userId: user.id,
+          scanId: report.id,
+          code: dbError.code,
+          message: dbError.message,
+        });
+      } else {
+        savedToHistory = true;
+      }
+    }
+
+    report.savedToHistory = savedToHistory;
     return NextResponse.json(report);
   } catch (err) {
     if (err instanceof GeminiBusyError) {

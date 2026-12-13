@@ -6,6 +6,7 @@ export async function requireAuthenticatedUser() {
   if (!isSupabaseConfigured()) {
     return {
       user: null,
+      supabase: null,
       errorResponse: NextResponse.json(
         {
           error:
@@ -25,6 +26,7 @@ export async function requireAuthenticatedUser() {
   if (error || !user) {
     return {
       user: null,
+      supabase: null,
       errorResponse: NextResponse.json(
         { error: "Authentication required. Please sign in." },
         { status: 401 }
@@ -32,5 +34,5 @@ export async function requireAuthenticatedUser() {
     };
   }
 
-  return { user, errorResponse: null };
+  return { user, supabase, errorResponse: null };
 }

@@ -67,6 +67,7 @@ export interface DiagnosisReport {
   timestamp: string;
   language?: Language;
   imageDataUrl: string;
+  savedToHistory?: boolean;
   isPlant: boolean;
   detectedObject?: string;
   nonPlantMessage?: string;
