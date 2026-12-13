@@ -105,7 +105,7 @@ export function PostHarvestStorageView() {
   const [pinOverride, setPinOverride] = useState<{
     lat: number;
     lon: number;
-    accuracy?: number;
+    areaLabel?: string;
     mode: "gps" | "manual";
   } | null>(null);
   const [gpsLocating, setGpsLocating] = useState<boolean>(true);
@@ -143,7 +143,6 @@ export function PostHarvestStorageView() {
   const activeLat = pinOverride?.lat ?? location.lat;
   const activeLon = pinOverride?.lon ?? location.lon;
   const activePinMode = pinOverride?.mode ?? "app";
-  const activeAccuracy = pinOverride?.accuracy;
 
   // State Mandi Comparison state
   const [cropMandiRecords, setCropMandiRecords] = useState<MandiPriceRecord[]>(
@@ -235,6 +234,37 @@ export function PostHarvestStorageView() {
     [activeCity, activeLat, activeLon, activeState, searchRadiusKm]
   );
 
+  const reverseGeocodeArea = useCallback(
+    async (lat: number, lon: number, mode: "gps" | "manual") => {
+      try {
+        const res = await fetch(
+          `/api/geocode?lat=${encodeURIComponent(String(lat))}&lon=${encodeURIComponent(String(lon))}`,
+          { cache: "no-store" }
+        );
+        if (!res.ok) return;
+        const json = (await res.json().catch(() => ({}))) as {
+          results?: { name?: string; state?: string; label?: string }[];
+        };
+        const top = json.results?.[0];
+        const cleanArea =
+          [top?.name, top?.state].filter(Boolean).join(", ") || top?.label;
+        if (cleanArea) {
+          setPinOverride((prev) =>
+            prev &&
+            prev.mode === mode &&
+            Math.abs(prev.lat - lat) < 0.0005 &&
+            Math.abs(prev.lon - lon) < 0.0005
+              ? { ...prev, areaLabel: cleanArea }
+              : prev
+          );
+        }
+      } catch {
+        // Keep clean fallback label
+      }
+    },
+    []
+  );
+
   const startLiveGpsLock = useCallback(
     (options?: { silent?: boolean }) => {
       const silent = Boolean(options?.silent);
@@ -270,16 +300,13 @@ export function PostHarvestStorageView() {
         setPinOverride({
           lat: reading.lat,
           lon: reading.lon,
-          accuracy: reading.accuracy,
           mode: "gps",
         });
         setGpsLocating(false);
         setGpsResolved(true);
+        void reverseGeocodeArea(reading.lat, reading.lon, "gps");
         if (!silent) {
-          showToast(
-            `${t.storage.exactGpsBadge} (${reading.lat.toFixed(4)}, ${reading.lon.toFixed(4)} • ±${Math.round(reading.accuracy)}m)`,
-            "success"
-          );
+          showToast(t.storage.liveLocationLabel, "success");
         }
       };
 
@@ -288,7 +315,7 @@ export function PostHarvestStorageView() {
         if (bestReading) {
           finalizeWatch(bestReading);
         }
-      }, 6000);
+      }, 8000);
 
       watchIdRef.current = navigator.geolocation.watchPosition(
         (pos) => {
@@ -306,7 +333,7 @@ export function PostHarvestStorageView() {
             bestReading = candidate;
           }
 
-          if (acc <= 100 || windowElapsed) {
+          if (acc <= 35 || windowElapsed) {
             finalizeWatch(bestReading);
           }
         },
@@ -325,16 +352,17 @@ export function PostHarvestStorageView() {
             showToast(t.storage.gpsPermissionDenied, "info");
           }
         },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
       );
     },
     [
       clearActiveGpsWatch,
+      reverseGeocodeArea,
       showError,
       showToast,
-      t.storage.exactGpsBadge,
       t.storage.gpsPermissionDenied,
       t.storage.gpsUnavailable,
+      t.storage.liveLocationLabel,
     ]
   );
 
@@ -360,8 +388,9 @@ export function PostHarvestStorageView() {
       setGpsResolved(true);
       setGpsNotice(null);
       setPinOverride({ lat, lon, mode: "manual" });
+      void reverseGeocodeArea(lat, lon, "manual");
     },
-    [clearActiveGpsWatch]
+    [clearActiveGpsWatch, reverseGeocodeArea]
   );
 
   const handleSelectFacilityFromMap = useCallback((facilityId: string | null) => {
@@ -1033,38 +1062,30 @@ export function PostHarvestStorageView() {
                   {t.storage.finderTitle}
                 </h2>
                 {gpsResolved ? (
-                  <>
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                        activePinMode === "gps"
-                          ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800"
-                          : activePinMode === "manual"
-                            ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800"
-                            : "bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800"
-                      }`}
-                    >
-                      <span
-                        className={`h-2 w-2 rounded-full ${
-                          activePinMode === "gps"
-                            ? "animate-pulse bg-[#10B981]"
-                            : activePinMode === "manual"
-                              ? "bg-[#D97706]"
-                              : "bg-sky-500"
-                        }`}
-                      />
-                      {activePinMode === "gps"
-                        ? t.storage.exactGpsBadge
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      activePinMode === "gps"
+                        ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800"
                         : activePinMode === "manual"
-                          ? t.storage.customPinBadge
-                          : t.storage.approxLocationBadge}
-                    </span>
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                      {activeLat.toFixed(4)}, {activeLon.toFixed(4)}
-                      {typeof activeAccuracy === "number"
-                        ? ` • ±${Math.round(activeAccuracy)}m`
-                        : ""}
-                    </span>
-                  </>
+                          ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800"
+                          : "bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800"
+                    }`}
+                  >
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        activePinMode === "gps"
+                          ? "animate-pulse bg-[#10B981]"
+                          : activePinMode === "manual"
+                            ? "bg-[#D97706]"
+                            : "bg-sky-500"
+                      }`}
+                    />
+                    {activePinMode === "gps"
+                      ? pinOverride?.areaLabel || t.storage.liveLocationLabel
+                      : activePinMode === "manual"
+                        ? pinOverride?.areaLabel || t.storage.customPinBadge
+                        : t.storage.approxLocationBadge}
+                  </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
                     <Loader2 className="h-3 w-3 animate-spin text-[#10B981]" />
@@ -1080,7 +1101,7 @@ export function PostHarvestStorageView() {
                       location:
                         activePinMode === "app"
                           ? `${activeCity}, ${activeState}`
-                          : `${activeLat.toFixed(4)}, ${activeLon.toFixed(4)}`,
+                          : pinOverride?.areaLabel || t.storage.liveLocationLabel,
                     })} • ${t.storage.dragOrTapHint}`}
               </p>
             </div>
@@ -1177,11 +1198,10 @@ export function PostHarvestStorageView() {
                   userLat={activeLat}
                   userLon={activeLon}
                   pinMode={activePinMode}
-                  accuracyMeters={activeAccuracy}
                   locationLabel={
                     activePinMode === "app"
                       ? location.label || `${activeCity}, ${activeState}`
-                      : `${activeCity}, ${activeState}`
+                      : pinOverride?.areaLabel || t.storage.liveLocationLabel
                   }
                   facilities={facilities}
                   selectedFacilityId={selectedFacilityId}

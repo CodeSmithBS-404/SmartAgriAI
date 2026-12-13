@@ -9,7 +9,9 @@ import {
   RefreshCw,
   ScanLine,
   Sparkles,
+  Trash2,
   UploadCloud,
+  X,
 } from "lucide-react";
 import { BackButton } from "@/components/common/BackButton";
 import { LeafSproutFlourish } from "@/components/common/BotanicalAccents";
@@ -76,11 +78,11 @@ async function compressImageToJpeg(
 export function LeafScannerView() {
   const { t, language, inspectedScan, setInspectedScan, showError } = useApp();
 
-  const [previewUrl, setPreviewUrl] = useState<string>(
-    () => inspectedScan?.imageDataUrl ?? SAMPLE_LEAF_PRESETS[0].dataUrl
+  const [previewUrl, setPreviewUrl] = useState<string | null>(
+    () => inspectedScan?.imageDataUrl ?? null
   );
   const [selectedSampleId, setSelectedSampleId] = useState<string | undefined>(
-    () => (inspectedScan ? undefined : SAMPLE_LEAF_PRESETS[0].id)
+    undefined
   );
   const [isDragging, setIsDragging] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -110,7 +112,8 @@ export function LeafScannerView() {
     reader.readAsDataURL(file);
   };
 
-  const runDiagnosis = async (targetUrl: string) => {
+  const runDiagnosis = async (targetUrl: string | null) => {
+    if (!targetUrl) return;
     setAnalyzing(true);
     setErrorMsg(null);
     try {
@@ -187,9 +190,26 @@ export function LeafScannerView() {
     void runDiagnosis(preset.dataUrl);
   };
 
+  const handleRemoveImage = () => {
+    setPreviewUrl(null);
+    setSelectedSampleId(undefined);
+    setReport(null);
+    setInspectedScan(null);
+    setErrorMsg(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+    if (cameraInputRef.current) {
+      cameraInputRef.current.value = "";
+    }
+  };
+
   const handleTryAnotherPhoto = () => {
     setReport(null);
     setErrorMsg(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
     fileInputRef.current?.click();
   };
 
@@ -229,11 +249,38 @@ export function LeafScannerView() {
             }`}
           >
             <div className="relative overflow-hidden rounded-xl border border-emerald-900/10 bg-[#FAFBF7] dark:border-emerald-400/15 dark:bg-[#0D1512]">
-              <img
-                src={previewUrl}
-                alt="Selected crop leaf preview"
-                className="h-60 w-full object-contain sm:h-64"
-              />
+              {previewUrl ? (
+                <>
+                  <img
+                    src={previewUrl}
+                    alt="Selected crop leaf preview"
+                    className="h-60 w-full object-contain sm:h-64"
+                  />
+                  {!analyzing && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveImage}
+                      aria-label={t.scanner.removeImage}
+                      title={t.scanner.removeImage}
+                      className="absolute right-2.5 top-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-sm transition hover:border-red-200 hover:bg-red-50 hover:text-[#DC2626] dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200 dark:hover:border-red-800 dark:hover:bg-red-950/70 dark:hover:text-red-300"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </>
+              ) : (
+                <div className="flex h-60 flex-col items-center justify-center p-6 text-center sm:h-64">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-[#064E3B] dark:bg-emerald-950/70 dark:text-emerald-300">
+                    <ImagePlus className="h-6 w-6 text-[#10B981]" />
+                  </div>
+                  <p className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-200">
+                    {t.scanner.noImagePlaceholder}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {t.scanner.uploadSubtitle}
+                  </p>
+                </div>
+              )}
 
               {analyzing && (
                 <div className="absolute inset-0 bg-[#064E3B]/25 backdrop-blur-[1px]">
@@ -300,6 +347,18 @@ export function LeafScannerView() {
               </button>
             </div>
 
+            {previewUrl && (
+              <button
+                type="button"
+                disabled={analyzing}
+                onClick={handleRemoveImage}
+                className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50/70 px-3 py-2 text-xs font-bold text-[#DC2626] transition hover:bg-red-100 disabled:opacity-50 dark:border-red-800/70 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {t.scanner.removeImage}
+              </button>
+            )}
+
             {errorMsg && (
               <div
                 role="alert"
@@ -309,28 +368,34 @@ export function LeafScannerView() {
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
                   <span>{errorMsg}</span>
                 </div>
-                <button
-                  type="button"
-                  disabled={analyzing}
-                  onClick={() => void runDiagnosis(previewUrl)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#064E3B] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#043b2d] disabled:opacity-50"
-                >
-                  <RefreshCw className="h-3 w-3" />
-                  {t.common.retry}
-                </button>
+                {previewUrl && (
+                  <button
+                    type="button"
+                    disabled={analyzing}
+                    onClick={() => void runDiagnosis(previewUrl)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#064E3B] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#043b2d] disabled:opacity-50"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    {t.common.retry}
+                  </button>
+                )}
               </div>
             )}
 
             <button
               type="button"
-              disabled={analyzing}
+              disabled={!previewUrl || analyzing}
               onClick={() => void runDiagnosis(previewUrl)}
-              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] px-4 py-3 text-sm font-bold text-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#043b2d] hover:shadow-[0_10px_24px_-8px_rgba(16,185,129,0.45)] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] px-4 py-3 text-sm font-bold text-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#043b2d] hover:shadow-[0_10px_24px_-8px_rgba(16,185,129,0.45)] disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:opacity-60 disabled:shadow-none dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
             >
               {analyzing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <ScanLine className="h-4 w-4 text-[#10B981]" />
+                <ScanLine
+                  className={`h-4 w-4 ${
+                    !previewUrl ? "text-slate-400" : "text-[#10B981]"
+                  }`}
+                />
               )}
               {analyzing ? t.scanner.analyzing : t.scanner.analyzeBtn}
             </button>

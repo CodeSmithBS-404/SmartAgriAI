@@ -145,6 +145,8 @@ export interface Translations {
     askFollowup: string;
     emptyStateTitle: string;
     emptyStateDesc: string;
+    removeImage: string;
+    noImagePlaceholder: string;
     notPlantBadge: string;
     nonPlantTitle: string;
     tryAnotherPhoto: string;
@@ -411,6 +413,7 @@ export interface Translations {
     detectingLiveLocation: string;
     detectingLiveLocationDesc: string;
     exactGpsBadge: string;
+    liveLocationLabel: string;
     customPinBadge: string;
     approxLocationBadge: string;
     dragOrTapHint: string;
@@ -625,6 +628,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       emptyStateTitle: "Ready for Leaf Diagnostics",
       emptyStateDesc:
         "Select a sample leaf or upload your own crop photo to generate a full treatment report.",
+      removeImage: "Remove Image",
+      noImagePlaceholder: "No leaf image selected yet",
       notPlantBadge: "Not a Plant Leaf",
       nonPlantTitle: "Non-Plant Image Detected ({object})",
       tryAnotherPhoto: "Try Another Photo",
@@ -918,7 +923,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       detectingLiveLocation: "Detecting your live location...",
       detectingLiveLocationDesc:
         "Acquiring high-accuracy GPS coordinates before loading nearby cold storages.",
-      exactGpsBadge: "Exact GPS",
+      exactGpsBadge: "Live Location",
+      liveLocationLabel: "Live Location",
       customPinBadge: "Custom Map Pin",
       approxLocationBadge: "Approximate City/IP Location",
       dragOrTapHint: "Drag pin or tap anywhere on the map to adjust",
@@ -1142,6 +1148,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       emptyStateTitle: "पत्ती जांच के लिए तैयार",
       emptyStateDesc:
         "पूर्ण उपचार रिपोर्ट पाने के लिए सैंपल पत्ती चुनें या फ़ोटो अपलोड करें।",
+      removeImage: "छवि हटाएं",
+      noImagePlaceholder: "अभी कोई पत्ती छवि चयनित नहीं है",
       notPlantBadge: "पौधे की पत्ती नहीं",
       nonPlantTitle: "गैर-पौधा छवि पहचानी गई ({object})",
       tryAnotherPhoto: "दूसरी फ़ोटो चुनें",
@@ -1433,7 +1441,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       detectingLiveLocation: "आपका लाइव स्थान खोजा जा रहा है...",
       detectingLiveLocationDesc:
         "नज़दीकी कोल्ड स्टोरेज लोड करने से पहले सटीक GPS निर्देशांक प्राप्त किए जा रहे हैं।",
-      exactGpsBadge: "सटीक GPS",
+      exactGpsBadge: "लाइव स्थान",
+      liveLocationLabel: "लाइव स्थान",
       customPinBadge: "कस्टम मानचित्र पिन",
       approxLocationBadge: "अनुमानित शहर/IP स्थान",
       dragOrTapHint: "स्थान बदलने के लिए पिन खींचें या मानचित्र पर टैप करें",
@@ -1659,6 +1668,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       emptyStateTitle: "রোগ নির্ণয়ের জন্য প্রস্তুত",
       emptyStateDesc:
         "সম্পূর্ণ চিকিৎসা রিপোর্ট পেতে একটি স্যাম্পল পাতা বাছুন বা ছবি আপলোড করুন।",
+      removeImage: "ছবি সরান",
+      noImagePlaceholder: "এখনো কোনো পাতার ছবি নির্বাচন করা হয়নি",
       notPlantBadge: "গাছের পাতা নয়",
       nonPlantTitle: "অ-উদ্ভিদ ছবি শনাক্ত হয়েছে ({object})",
       tryAnotherPhoto: "অন্য ছবি চেষ্টা করুন",
@@ -1950,7 +1961,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       detectingLiveLocation: "আপনার লাইভ অবস্থান শনাক্ত করা হচ্ছে...",
       detectingLiveLocationDesc:
         "কাছাকাছি হিমঘর লোড করার আগে সঠিক GPS স্থানাঙ্ক সংগ্রহ করা হচ্ছে।",
-      exactGpsBadge: "সঠিক GPS",
+      exactGpsBadge: "লাইভ অবস্থান",
+      liveLocationLabel: "লাইভ অবস্থান",
       customPinBadge: "কাস্টম ম্যাপ পিন",
       approxLocationBadge: "আনুমানিক শহর/IP অবস্থান",
       dragOrTapHint: "অবস্থান ঠিক করতে পিনটি টানুন বা মানচিত্রে ট্যাপ করুন",

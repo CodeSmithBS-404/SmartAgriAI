@@ -173,7 +173,6 @@ export default function ColdStorageMap({
   userLat,
   userLon,
   pinMode,
-  accuracyMeters,
   locationLabel,
   facilities,
   selectedFacilityId,
@@ -183,7 +182,6 @@ export default function ColdStorageMap({
   userLat: number;
   userLon: number;
   pinMode: UserPinMode;
-  accuracyMeters?: number;
   locationLabel: string;
   facilities: ColdStorageFacility[];
   selectedFacilityId: string | null;
@@ -200,15 +198,10 @@ export default function ColdStorageMap({
 
   const badgeLabel =
     pinMode === "gps"
-      ? t.storage.exactGpsBadge
+      ? t.storage.liveLocationLabel
       : pinMode === "manual"
         ? t.storage.customPinBadge
         : t.storage.approxLocationBadge;
-
-  const coordText =
-    typeof accuracyMeters === "number"
-      ? `${userLat.toFixed(4)}, ${userLon.toFixed(4)} • ±${Math.round(accuracyMeters)}m`
-      : `${userLat.toFixed(4)}, ${userLon.toFixed(4)}`;
 
   return (
     <div className="relative isolate z-0 h-[380px] w-full overflow-hidden rounded-2xl border border-emerald-900/15 bg-slate-100 shadow-xs dark:border-emerald-400/20 dark:bg-[#0D1512] md:h-[460px]">
@@ -265,11 +258,10 @@ export default function ColdStorageMap({
               <p className="font-extrabold text-[#064E3B]">
                 {t.storage.yourFarmLocation}
               </p>
-              <p className="font-mono text-[11px] text-slate-600">
-                {coordText}
-              </p>
               {locationLabel && (
-                <p className="text-[11px] text-slate-500">{locationLabel}</p>
+                <p className="text-[11px] font-medium text-slate-600">
+                  {locationLabel}
+                </p>
               )}
               <p className="pt-0.5 text-[10px] italic text-slate-500">
                 {t.storage.dragOrTapHint}
