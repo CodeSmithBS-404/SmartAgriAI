@@ -517,7 +517,7 @@ export function AgronomistChatView() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-emerald-900/10 bg-white p-3.5 shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A]">
+      <div className="agri-glass-card p-3.5">
         <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1B4332] dark:text-emerald-300">
           <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
           {t.chat.quickPromptsTitle}
@@ -537,7 +537,7 @@ export function AgronomistChatView() {
         </div>
       </div>
 
-      <div className="flex h-[500px] flex-col rounded-2xl border border-emerald-900/10 bg-white shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A]">
+      <div className="agri-glass-card flex h-[500px] flex-col">
         <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           {chatLoadError && (
             <div
@@ -722,7 +722,7 @@ export function AgronomistChatView() {
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder={listening ? t.chat.listening : t.chat.placeholder}
-            className="min-w-0 flex-1 rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3.5 py-2.5 text-sm text-[#16241B] placeholder:text-[#7A8F81] focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
+            className="min-w-0 flex-1 rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3.5 py-2.5 text-base text-[var(--input-text)] placeholder:text-[#7A8F81] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-sm"
           />
 
           <button

@@ -297,7 +297,7 @@ export function CropAdvisorView() {
                 onChange={(e) =>
                   updateSlider("soilType", e.target.value as SoilType)
                 }
-                className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#064E3B] focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:focus:border-[#10B981]"
+                className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:focus:border-[#10B981] sm:text-sm"
               >
                 {SOIL_TYPES.map((st) => {
                   const soilLabel =
@@ -388,7 +388,7 @@ export function CropAdvisorView() {
 
         <div className="lg:col-span-8">
           {loading ? (
-            <div className="space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A]">
+            <div className="agri-glass-card space-y-4 p-6">
               <div className="shimmer-skeleton h-8 w-1/2 rounded-lg" />
               <div className="shimmer-skeleton h-56 w-full rounded-xl" />
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -403,7 +403,7 @@ export function CropAdvisorView() {
               onTranslated={(translated) => setLatestCropPlan(translated)}
             />
           ) : (
-            <div className="relative flex h-full min-h-[380px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed border-emerald-900/20 bg-white/80 p-8 text-center dark:border-emerald-400/20 dark:bg-[#131E1A]/80">
+            <div className="agri-glass-card relative flex h-full min-h-[380px] flex-col items-center justify-center overflow-hidden border-dashed border-emerald-900/20 p-8 text-center dark:border-white/15">
               <WheatStalkFlourish className="absolute -bottom-3 -right-3 h-32 w-28 text-amber-600 opacity-10 dark:text-amber-400 dark:opacity-10" />
               <div className="flex h-14 w-14 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#E6F4EC] text-[#1B4332] dark:bg-emerald-950/70 dark:text-emerald-300">
                 <SlidersHorizontal className="h-7 w-7" />

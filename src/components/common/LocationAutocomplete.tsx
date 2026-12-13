@@ -317,7 +317,7 @@ export function LocationAutocomplete({
         <ul
           id="location-suggestions-listbox"
           role="listbox"
-          className="absolute left-0 right-0 z-50 mt-1.5 max-h-64 overflow-y-auto rounded-2xl border border-emerald-900/10 bg-white p-1.5 shadow-lg dark:border-emerald-400/15 dark:bg-[#131E1A]"
+          className="absolute left-0 right-0 z-50 mt-1.5 max-h-64 overflow-y-auto rounded-2xl border border-emerald-950/10 bg-white/90 p-1.5 shadow-xl backdrop-blur-2xl dark:border-white/15 dark:bg-slate-900/90"
         >
           {suggestions.map((loc, idx) => {
             const isHighlighted = idx === activeIndex;

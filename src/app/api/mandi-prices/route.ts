@@ -260,7 +260,11 @@ export async function GET(request: NextRequest) {
   if (!forceRefresh) {
     const cached = serverCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
-      return NextResponse.json(cached.payload);
+      return NextResponse.json(cached.payload, {
+        headers: {
+          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+        },
+      });
     }
   }
 
@@ -359,7 +363,11 @@ export async function GET(request: NextRequest) {
       expiresAt: Date.now() + SERVER_CACHE_TTL_MS,
     });
 
-    return NextResponse.json(payload);
+    return NextResponse.json(payload, {
+      headers: {
+        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+      },
+    });
   } catch (err) {
     console.warn("[AGMARKNET] Unreachable, serving curated fallback dataset:", {
       message: err instanceof Error ? err.message : String(err),

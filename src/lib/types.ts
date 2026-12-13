@@ -11,6 +11,18 @@ export type NavTab =
 
 export type SpraySuitability = "Good" | "Caution" | "Avoid";
 
+export interface WeatherHourlySlot {
+  timeIso: string;
+  hourOffset: number;
+  temp: number;
+  humidity: number;
+  dewPoint: number;
+  rainProb: number;
+  windKmh: number;
+  windGustKmh: number;
+  spraySuitability: SpraySuitability;
+}
+
 export interface WeatherForecastDay {
   date: string;
   dayLabel: string;
@@ -19,7 +31,10 @@ export interface WeatherForecastDay {
   tempAvg: number;
   humidity: number;
   rainProb: number;
+  rainMm?: number;
   windKmh: number;
+  uvIndex?: number;
+  et0Mm?: number;
   condition: string;
   icon: "sun" | "cloud" | "rain" | "storm" | "partly-cloudy";
   spraySuitability: SpraySuitability;
@@ -32,7 +47,11 @@ export interface WeatherResponse {
   currentTemp: number;
   feelsLike: number;
   humidity: number;
+  dewPoint?: number;
   windKmh: number;
+  windGustKmh?: number;
+  uvIndex?: number;
+  et0Mm?: number;
   rainRiskPercent: number;
   condition: string;
   smartAlert: {
@@ -41,6 +60,7 @@ export interface WeatherResponse {
     message: string;
   };
   forecast: WeatherForecastDay[];
+  hourly48h?: WeatherHourlySlot[];
   updatedAt: string;
 }
 
@@ -93,6 +113,30 @@ export type SoilType =
   | "Sandy Loam"
   | "Black Cotton"
   | "Red Laterite";
+
+export type ActiveCropId =
+  | "wheat"
+  | "rice"
+  | "potato"
+  | "tomato"
+  | "mustard"
+  | "maize"
+  | "tea";
+
+export type CropStageKey =
+  | "sowing"
+  | "germination"
+  | "vegetative"
+  | "flowering"
+  | "fruiting"
+  | "harvest";
+
+export interface ActiveCropState {
+  cropId: ActiveCropId;
+  stageKey: CropStageKey;
+  sowingDate: string;
+  updatedAt: string;
+}
 
 export type CropSeason = "Kharif" | "Rabi" | "Zaid";
 

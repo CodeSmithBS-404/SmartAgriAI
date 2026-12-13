@@ -59,6 +59,33 @@ const CROP_PRESETS: { value: string; labelKey: string; defaultPrice: number }[] 
   { value: "Apple", labelKey: "storage.cropsApple", defaultPrice: 6500 },
 ];
 
+const QUICK_CITY_HUBS = [
+  {
+    id: "siliguri",
+    labelKey: "storage.quickCitySiliguri",
+    city: "Siliguri",
+    state: "West Bengal",
+    lat: 26.7271,
+    lon: 88.3953,
+  },
+  {
+    id: "patna",
+    labelKey: "storage.quickCityPatna",
+    city: "Patna",
+    state: "Bihar",
+    lat: 25.5941,
+    lon: 85.1376,
+  },
+  {
+    id: "kolkata",
+    labelKey: "storage.quickCityKolkata",
+    city: "Kolkata",
+    state: "West Bengal",
+    lat: 22.5726,
+    lon: 88.3639,
+  },
+] as const;
+
 const STORAGE_ACCESS_OPTIONS: {
   value: StorageAccessType;
   labelKey: string;
@@ -732,7 +759,7 @@ export function PostHarvestStorageView() {
       <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
         <form
           onSubmit={handleAnalyzeMarket}
-          className="min-w-0 space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] md:col-span-5"
+          className="agri-glass-card min-w-0 space-y-4 p-5 md:col-span-5"
         >
           <div>
             <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
@@ -890,7 +917,7 @@ export function PostHarvestStorageView() {
 
         <div className="min-w-0 md:col-span-7">
           {adviceLoading ? (
-            <div className="space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A]">
+            <div className="agri-glass-card space-y-4 p-6">
               <div className="shimmer-skeleton h-7 w-1/3 rounded-lg" />
               <div className="shimmer-skeleton h-12 w-full rounded-xl" />
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -900,7 +927,7 @@ export function PostHarvestStorageView() {
               <div className="shimmer-skeleton h-28 w-full rounded-xl" />
             </div>
           ) : adviceResult ? (
-            <div className="animate-fade-slide-up space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
+            <div className="agri-glass-card animate-fade-slide-up space-y-4 p-5 sm:p-6">
               {(adviceResult.language ?? "en") !== language && (
                 <TranslateResultBanner
                   sourceLanguage={adviceResult.language ?? "en"}
@@ -1120,7 +1147,7 @@ export function PostHarvestStorageView() {
       </div>
 
       {/* Section 2: Interactive Cold Storage Map & Nearby Facility List */}
-      <section className="relative overflow-hidden rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
+      <section className="agri-glass-card relative overflow-hidden p-4 sm:p-6">
         <LeafSproutFlourish className="absolute -bottom-3 -right-3 h-28 w-28 text-emerald-700 opacity-10 dark:text-emerald-400 dark:opacity-10" />
         <div className="relative z-10">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1274,7 +1301,7 @@ export function PostHarvestStorageView() {
                 type="button"
                 disabled={!gpsResolved || facilitiesLoading}
                 onClick={() => void loadColdStorages()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-1.5 text-xs font-bold text-[#064E3B] transition hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-300 dark:hover:bg-[#1B2A24]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-1.5 text-xs font-bold text-[#064E3B] transition hover:bg-emerald-50 active:scale-[0.97] disabled:opacity-50 dark:border-white/15 dark:bg-slate-900/60 dark:text-emerald-300 dark:hover:bg-slate-800/80"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${facilitiesLoading ? "animate-spin" : ""}`}
@@ -1282,6 +1309,73 @@ export function PostHarvestStorageView() {
                 {t.storage.refreshFacilities}
               </button>
             </div>
+          </div>
+
+          {/* Clickable Quick City Hub Chips (horizontal snap-scroll on mobile) */}
+          <div className="mt-3 flex snap-x items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible sm:pb-0">
+            <span className="shrink-0 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              {t.storage.quickCitiesLabel}
+            </span>
+            <button
+              type="button"
+              disabled={gpsLocating}
+              onClick={() => {
+                setCitySearchQuery("");
+                startLiveGpsLock({ silent: false });
+              }}
+              className={`inline-flex min-h-[34px] shrink-0 snap-start items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition-all active:scale-[0.97] ${
+                activePinMode === "gps"
+                  ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-500/85"
+                  : "border border-emerald-950/10 bg-white/65 text-[#064E3B] hover:bg-emerald-50 dark:border-white/10 dark:bg-slate-900/50 dark:text-emerald-300 dark:hover:bg-slate-800/70"
+              }`}
+            >
+              <Crosshair className="h-3 w-3" />
+              {t.storage.quickLiveGps}
+            </button>
+            {QUICK_CITY_HUBS.map((hub) => {
+              const isCurrentHub =
+                activePinMode === "city" &&
+                (pinOverride?.city || "").toLowerCase() ===
+                  hub.city.toLowerCase();
+              return (
+                <button
+                  key={hub.id}
+                  type="button"
+                  onClick={() => {
+                    clearActiveGpsWatch();
+                    setFacilities([]);
+                    setFallbackMapsUrl(null);
+                    setSelectedFacilityId(null);
+                    setGpsLocating(false);
+                    setGpsResolved(true);
+                    setGpsNotice(null);
+                    setCitySearchQuery(hub.city);
+                    setPinOverride({
+                      lat: hub.lat,
+                      lon: hub.lon,
+                      areaLabel: hub.city,
+                      city: hub.city,
+                      state: hub.state,
+                      mode: "city",
+                    });
+                    showToast(
+                      t("storage.showingCityBadge", {
+                        city: `${hub.city}, ${hub.state}`,
+                      }),
+                      "success"
+                    );
+                  }}
+                  className={`inline-flex min-h-[34px] shrink-0 snap-start items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition-all active:scale-[0.97] ${
+                    isCurrentHub
+                      ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-500/85"
+                      : "border border-emerald-950/10 bg-white/65 text-slate-700 hover:bg-emerald-50 dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-300 dark:hover:bg-slate-800/70"
+                  }`}
+                >
+                  <MapPin className="h-3 w-3 text-[#10B981]" />
+                  {t(hub.labelKey)}
+                </button>
+              );
+            })}
           </div>
 
           {gpsNotice && (
@@ -1333,9 +1427,16 @@ export function PostHarvestStorageView() {
 
               {!gpsResolved || facilitiesLoading ? (
                 <div className="space-y-2.5">
-                  <div className="shimmer-skeleton h-20 w-full rounded-xl" />
-                  <div className="shimmer-skeleton h-20 w-full rounded-xl" />
-                  <div className="shimmer-skeleton h-20 w-full rounded-xl" />
+                  {[1, 2, 3].map((idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-emerald-950/10 bg-white/60 p-3 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/50"
+                    >
+                      <div className="shimmer-skeleton h-3 w-1/2 rounded" />
+                      <div className="shimmer-skeleton mt-2 h-4 w-3/4 rounded" />
+                      <div className="shimmer-skeleton mt-2 h-3 w-1/3 rounded" />
+                    </div>
+                  ))}
                 </div>
               ) : facilities.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-emerald-900/15 bg-[#FAFBF7] p-5 text-center text-xs leading-relaxed text-slate-500 dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:text-slate-400">
@@ -1450,7 +1551,7 @@ export function PostHarvestStorageView() {
       </section>
 
       {/* Section 3: Mandi Comparison & Net Profit Calculator */}
-      <section className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
+      <section className="agri-glass-card p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
@@ -1564,7 +1665,7 @@ export function PostHarvestStorageView() {
       </section>
 
       {/* Section 4: Government Schemes & e-NAM Quick Guide */}
-      <section className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
+      <section className="agri-glass-card p-5 sm:p-6">
         <button
           type="button"
           onClick={() => setSchemesOpen((o) => !o)}

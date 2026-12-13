@@ -46,6 +46,9 @@ export interface Translations {
     quintalShort: string;
     dismiss: string;
     farmerFallback: string;
+    themeSwitched: string;
+    lightModeName: string;
+    darkModeName: string;
   };
   location: {
     globalPlaceholder: string;
@@ -120,6 +123,152 @@ export interface Translations {
     today: string;
     tomorrow: string;
     steadyTrend: string;
+    pendingNpk: string;
+    analyzeSoilCta: string;
+    npkReadyTag: string;
+    rainRisk24h: string;
+    highRainAlert: string;
+    clearWindow: string;
+    allViewFilter: string;
+    sprayFocusFilter: string;
+    optimalLabel: string;
+    optimalSprayWindow: string;
+    cautionSprayWindow: string;
+    avoidSprayWindow: string;
+    sprayVerdictLabel: string;
+  };
+  sprayWindow: {
+    title: string;
+    subtitle: string;
+    pesticideTitle: string;
+    irrigationTitle: string;
+    windDriftTitle: string;
+    fertilizerTitle: string;
+    nextBestWindow: string;
+    noWindow48h: string;
+    et0Label: string;
+    dewPointLabel: string;
+    gustsLabel: string;
+    pauseIrrigation: string;
+    lightIrrigation: string;
+    irrigateRecommended: string;
+    lowDrift: string;
+    highDriftRisk: string;
+    fastEvap: string;
+    safeAccess: string;
+    runoffRisk: string;
+    safeFieldDesc: string;
+    runoffRiskDesc: string;
+    irrigationPauseDesc: string;
+    irrigationLightDesc: string;
+    irrigationIrrigateDesc: string;
+    windDriftSafeDesc: string;
+    windDriftHighDesc: string;
+    windDriftEvapDesc: string;
+    timelineTitle: string;
+    nowLabel: string;
+    selectedSlotTipOptimal: string;
+    selectedSlotTipCaution: string;
+    selectedSlotTipAvoid: string;
+  };
+  forecast7d: {
+    title: string;
+    subtitle: string;
+    overviewTab: string;
+    sprayFocusTab: string;
+    tempRainTab: string;
+    highLowLabel: string;
+    rainAmountLabel: string;
+    uvIndexLabel: string;
+    et0DayLabel: string;
+    windLabel: string;
+    humidityLabel: string;
+    recommendedActionLabel: string;
+    actionOptimal: string;
+    actionCaution: string;
+    actionAvoid: string;
+  };
+  pestRadar: {
+    radarTitle: string;
+    radarSubtitle: string;
+    checklistTitle: string;
+    completedLabel: string;
+    addTaskPlaceholder: string;
+    addTaskButton: string;
+    latestScanLabel: string;
+    noScanYet: string;
+    scanLeafNow: string;
+    healthyBadge: string;
+    preventionTipLabel: string;
+    riskLow: string;
+    riskModerate: string;
+    riskHigh: string;
+    triggers: {
+      highHumidityRain: string;
+      warmHumidCanopy: string;
+      warmDryStress: string;
+      coolDew: string;
+      stageVulnerability: string;
+      mildConditions: string;
+    };
+    threats: {
+      leafBlast: string;
+      bacterialBlight: string;
+      brownPlantHopper: string;
+      yellowRust: string;
+      powderyMildew: string;
+      wheatAphids: string;
+      lateBlight: string;
+      earlyBlight: string;
+      potatoAphids: string;
+      tomatoLateBlight: string;
+      leafCurlVirus: string;
+      fruitBorer: string;
+      alternariaBlight: string;
+      whiteRust: string;
+      mustardAphids: string;
+      fallArmyworm: string;
+      turcicumBlight: string;
+      stemBorer: string;
+      blisterBlight: string;
+      redSpiderMite: string;
+      teaMosquitoBug: string;
+    };
+    tips: {
+      leafBlast: string;
+      bacterialBlight: string;
+      brownPlantHopper: string;
+      yellowRust: string;
+      powderyMildew: string;
+      wheatAphids: string;
+      lateBlight: string;
+      earlyBlight: string;
+      potatoAphids: string;
+      tomatoLateBlight: string;
+      leafCurlVirus: string;
+      fruitBorer: string;
+      alternariaBlight: string;
+      whiteRust: string;
+      mustardAphids: string;
+      fallArmyworm: string;
+      turcicumBlight: string;
+      stemBorer: string;
+      blisterBlight: string;
+      redSpiderMite: string;
+      teaMosquitoBug: string;
+    };
+    tasks: {
+      scoutLowerLeaves: string;
+      clearDrainage: string;
+      pauseFoliarSpray: string;
+      morningSprayWindow: string;
+      irrigateMorning: string;
+      skipIrrigationRain: string;
+      checkTopDressing: string;
+      monitorAphidsSticky: string;
+      checkSoilMoisture: string;
+      inspectHarvestReadiness: string;
+    };
   };
   scanner: {
     title: string;
@@ -193,6 +342,21 @@ export interface Translations {
     scanHistoryEmpty: string;
     viewReport: string;
     deleteScan: string;
+    cameraLiveTitle: string;
+    cameraLiveHint: string;
+    capturePhotoBtn: string;
+    switchCameraBtn: string;
+    cancelCameraBtn: string;
+    cameraUnavailableNotice: string;
+    cameraDeniedNotice: string;
+    cameraBusyNotice: string;
+    cameraOpeningBtn: string;
+    shareReport: string;
+    scanSavedToast: string;
+    scanDeletedToast: string;
+    filterAll: string;
+    filterHealthy: string;
+    filterAttention: string;
   };
   advisor: {
     title: string;
@@ -498,6 +662,49 @@ export interface Translations {
     showingCityBadge: string;
     backToLiveGps: string;
     cityNotFound: string;
+    quickCitiesLabel: string;
+    quickLiveGps: string;
+    quickCitySiliguri: string;
+    quickCityPatna: string;
+    quickCityKolkata: string;
+  };
+  cropStage: {
+    cardTitle: string;
+    changeBtn: string;
+    advanceBtn: string;
+    dayProgress: string;
+    harvestIn: string;
+    harvestReadyNow: string;
+    nextActionLabel: string;
+    cropLabel: string;
+    stageLabel: string;
+    sowingDateLabel: string;
+    clearDateBtn: string;
+    saveBtn: string;
+    cancelBtn: string;
+    weatherIdeal: string;
+    weatherWatch: string;
+    weatherProtect: string;
+    updatedToast: string;
+    crop_wheat: string;
+    crop_rice: string;
+    crop_potato: string;
+    crop_tomato: string;
+    crop_mustard: string;
+    crop_maize: string;
+    crop_tea: string;
+    stage_sowing: string;
+    stage_germination: string;
+    stage_vegetative: string;
+    stage_flowering: string;
+    stage_fruiting: string;
+    stage_harvest: string;
+    action_sowing: string;
+    action_germination: string;
+    action_vegetative: string;
+    action_flowering: string;
+    action_fruiting: string;
+    action_harvest: string;
   };
 }
 
@@ -546,6 +753,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       quintalShort: "qtl",
       dismiss: "Dismiss notification",
       farmerFallback: "Farmer",
+      themeSwitched: "Switched to {theme}",
+      lightModeName: "Light Mode",
+      darkModeName: "Dark Mode",
     },
     location: {
       globalPlaceholder: "Global location (Weather & Feed)...",
@@ -633,6 +843,163 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       today: "Today",
       tomorrow: "Tomorrow",
       steadyTrend: "Steady",
+      pendingNpk: "Pending NPK",
+      analyzeSoilCta: "Analyze Soil →",
+      npkReadyTag: "NPK Analyzed",
+      rainRisk24h: "24h Rain Risk",
+      highRainAlert: "High Rain Alert",
+      clearWindow: "Clear Window",
+      allViewFilter: "All",
+      sprayFocusFilter: "Spray Focus",
+      optimalLabel: "Optimal",
+      optimalSprayWindow: "Optimal Spray Window",
+      cautionSprayWindow: "Caution",
+      avoidSprayWindow: "Avoid Spraying",
+      sprayVerdictLabel: "Spray Verdict",
+    },
+    sprayWindow: {
+      title: "Spray & Field Window",
+      subtitle: "Real-time 24h spraying telemetry & field operations",
+      pesticideTitle: "Pesticide / Foliar Spray",
+      irrigationTitle: "Irrigation & Water Balance",
+      windDriftTitle: "Wind Drift & Delta-T",
+      fertilizerTitle: "Fertilizer & Field Access",
+      nextBestWindow: "Next Best Window",
+      noWindow48h: "No calm window in 48h",
+      et0Label: "ET₀",
+      dewPointLabel: "Dew Point",
+      gustsLabel: "Gusts",
+      pauseIrrigation: "Pause",
+      lightIrrigation: "Light",
+      irrigateRecommended: "Irrigate",
+      lowDrift: "Low Drift",
+      highDriftRisk: "High Drift Risk",
+      fastEvap: "Fast Evaporation",
+      safeAccess: "Safe Access",
+      runoffRisk: "Runoff Risk",
+      safeFieldDesc:
+        "Good conditions for top-dressing, manual weeding, and field machinery access.",
+      runoffRiskDesc:
+        "High rain probability risks washing away nutrients or compacting wet soil.",
+      irrigationPauseDesc:
+        "Rain probability ({rain}%) offsets daily crop water loss (ET₀ {et0} mm/day).",
+      irrigationLightDesc:
+        "Moderate water demand (ET₀ {et0} mm/day). Give a light morning watering.",
+      irrigationIrrigateDesc:
+        "High evapotranspiration (ET₀ {et0} mm/day at {temp}°C). Schedule root irrigation.",
+      windDriftSafeDesc:
+        "Wind {wind} km/h (gusts {gust} km/h) and {humidity}% RH keep droplets on target.",
+      windDriftHighDesc:
+        "Gusts up to {gust} km/h risk off-target spray drift. Use coarse nozzles or wait.",
+      windDriftEvapDesc:
+        "Low humidity ({humidity}%) causes rapid droplet evaporation before absorption.",
+      timelineTitle: "24-Hour Spray Timeline",
+      nowLabel: "Now",
+      selectedSlotTipOptimal:
+        "Calm wind & low rain risk — ideal foliar uptake window.",
+      selectedSlotTipCaution:
+        "Moderate wind or humidity — keep boom low & spray early.",
+      selectedSlotTipAvoid:
+        "Rain risk or gusty wind — postpone chemical spraying.",
+    },
+    forecast7d: {
+      title: "7-Day Weather & Spray Suitability",
+      subtitle: "Live 7-day agronomy outlook • Tap any day for full details",
+      overviewTab: "Overview",
+      sprayFocusTab: "Spray Focus",
+      tempRainTab: "Temp & Rain",
+      highLowLabel: "High / Low",
+      rainAmountLabel: "Rain",
+      uvIndexLabel: "UV Index",
+      et0DayLabel: "ET₀",
+      windLabel: "Wind",
+      humidityLabel: "Humidity",
+      recommendedActionLabel: "Field Action",
+      actionOptimal: "Ideal window for foliar spraying, weeding & top-dressing.",
+      actionCaution: "Spray only during calm dawn hours; watch wind shifts.",
+      actionAvoid: "Postpone foliar sprays & fertilizer; clear field drainage.",
+    },
+    pestRadar: {
+      radarTitle: "Pest & Disease Risk Radar",
+      radarSubtitle: "Live weather-linked risk for {crop} ({stage})",
+      checklistTitle: "Smart Daily Field Checklist",
+      completedLabel: "{done} / {total} completed",
+      addTaskPlaceholder: "Add custom field task...",
+      addTaskButton: "Add",
+      latestScanLabel: "Latest Leaf Scan",
+      noScanYet: "No leaf scans saved yet",
+      scanLeafNow: "Scan Leaf Now →",
+      healthyBadge: "Healthy",
+      preventionTipLabel: "Prevention Tip",
+      riskLow: "Low",
+      riskModerate: "Moderate",
+      riskHigh: "High",
+      triggers: {
+        highHumidityRain: "High humidity + rain elevates fungal spore spread",
+        warmHumidCanopy: "Warm humid canopy favors rapid pathogen buildup",
+        warmDryStress: "Warm dry weather increases sap-sucking pest pressure",
+        coolDew: "Cool nights with leaf dew promote blight & rust spores",
+        stageVulnerability: "Current crop growth stage is sensitive to attack",
+        mildConditions: "Weather conditions remain mild — continue routine scouting",
+      },
+      threats: {
+        leafBlast: "Leaf Blast",
+        bacterialBlight: "Bacterial Leaf Blight",
+        brownPlantHopper: "Brown Plant Hopper",
+        yellowRust: "Yellow Rust",
+        powderyMildew: "Powdery Mildew",
+        wheatAphids: "Wheat Aphids",
+        lateBlight: "Late Blight",
+        earlyBlight: "Early Blight",
+        potatoAphids: "Potato Aphids",
+        tomatoLateBlight: "Tomato Late Blight",
+        leafCurlVirus: "Leaf Curl Virus (Whitefly)",
+        fruitBorer: "Fruit Borer",
+        alternariaBlight: "Alternaria Blight",
+        whiteRust: "White Rust",
+        mustardAphids: "Mustard Aphids",
+        fallArmyworm: "Fall Armyworm",
+        turcicumBlight: "Turcicum Leaf Blight",
+        stemBorer: "Maize Stem Borer",
+        blisterBlight: "Blister Blight",
+        redSpiderMite: "Red Spider Mite",
+        teaMosquitoBug: "Tea Mosquito Bug",
+      },
+      tips: {
+        leafBlast: "Avoid excess nitrogen top-dressing and maintain proper bund drainage.",
+        bacterialBlight: "Do not flood fields continuously; spray copper oxychloride only if spots spread.",
+        brownPlantHopper: "Inspect tiller bases weekly; drain standing water for 2–3 days if hoppers appear.",
+        yellowRust: "Check upper leaves for yellow stripes in morning light; isolate early hotspots.",
+        powderyMildew: "Improve air circulation and apply wettable sulfur only during calm mornings.",
+        wheatAphids: "Install yellow sticky traps and preserve natural ladybird beetle predators.",
+        lateBlight: "Ensure ridge drainage and apply preventive mancozeb before prolonged wet spells.",
+        earlyBlight: "Remove lower infected leaves and avoid overhead evening irrigation.",
+        potatoAphids: "Check undersides of young leaves; neem oil spray controls early colonies.",
+        tomatoLateBlight: "Stake plants for airflow and avoid wetting foliage during irrigation.",
+        leafCurlVirus: "Use yellow sticky traps for whiteflies and rogue severely curled seedlings early.",
+        fruitBorer: "Set pheromone traps (5/acre) and inspect flower clusters for egg masses.",
+        alternariaBlight: "Keep weed hosts clear around bunds and avoid dense canopy over-watering.",
+        whiteRust: "Inspect leaf undersides for white pustules and maintain balanced potash nutrition.",
+        mustardAphids: "Scout flowering twigs daily; spray neem-based formulation before colonies explode.",
+        fallArmyworm: "Inspect whorl leaves for sawdust-like frass and apply whorl-directed biopesticides.",
+        turcicumBlight: "Improve field drainage and avoid planting in waterlogged low pockets.",
+        stemBorer: "Remove dead-hearts promptly and install pheromone traps for adult moths.",
+        blisterBlight: "Maintain shade-tree lopping for morning sunlight and follow plucking rounds strictly.",
+        redSpiderMite: "Watch upper leaf surfaces for bronzing during dry spells; conserve mite predators.",
+        teaMosquitoBug: "Scout tender shoots in early morning and keep adjacent weed hosts trimmed.",
+      },
+      tasks: {
+        scoutLowerLeaves: "Inspect lower leaves for early fungal or blight spots",
+        clearDrainage: "Clear field drainage channels ahead of forecast rain",
+        pauseFoliarSpray: "Pause chemical foliar spraying until winds & rain clear",
+        morningSprayWindow: "Use calm morning window for scheduled foliar nutrition",
+        irrigateMorning: "Schedule light morning irrigation to offset heat & ET₀",
+        skipIrrigationRain: "Skip today's irrigation — forecast rain covers moisture need",
+        checkTopDressing: "Review crop canopy for balanced nitrogen/potash top-dressing",
+        monitorAphidsSticky: "Check yellow sticky traps & undersides for aphids/whiteflies",
+        checkSoilMoisture: "Check root-zone soil moisture before next watering cycle",
+        inspectHarvestReadiness: "Check grain/fruit maturity & moisture before harvest prep",
+      },
     },
     scanner: {
       title: "AI Leaf & Pest Disease Scanner",
@@ -710,6 +1077,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         "No saved leaf scans yet. Run a diagnosis above to automatically store the photo and treatment plan.",
       viewReport: "View Report",
       deleteScan: "Delete",
+      cameraLiveTitle: "Live Leaf Camera",
+      cameraLiveHint: "Center the crop leaf clearly inside the frame and tap Capture Photo.",
+      capturePhotoBtn: "Capture Photo",
+      switchCameraBtn: "Switch Camera",
+      cancelCameraBtn: "Cancel",
+      cameraUnavailableNotice: "Camera not available on this device",
+      cameraDeniedNotice: "Camera permission denied — allow access in your browser site settings",
+      cameraBusyNotice: "Camera is currently in use by another app",
+      cameraOpeningBtn: "Opening camera...",
+      shareReport: "Share Report",
+      scanSavedToast: "Leaf scan saved to Cloudinary & Scan History",
+      scanDeletedToast: "Scan removed from history",
+      filterAll: "All",
+      filterHealthy: "Healthy",
+      filterAttention: "Needs Attention",
     },
     advisor: {
       title: "Precision Crop, Soil & Fertilizer Advisor",
@@ -1056,6 +1438,49 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       showingCityBadge: "Showing: {city}",
       backToLiveGps: "Back to Live GPS",
       cityNotFound: "No matching city found. Try another town or mandi name.",
+      quickCitiesLabel: "Quick Hubs:",
+      quickLiveGps: "Live GPS",
+      quickCitySiliguri: "Siliguri",
+      quickCityPatna: "Patna",
+      quickCityKolkata: "Kolkata",
+    },
+    cropStage: {
+      cardTitle: "Active Crop Stage",
+      changeBtn: "Change Crop / Stage",
+      advanceBtn: "Advance Stage",
+      dayProgress: "Day {day} of {total}",
+      harvestIn: "Harvest in {days} days",
+      harvestReadyNow: "Ready for harvest",
+      nextActionLabel: "Next Action",
+      cropLabel: "Active Crop",
+      stageLabel: "Growth Stage",
+      sowingDateLabel: "Sowing Date (Optional)",
+      clearDateBtn: "Use stage estimate",
+      saveBtn: "Apply Crop Stage",
+      cancelBtn: "Cancel",
+      weatherIdeal: "Ideal weather for stage",
+      weatherWatch: "Monitor wind / moisture",
+      weatherProtect: "Protect crop from weather",
+      updatedToast: "Active crop updated: {crop} • {stage}",
+      crop_wheat: "Wheat",
+      crop_rice: "Rice / Paddy",
+      crop_potato: "Potato",
+      crop_tomato: "Tomato",
+      crop_mustard: "Mustard",
+      crop_maize: "Maize",
+      crop_tea: "Tea",
+      stage_sowing: "Sowing",
+      stage_germination: "Germination",
+      stage_vegetative: "Vegetative",
+      stage_flowering: "Flowering",
+      stage_fruiting: "Fruiting / Grain Filling",
+      stage_harvest: "Harvest Ready",
+      action_sowing: "Keep topsoil lightly moist and apply basal P & K dose.",
+      action_germination: "Check uniform sprouting and avoid standing water.",
+      action_vegetative: "Apply split nitrogen top-dressing and scout leaves.",
+      action_flowering: "Maintain even soil moisture; avoid harsh daytime sprays.",
+      action_fruiting: "Support grain/fruit fill with potash and blight watch.",
+      action_harvest: "Plan dry-window harvesting and check mandi storage rates.",
     },
   },
   hi: {
@@ -1102,6 +1527,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       quintalShort: "क्विंटल",
       dismiss: "सूचना बंद करें",
       farmerFallback: "किसान",
+      themeSwitched: "{theme} सक्रिय किया गया",
+      lightModeName: "लाइट मोड",
+      darkModeName: "डार्क मोड",
     },
     location: {
       globalPlaceholder: "वैश्विक स्थान (मौसम और फ़ीड)...",
@@ -1187,6 +1615,163 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       today: "आज",
       tomorrow: "कल",
       steadyTrend: "स्थिर",
+      pendingNpk: "NPK जांच शेष",
+      analyzeSoilCta: "मिट्टी जांचें →",
+      npkReadyTag: "NPK तैयार",
+      rainRisk24h: "24 घंटे वर्षा जोखिम",
+      highRainAlert: "भारी वर्षा चेतावनी",
+      clearWindow: "साफ़ मौसम",
+      allViewFilter: "सभी",
+      sprayFocusFilter: "स्प्रे फोकस",
+      optimalLabel: "उत्तम",
+      optimalSprayWindow: "छिड़काव का उत्तम समय",
+      cautionSprayWindow: "सावधानी रखें",
+      avoidSprayWindow: "छिड़काव न करें",
+      sprayVerdictLabel: "स्प्रे सलाह",
+    },
+    sprayWindow: {
+      title: "छिड़काव और खेत गतिविधि समय",
+      subtitle: "रीयल-टाइम 24 घंटे का छिड़काव टेलीमेट्री और खेत तैयारी",
+      pesticideTitle: "कीटनाशक / पत्ती छिड़काव",
+      irrigationTitle: "सिंचाई और जल संतुलन",
+      windDriftTitle: "हवा बहाव और वाष्पीकरण",
+      fertilizerTitle: "उर्वरक और खेत प्रवेश",
+      nextBestWindow: "अगला उत्तम समय",
+      noWindow48h: "अगले 48 घंटे में शांत समय नहीं",
+      et0Label: "ET₀",
+      dewPointLabel: "ओस बिंदु",
+      gustsLabel: "तेज़ झोंके",
+      pauseIrrigation: "रोकें",
+      lightIrrigation: "हल्की सिंचाई",
+      irrigateRecommended: "सिंचाई करें",
+      lowDrift: "कम बहाव",
+      highDriftRisk: "तेज़ बहाव जोखिम",
+      fastEvap: "तेज़ वाष्पीकरण",
+      safeAccess: "सुरक्षित प्रवेश",
+      runoffRisk: "बह जाने का जोखिम",
+      safeFieldDesc:
+        "टॉप-ड्रेसिंग, निराई-गुड़ाई और कृषि मशीनरी चलाने के लिए अनुकूल स्थिति।",
+      runoffRiskDesc:
+        "अधिक वर्षा की संभावना से दानेदार उर्वरक बह सकते हैं या मिट्टी दब सकती है।",
+      irrigationPauseDesc:
+        "वर्षा संभावना ({rain}%) फसल की पानी की मांग (ET₀ {et0} मिमी/दिन) पूरी करती है।",
+      irrigationLightDesc:
+        "मध्यम जल मांग (ET₀ {et0} मिमी/दिन)। सुबह हल्की सिंचाई करें।",
+      irrigationIrrigateDesc:
+        "उच्च वाष्पोत्सर्जन (ET₀ {et0} मिमी/दिन, {temp}°C)। जड़ों में सिंचाई करें।",
+      windDriftSafeDesc:
+        "हवा {wind} किमी/घंटा (झोंके {gust} किमी/घंटा) और {humidity}% नमी छिड़काव को लक्ष्य पर रखती है।",
+      windDriftHighDesc:
+        "{gust} किमी/घंटा तक हवा के झोंके दवा बहा सकते हैं। मोटे नोज़ल चुनें या प्रतीक्षा करें।",
+      windDriftEvapDesc:
+        "कम आर्द्रता ({humidity}%) से दवा पत्ती पर सूखने से पहले उड़ सकती है।",
+      timelineTitle: "24 घंटे की स्प्रे टाइमलाइन",
+      nowLabel: "अभी",
+      selectedSlotTipOptimal:
+        "शांत हवा और कम वर्षा जोखिम — पत्तियों द्वारा अवशोषण के लिए उत्तम समय।",
+      selectedSlotTipCaution:
+        "मध्यम हवा या नमी — नोज़ल नीचे रखें और केवल सुबह जल्दी स्प्रे करें।",
+      selectedSlotTipAvoid:
+        "बारिश या तेज़ झोंके — रासायनिक छिड़काव अभी टालें।",
+    },
+    forecast7d: {
+      title: "7-दिवसीय मौसम और स्प्रे उपयुक्तता",
+      subtitle: "लाइव 7-दिवसीय कृषि पूर्वानुमान • विवरण के लिए किसी भी दिन पर टैप करें",
+      overviewTab: "सारांश",
+      sprayFocusTab: "स्प्रे फोकस",
+      tempRainTab: "तापमान और वर्षा",
+      highLowLabel: "अधिकतम / न्यूनतम",
+      rainAmountLabel: "वर्षा",
+      uvIndexLabel: "UV सूचकांक",
+      et0DayLabel: "ET₀",
+      windLabel: "हवा",
+      humidityLabel: "आर्द्रता",
+      recommendedActionLabel: "खेत सलाह",
+      actionOptimal: "पत्ती छिड़काव, निराई और टॉप-ड्रेसिंग के लिए उत्तम दिन।",
+      actionCaution: "केवल शांत भोर के समय छिड़काव करें; हवा की दिशा पर ध्यान दें।",
+      actionAvoid: "छिड़काव और उर्वरक टालें; खेत की जल निकासी साफ़ रखें।",
+    },
+    pestRadar: {
+      radarTitle: "कीट एवं रोग जोखिम रडार",
+      radarSubtitle: "{crop} ({stage}) के लिए लाइव मौसम-आधारित जोखिम",
+      checklistTitle: "स्मार्ट दैनिक खेत कार्य सूची",
+      completedLabel: "{done} / {total} पूर्ण",
+      addTaskPlaceholder: "नया कस्टम कार्य जोड़ें...",
+      addTaskButton: "जोड़ें",
+      latestScanLabel: "नवीनतम पत्ती स्कैन",
+      noScanYet: "अभी तक कोई पत्ती स्कैन सहेजा नहीं गया",
+      scanLeafNow: "अभी पत्ती स्कैन करें →",
+      healthyBadge: "स्वस्थ",
+      preventionTipLabel: "रोकथाम उपाय",
+      riskLow: "कम",
+      riskModerate: "मध्यम",
+      riskHigh: "उच्च",
+      triggers: {
+        highHumidityRain: "उच्च आर्द्रता + वर्षा से फफूंद संक्रमण तेजी से फैलता है",
+        warmHumidCanopy: "गर्म और नम फसल छत्र रोगजनकों को बढ़ावा देता है",
+        warmDryStress: "गर्म शुष्क मौसम रस चूसने वाले कीटों का दबाव बढ़ाता है",
+        coolDew: "ठंडी रातें और ओस ब्लाइट व रस्ट बीजाणु बढ़ाती हैं",
+        stageVulnerability: "वर्तमान फसल अवस्था संक्रमण के प्रति संवेदनशील है",
+        mildConditions: "मौसम सामान्य है — नियमित खेत निरीक्षण जारी रखें",
+      },
+      threats: {
+        leafBlast: "लीफ ब्लास्ट (झोंका रोग)",
+        bacterialBlight: "बैक्टीरियल लीफ ब्लाइट",
+        brownPlantHopper: "भूरा फुदका (BPH)",
+        yellowRust: "पीला रतुआ (Yellow Rust)",
+        powderyMildew: "चूर्णिल आसिता (Powdery Mildew)",
+        wheatAphids: "गेहूं माहू (Aphids)",
+        lateBlight: "पछेती झुलसा (Late Blight)",
+        earlyBlight: "अगेती झुलसा (Early Blight)",
+        potatoAphids: "आलू माहू",
+        tomatoLateBlight: "टमाटर पछेती झुलसा",
+        leafCurlVirus: "पर्ण कुंचन वायरस (सफेद मक्खी)",
+        fruitBorer: "फल छेदक इल्ली",
+        alternariaBlight: "अल्टरनेरिया झुलसा",
+        whiteRust: "सफेद रतुआ (White Rust)",
+        mustardAphids: "सरसों माहू (चेपा)",
+        fallArmyworm: "फॉल आर्मीवर्म",
+        turcicumBlight: "टर्सिकम पत्ती झुलसा",
+        stemBorer: "मक्का तना छेदक",
+        blisterBlight: "ब्लिस्टर ब्लाइट",
+        redSpiderMite: "लाल मकड़ी (Red Spider Mite)",
+        teaMosquitoBug: "टी मॉस्किटो बग",
+      },
+      tips: {
+        leafBlast: "अधिक यूरिया डालने से बचें और खेत में जल निकासी बनाए रखें।",
+        bacterialBlight: "खेत में लगातार पानी न भरें; धब्बे बढ़ने पर ही विशेषज्ञ सलाह से कॉपर छिड़काव करें।",
+        brownPlantHopper: "पौधों के निचले हिस्से की साप्ताहिक जांच करें; प्रकोप होने पर 2-3 दिन पानी निकाल दें।",
+        yellowRust: "सुबह की रोशनी में ऊपरी पत्तियों पर पीली धारियां जांचें; शुरुआती हिस्सों को अलग करें।",
+        powderyMildew: "हवा का प्रवाह बढ़ाएं और केवल शांत सुबह में घुलनशील गंधक का उपयोग करें।",
+        wheatAphids: "पीले चिपचिपे ट्रैप लगाएं और मित्र कीट लेडीबर्ड बीटल को बचाएं।",
+        lateBlight: "मेड़ों की निकासी ठीक रखें और लगातार नमी से पहले निवारक सुरक्षा अपनाएं।",
+        earlyBlight: "नीचे की संक्रमित पत्तियां हटाएं और शाम को ऊपर से सिंचाई न करें।",
+        potatoAphids: "नई पत्तियों के निचले हिस्से की जांच करें; शुरुआती प्रकोप पर नीम तेल का छिड़काव करें।",
+        tomatoLateBlight: "हवा के लिए पौधों को सहारा दें और सिंचाई में पत्तियां गीली होने से बचें।",
+        leafCurlVirus: "सफेद मक्खी के लिए पीले स्टिकी ट्रैप लगाएं और गंभीर पौधे समय पर निकालें।",
+        fruitBorer: "फेरोमोन ट्रैप (5/एकड़) लगाएं और फूलों के गुच्छों में अंडों की जांच करें।",
+        alternariaBlight: "मेड़ों के पास खरपतवार साफ रखें और अधिक सिंचाई से बचें।",
+        whiteRust: "पत्तियों के नीचे सफेद फफोले जांचें और संतुलित पोटाश पोषण बनाए रखें।",
+        mustardAphids: "फूल वाली टहनियों की रोज जांच करें; कॉलोनी बढ़ने से पहले नीम-आधारित स्प्रे करें।",
+        fallArmyworm: "गभा (whorl) पत्तियों में बुरादे जैसे निशान जांचें और जैविक नियंत्रण अपनाएं।",
+        turcicumBlight: "खेत की जल निकासी सुधारें और जलभराव वाले निचले हिस्सों से बचें।",
+        stemBorer: "सूखे डेड-हार्ट तुरंत हटाएं और पतंगों के लिए फेरोमोन ट्रैप लगाएं।",
+        blisterBlight: "सुबह की धूप के लिए छाया वृक्षों की छंटाई रखें और तुड़ाई चक्र का पालन करें।",
+        redSpiderMite: "शुष्क मौसम में पत्तियों पर तांबे जैसा रंग जांचें; प्राकृतिक शिकारी कीट बचाएं।",
+        teaMosquitoBug: "सुबह जल्दी कोमल कोंपलों का निरीक्षण करें और आसपास के खरपतवार काट दें।",
+      },
+      tasks: {
+        scoutLowerLeaves: "निचली पत्तियों पर शुरुआती फफूंद या झुलसा धब्बों की जांच करें",
+        clearDrainage: "संभावित बारिश से पहले खेत की जल निकासी नालियां साफ करें",
+        pauseFoliarSpray: "तेज़ हवा व बारिश थमने तक रासायनिक पत्ती छिड़काव रोकें",
+        morningSprayWindow: "निर्धारित पत्ती पोषण के लिए शांत सुबह का उपयोग करें",
+        irrigateMorning: "गर्मी व ET₀ कम करने के लिए सुबह हल्की सिंचाई करें",
+        skipIrrigationRain: "आज सिंचाई टालें — संभावित वर्षा से नमी पूरी होगी",
+        checkTopDressing: "संतुलित नाइट्रोजन/पोटाश टॉप-ड्रेसिंग के लिए फसल की जांच करें",
+        monitorAphidsSticky: "माहू/सफेद मक्खी के लिए पीले स्टिकी ट्रैप व पत्तियों के नीचे जांचें",
+        checkSoilMoisture: "अगली सिंचाई से पहले जड़ क्षेत्र की नमी जांचें",
+        inspectHarvestReadiness: "कटाई तैयारी से पहले दाने/फल की परिपक्वता व नमी जांचें",
+      },
     },
     scanner: {
       title: "AI पत्ती एवं कीट रोग स्कैनर",
@@ -1266,6 +1851,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         "अभी तक कोई सहेजा गया स्कैन नहीं है। फ़ोटो और उपचार योजना सहेजने के लिए ऊपर पत्ती स्कैन करें।",
       viewReport: "रिपोर्ट देखें",
       deleteScan: "हटाएं",
+      cameraLiveTitle: "लाइव पत्ती कैमरा",
+      cameraLiveHint: "फसल की पत्ती को फ्रेम के बीच में रखें और फ़ोटो कैप्चर करें।",
+      capturePhotoBtn: "फ़ोटो कैप्चर करें",
+      switchCameraBtn: "कैमरा बदलें",
+      cancelCameraBtn: "रद्द करें",
+      cameraUnavailableNotice: "इस डिवाइस पर कैमरा उपलब्ध नहीं है",
+      cameraDeniedNotice: "कैमरा अनुमति अस्वीकृत — ब्राउज़र साइट सेटिंग्स में अनुमति दें",
+      cameraBusyNotice: "कैमरा अभी किसी अन्य ऐप द्वारा उपयोग में है",
+      cameraOpeningBtn: "कैमरा खुल रहा है...",
+      shareReport: "रिपोर्ट साझा करें",
+      scanSavedToast: "पत्ती स्कैन Cloudinary और स्कैन इतिहास में सहेजा गया",
+      scanDeletedToast: "स्कैन इतिहास से हटाया गया",
+      filterAll: "सभी",
+      filterHealthy: "स्वस्थ",
+      filterAttention: "ध्यान दें",
     },
     advisor: {
       title: "सटीक फसल, मिट्टी और उर्वरक सलाहकार",
@@ -1609,6 +2209,49 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       showingCityBadge: "दिखा रहा है: {city}",
       backToLiveGps: "लाइव GPS पर लौटें",
       cityNotFound: "कोई मिलता-जुलता शहर नहीं मिला। कोई अन्य नाम आज़माएं।",
+      quickCitiesLabel: "प्रमुख केंद्र:",
+      quickLiveGps: "लाइव GPS",
+      quickCitySiliguri: "सिलीगुड़ी",
+      quickCityPatna: "पटना",
+      quickCityKolkata: "कोलकाता",
+    },
+    cropStage: {
+      cardTitle: "सक्रिय फसल चरण",
+      changeBtn: "फसल / चरण बदलें",
+      advanceBtn: "अगला चरण",
+      dayProgress: "दिन {day} / {total}",
+      harvestIn: "कटाई में {days} दिन शेष",
+      harvestReadyNow: "कटाई के लिए तैयार",
+      nextActionLabel: "अगला कार्य",
+      cropLabel: "सक्रिय फसल",
+      stageLabel: "विकास चरण",
+      sowingDateLabel: "बुवाई की तारीख (वैकल्पिक)",
+      clearDateBtn: "चरण अनुमान उपयोग करें",
+      saveBtn: "फसल चरण लागू करें",
+      cancelBtn: "रद्द करें",
+      weatherIdeal: "चरण के लिए अनुकूल मौसम",
+      weatherWatch: "नमी और हवा पर ध्यान दें",
+      weatherProtect: "मौसम से फसल की रक्षा करें",
+      updatedToast: "सक्रिय फसल अपडेट: {crop} • {stage}",
+      crop_wheat: "गेहूँ",
+      crop_rice: "धान / चावल",
+      crop_potato: "आलू",
+      crop_tomato: "टमाटर",
+      crop_mustard: "सरसों",
+      crop_maize: "मक्का",
+      crop_tea: "चाय",
+      stage_sowing: "बुवाई",
+      stage_germination: "अंकुरण",
+      stage_vegetative: "वानस्पतिक वृद्धि",
+      stage_flowering: "फूल आना",
+      stage_fruiting: "दाना / फल बनना",
+      stage_harvest: "कटाई के लिए तैयार",
+      action_sowing: "ऊपरी मिट्टी में हल्की नमी रखें और बेसल फास्फोरस-पोटाश दें।",
+      action_germination: "समान अंकुरण जांचें और खेत में जलभराव न होने दें।",
+      action_vegetative: "नाइट्रोजन की टॉप-ड्रेसिंग करें और पत्तियों की निगरानी रखें।",
+      action_flowering: "नियमित सिंचाई बनाए रखें; तेज धूप में छिड़काव टालें।",
+      action_fruiting: "दाने व फल भरने के लिए पोटाश दें और झुलसा रोग जांचें।",
+      action_harvest: "सूखे मौसम में कटाई करें और नज़दीकी मंडी व कोल्ड स्टोरेज देखें।",
     },
   },
   bn: {
@@ -1655,6 +2298,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       quintalShort: "কুইন্টাল",
       dismiss: "বিজ্ঞপ্তি বন্ধ করুন",
       farmerFallback: "কৃষক",
+      themeSwitched: "{theme} চালু হয়েছে",
+      lightModeName: "লাইট মোড",
+      darkModeName: "ডার্ক মোড",
     },
     location: {
       globalPlaceholder: "বৈশ্বিক অবস্থান (আবহাওয়া ও ফিড)...",
@@ -1742,6 +2388,163 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       today: "আজ",
       tomorrow: "আগামীকাল",
       steadyTrend: "স্থিতিশীল",
+      pendingNpk: "NPK পরীক্ষা বাকি",
+      analyzeSoilCta: "মাটি পরীক্ষা →",
+      npkReadyTag: "NPK প্রস্তুত",
+      rainRisk24h: "২৪ ঘণ্টার বৃষ্টির ঝুঁকি",
+      highRainAlert: "উচ্চ বৃষ্টির সতর্কতা",
+      clearWindow: "পরিষ্কার আবহাওয়া",
+      allViewFilter: "সব",
+      sprayFocusFilter: "স্প্রে ফোকাস",
+      optimalLabel: "উপযুক্ত",
+      optimalSprayWindow: "স্প্রে করার সেরা সময়",
+      cautionSprayWindow: "সতর্কতা",
+      avoidSprayWindow: "স্প্রে এড়িয়ে চলুন",
+      sprayVerdictLabel: "স্প্রে পরামর্শ",
+    },
+    sprayWindow: {
+      title: "স্প্রে এবং মাঠের কাজের সময়সূচী",
+      subtitle: "রিয়েল-টাইম ২৪ ঘণ্টার স্প্রে টেলিমেট্রি এবং মাঠের প্রস্তুতি",
+      pesticideTitle: "কীটনাশক / পাতায় স্প্রে",
+      irrigationTitle: "সেচ এবং জলের ভারসাম্য",
+      windDriftTitle: "বাতাসের প্রবাহ ও বাষ্পীভবন",
+      fertilizerTitle: "সার প্রয়োগ ও মাঠ প্রবেশ",
+      nextBestWindow: "পরবর্তী সেরা সময়",
+      noWindow48h: "আগামী ৪৮ ঘণ্টায় শান্ত সময় নেই",
+      et0Label: "ET₀",
+      dewPointLabel: "শিশিরাঙ্ক",
+      gustsLabel: "দমকা হাওয়া",
+      pauseIrrigation: "বন্ধ রাখুন",
+      lightIrrigation: "হালকা সেচ",
+      irrigateRecommended: "সেচ দিন",
+      lowDrift: "কম প্রবাহ",
+      highDriftRisk: "উচ্চ প্রবাহ ঝুঁকি",
+      fastEvap: "দ্রুত বাষ্পীভবন",
+      safeAccess: "নিরাপদ প্রবেশ",
+      runoffRisk: "ভেসে যাওয়ার ঝুঁকি",
+      safeFieldDesc:
+        "টপ-ড্রেসিং, আগাছা পরিষ্কার এবং যন্ত্রপাতি চালানোর জন্য অনুকূল আবহাওয়া।",
+      runoffRiskDesc:
+        "বৃষ্টির উচ্চ ঝুঁকিতে দানা সার ভেসে যেতে পারে বা ভেজা মাটি শক্ত হতে পারে।",
+      irrigationPauseDesc:
+        "বৃষ্টির সম্ভাবনা ({rain}%) ফসলের দৈনিক জলের চাহিদা (ET₀ {et0} মিমি/দিন) পূরণ করে।",
+      irrigationLightDesc:
+        "মাঝারি জলের চাহিদা (ET₀ {et0} মিমি/দিন)। সকালে হালকা সেচ দিন।",
+      irrigationIrrigateDesc:
+        "উচ্চ বাষ্পীভবন (ET₀ {et0} মিমি/দিন, {temp}°C)। গোড়ায় গভীর সেচ দিন।",
+      windDriftSafeDesc:
+        "বাতাস {wind} কিমি/ঘণ্টা (দমকা {gust} কিমি/ঘণ্টা) এবং {humidity}% আর্দ্রতা স্প্রে লক্ষ্যে রাখে।",
+      windDriftHighDesc:
+        "{gust} কিমি/ঘণ্টা পর্যন্ত দমকা হাওয়া স্প্রে ভাসিয়ে নিতে পারে। মোটা নজল ব্যবহার করুন বা অপেক্ষা করুন।",
+      windDriftEvapDesc:
+        "কম আর্দ্রতা ({humidity}%) থাকায় পাতায় শোষণের আগেই স্প্রে শুকিয়ে যেতে পারে।",
+      timelineTitle: "২৪ ঘণ্টার স্প্রে টাইমলাইন",
+      nowLabel: "এখন",
+      selectedSlotTipOptimal:
+        "শান্ত বাতাস ও বৃষ্টির কম ঝুঁকি — পাতায় স্প্রে শোষণের সেরা সময়।",
+      selectedSlotTipCaution:
+        "মাঝারি বাতাস বা আর্দ্রতা — নজল নিচু রাখুন এবং খুব সকালে স্প্রে করুন।",
+      selectedSlotTipAvoid:
+        "বৃষ্টির ঝুঁকি বা দমকা হাওয়া — রাসায়নিক স্প্রে এখন স্থগিত রাখুন।",
+    },
+    forecast7d: {
+      title: "৭-দিনের আবহাওয়া ও স্প্রে উপযোগিতা",
+      subtitle: "লাইভ ৭-দিনের কৃষি পূর্বাভাস • বিস্তারিত দেখতে যেকোনো দিনে ট্যাপ করুন",
+      overviewTab: "সারসংক্ষেপ",
+      sprayFocusTab: "স্প্রে ফোকাস",
+      tempRainTab: "তাপমাত্রা ও বৃষ্টি",
+      highLowLabel: "সর্বোচ্চ / সর্বনিম্ন",
+      rainAmountLabel: "বৃষ্টি",
+      uvIndexLabel: "UV সূচক",
+      et0DayLabel: "ET₀",
+      windLabel: "বাতাস",
+      humidityLabel: "আর্দ্রতা",
+      recommendedActionLabel: "মাঠের করণীয়",
+      actionOptimal: "পাতায় স্প্রে, আগাছা দমন ও সার প্রয়োগের আদর্শ দিন।",
+      actionCaution: "শুধু ভোরের শান্ত সময়ে স্প্রে করুন; বাতাসের দিক লক্ষ্য রাখুন।",
+      actionAvoid: "স্প্রে ও সার স্থগিত রাখুন; জমির নিকাশী নালা পরিষ্কার করুন।",
+    },
+    pestRadar: {
+      radarTitle: "পোকামাকড় ও রোগ ঝুঁকি রাডার",
+      radarSubtitle: "{crop} ({stage})-এর জন্য আবহাওয়া-ভিত্তিক লাইভ ঝুঁকি",
+      checklistTitle: "স্মার্ট দৈনিক মাঠের কাজের তালিকা",
+      completedLabel: "{done} / {total} সম্পন্ন",
+      addTaskPlaceholder: "কাস্টম কাজ যোগ করুন...",
+      addTaskButton: "যোগ করুন",
+      latestScanLabel: "সর্বশেষ পাতা স্ক্যান",
+      noScanYet: "এখনো কোনো পাতা স্ক্যান সংরক্ষিত নেই",
+      scanLeafNow: "এখনই পাতা স্ক্যান করুন →",
+      healthyBadge: "সুস্থ",
+      preventionTipLabel: "প্রতিরোধ পরামর্শ",
+      riskLow: "কম",
+      riskModerate: "মাঝারি",
+      riskHigh: "উচ্চ",
+      triggers: {
+        highHumidityRain: "উচ্চ আর্দ্রতা + বৃষ্টি ছত্রাকজনিত রোগ ছড়ানোর ঝুঁকি বাড়ায়",
+        warmHumidCanopy: "উষ্ণ ও আর্দ্র পরিবেশে রোগজীবাণু দ্রুত বংশবৃদ্ধি করে",
+        warmDryStress: "উষ্ণ শুষ্ক আবহাওয়ায় রস-শোষক পোকার আক্রমণ বাড়ে",
+        coolDew: "ঠান্ডা রাত ও শিশির ব্লাইট এবং মরিচা রোগ বাড়ায়",
+        stageVulnerability: "ফসলের বর্তমান পর্যায়টি আক্রমণের জন্য সংবেদনশীল",
+        mildConditions: "আবহাওয়া অনুকূল আছে — নিয়মিত মাঠ পর্যবেক্ষণ চালিয়ে যান",
+      },
+      threats: {
+        leafBlast: "লিফ ব্লাস্ট (ঝলসা রোগ)",
+        bacterialBlight: "ব্যাকটেরিয়াল লিফ ব্লাইট",
+        brownPlantHopper: "বাদামী গাছফড়িং (BPH)",
+        yellowRust: "হলুদ মরিচা রোগ (Yellow Rust)",
+        powderyMildew: "পাউডারি মিলডিউ",
+        wheatAphids: "গমের জাব পোকা",
+        lateBlight: "নাবি ধসা (Late Blight)",
+        earlyBlight: "আগাম ধসা (Early Blight)",
+        potatoAphids: "আলুর জাব পোকা",
+        tomatoLateBlight: "টমেটোর নাবি ধসা",
+        leafCurlVirus: "পাতা কোঁকড়ানো ভাইরাস (সাদা মাছি)",
+        fruitBorer: "ফল ছিদ্রকারী পোকা",
+        alternariaBlight: "অল্টারনারিয়া ব্লাইট",
+        whiteRust: "সাদা মরিচা রোগ",
+        mustardAphids: "সরিষার জাব পোকা",
+        fallArmyworm: "ফল আর্মিওয়ার্ম",
+        turcicumBlight: "টার্সিকাম লিফ ব্লাইট",
+        stemBorer: "ভুট্টার মাজরা পোকা",
+        blisterBlight: "ব্লিস্টার ব্লাইট",
+        redSpiderMite: "লাল মাকড় (Red Spider Mite)",
+        teaMosquitoBug: "চা মশক পোকা",
+      },
+      tips: {
+        leafBlast: "অতিরিক্ত ইউরিয়া প্রয়োগ এড়িয়ে চলুন এবং জমিতে জল নিকাশী ঠিক রাখুন।",
+        bacterialBlight: "একটানা জল জমিয়ে রাখবেন না; দাগ ছড়ালে পরামর্শ অনুযায়ী ব্যবস্থা নিন।",
+        brownPlantHopper: "প্রতি সপ্তাহে গাছের গোড়া পরীক্ষা করুন; পোকা দেখলে ২-৩ দিন জল সরিয়ে দিন।",
+        yellowRust: "সকালের আলোয় উপরের পাতায় হলুদ দাগ দেখুন; আক্রান্ত অংশ আলাদা করুন।",
+        powderyMildew: "বাতাস চলাচল বাড়ান এবং শুধু শান্ত সকালে গন্ধক ব্যবহার করুন।",
+        wheatAphids: "হলুদ আঠালো ফাঁদ বসান এবং উপকারী লেডিবার্ড পোকা রক্ষা করুন।",
+        lateBlight: "জমির আলের নিকাশী ঠিক রাখুন এবং দীর্ঘ আর্দ্র আবহাওয়ার আগে প্রতিরোধী ব্যবস্থা নিন।",
+        earlyBlight: "নিচের আক্রান্ত পাতা সরিয়ে ফেলুন এবং সন্ধ্যায় উপর থেকে সেচ দেবেন না।",
+        potatoAphids: "কচি পাতার নিচের দিক পরীক্ষা করুন; প্রাথমিক অবস্থায় নিম তেল স্প্রে করুন।",
+        tomatoLateBlight: "বাতাস চলাচলের জন্য খুঁটি দিন এবং সেচের সময় পাতা ভেজানো এড়িয়ে চলুন।",
+        leafCurlVirus: "সাদা মাছির জন্য হলুদ স্টিকি ফাঁদ ব্যবহার করুন ও আক্রান্ত চারা তুলে ফেলুন।",
+        fruitBorer: "ফেরোমন ফাঁদ (একর প্রতি ৫টি) বসান এবং ফুলের গুচ্ছ পরীক্ষা করুন।",
+        alternariaBlight: "জমির আলের আগাছা পরিষ্কার রাখুন এবং অতিরিক্ত সেচ এড়িয়ে চলুন।",
+        whiteRust: "পাতার নিচে সাদা ফোসকা দেখুন এবং সুষম পটাশ সার বজায় রাখুন।",
+        mustardAphids: "প্রতিদিন ফুলের ডগা পরীক্ষা করুন; পোকা বাড়ার আগেই নিম-ভিত্তিক স্প্রে করুন।",
+        fallArmyworm: "গাছের মাজায় কাঠের গুঁড়োর মতো চিহ্ন দেখুন এবং জৈব নিয়ন্ত্রণ প্রয়োগ করুন।",
+        turcicumBlight: "জমির জল নিকাশী উন্নত করুন এবং নিচু জলাবদ্ধ অংশ এড়িয়ে চলুন।",
+        stemBorer: "শুকনো ডেড-হার্ট দ্রুত সরিয়ে ফেলুন এবং মথ ধরতে ফেরোমন ফাঁদ বসান।",
+        blisterBlight: "সকালের রোদের জন্য ছায়া গাছ ছাঁটাই করুন এবং পাতা তোলার চক্র মেনে চলুন।",
+        redSpiderMite: "শুষ্ক দিনে পাতায় তামাটে রঙ লক্ষ্য করুন; প্রাকৃতিক শিকারী পোকা রক্ষা করুন।",
+        teaMosquitoBug: "খুব সকালে কচি ডগা পর্যবেক্ষণ করুন এবং আশেপাশের আগাছা কেটে ফেলুন।",
+      },
+      tasks: {
+        scoutLowerLeaves: "নিচের পাতায় প্রাথমিক ছত্রাক বা ব্লাইটের দাগ পরীক্ষা করুন",
+        clearDrainage: "আসন্ন বৃষ্টির আগে জমির জল নিকাশী নালা পরিষ্কার করুন",
+        pauseFoliarSpray: "দমকা হাওয়া ও বৃষ্টি থামা পর্যন্ত রাসায়নিক স্প্রে বন্ধ রাখুন",
+        morningSprayWindow: "নির্ধারিত পাতায় পুষ্টি স্প্রে করার জন্য শান্ত সকাল ব্যবহার করুন",
+        irrigateMorning: "তাপ ও ET₀ কমাতে সকালে হালকা সেচের ব্যবস্থা করুন",
+        skipIrrigationRain: "আজ সেচ বন্ধ রাখুন — বৃষ্টির পূর্বাভাসে আর্দ্রতা পূর্ণ হবে",
+        checkTopDressing: "সুষম নাইট্রোজেন/পটাশ টপ-ড্রেসিংয়ের জন্য ফসল পরীক্ষা করুন",
+        monitorAphidsSticky: "জাব পোকা ও সাদা মাছির জন্য হলুদ স্টিকি ফাঁদ ও পাতার নিচ দেখুন",
+        checkSoilMoisture: "পরবর্তী সেচের আগে শিকড় অঞ্চলের মাটির আর্দ্রতা যাচাই করুন",
+        inspectHarvestReadiness: "ফসল কাটার আগে দানা/ফলের পরিপক্কতা ও আর্দ্রতা পরীক্ষা করুন",
+      },
     },
     scanner: {
       title: "AI পাতা ও পোকামাকড় রোগ স্ক্যানার",
@@ -1821,6 +2624,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         "এখনো কোনো সংরক্ষিত স্ক্যান নেই। ছবি ও চিকিৎসা পরিকল্পনা সংরক্ষণ করতে উপরে একটি পাতা স্ক্যান করুন।",
       viewReport: "রিপোর্ট দেখুন",
       deleteScan: "মুছুন",
+      cameraLiveTitle: "লাইভ পাতা ক্যামেরা",
+      cameraLiveHint: "ফ্রেমের মাঝে ফসলের পাতা পরিষ্কারভাবে ধরে ছবি তুলুন।",
+      capturePhotoBtn: "ছবি তুলুন",
+      switchCameraBtn: "ক্যামেরা বদলান",
+      cancelCameraBtn: "বাতিল",
+      cameraUnavailableNotice: "এই ডিভাইসে ক্যামেরা উপলব্ধ নয়",
+      cameraDeniedNotice: "ক্যামেরার অনুমতি মেলেনি — ব্রাউজার সাইট সেটিংসে অনুমতি দিন",
+      cameraBusyNotice: "ক্যামেরা বর্তমানে অন্য একটি অ্যাপে ব্যবহৃত হচ্ছে",
+      cameraOpeningBtn: "ক্যামেরা খোলা হচ্ছে...",
+      shareReport: "রিপোর্ট শেয়ার করুন",
+      scanSavedToast: "পাতার স্ক্যান Cloudinary ও স্ক্যান ইতিহাসে সংরক্ষিত হয়েছে",
+      scanDeletedToast: "স্ক্যান ইতিহাস থেকে মুছে ফেলা হয়েছে",
+      filterAll: "সব",
+      filterHealthy: "সুস্থ",
+      filterAttention: "যত্ন প্রয়োজন",
     },
     advisor: {
       title: "নির্ভুল ফসল, মাটি ও সার পরামর্শদাতা",
@@ -2164,6 +2982,49 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       showingCityBadge: "দেখানো হচ্ছে: {city}",
       backToLiveGps: "লাইভ GPS-এ ফিরুন",
       cityNotFound: "মিলে যাওয়া কোনো শহর পাওয়া যায়নি। অন্য নাম দিয়ে চেষ্টা করুন।",
+      quickCitiesLabel: "দ্রুত কেন্দ্র:",
+      quickLiveGps: "লাইভ GPS",
+      quickCitySiliguri: "শিলিগুড়ি",
+      quickCityPatna: "পাটনা",
+      quickCityKolkata: "কলকাতা",
+    },
+    cropStage: {
+      cardTitle: "সক্রিয় ফসলের পর্যায়",
+      changeBtn: "ফসল / পর্যায় বদলান",
+      advanceBtn: "পরবর্তী পর্যায়",
+      dayProgress: "দিন {day} / {total}",
+      harvestIn: "ফসল কাটতে {days} দিন বাকি",
+      harvestReadyNow: "ফসল কাটার জন্য প্রস্তুত",
+      nextActionLabel: "পরবর্তী করণীয়",
+      cropLabel: "সক্রিয় ফসল",
+      stageLabel: "বৃদ্ধির পর্যায়",
+      sowingDateLabel: "বপনের তারিখ (ঐচ্ছিক)",
+      clearDateBtn: "পর্যায় অনুমান ব্যবহার করুন",
+      saveBtn: "ফসলের পর্যায় সংরক্ষণ",
+      cancelBtn: "বাতিল",
+      weatherIdeal: "পর্যায়ের জন্য উপযুক্ত আবহাওয়া",
+      weatherWatch: "আর্দ্রতা ও বাতাসে নজর রাখুন",
+      weatherProtect: "আবহাওয়া থেকে ফসল রক্ষা করুন",
+      updatedToast: "সক্রিয় ফসল আপডেট: {crop} • {stage}",
+      crop_wheat: "গম",
+      crop_rice: "ধান",
+      crop_potato: "আলু",
+      crop_tomato: "টমেটো",
+      crop_mustard: "সরিষা",
+      crop_maize: "ভুট্টা",
+      crop_tea: "চা",
+      stage_sowing: "বপন",
+      stage_germination: "অঙ্কুরোদগম",
+      stage_vegetative: "অঙ্গজ বৃদ্ধি",
+      stage_flowering: "ফুল আসা",
+      stage_fruiting: "দানা / ফল গঠন",
+      stage_harvest: "ফসল কাটার উপযোগী",
+      action_sowing: "মাটির উপরিভাগে হালকা আর্দ্রতা রাখুন ও বেসাল সার দিন।",
+      action_germination: "সুষম অঙ্কুরোদগম পরীক্ষা করুন এবং জল জমতে দেবেন না।",
+      action_vegetative: "নাইট্রোজেন উপরিপ্রয়োগ করুন এবং পাতার রোগ পর্যবেক্ষণ করুন।",
+      action_flowering: "সুষম সেচ বজায় রাখুন; কড়া রোদে স্প্রে এড়িয়ে চলুন।",
+      action_fruiting: "দানা ও ফল পুষ্টির জন্য পটাশ দিন এবং ব্লাইট পরীক্ষা করুন।",
+      action_harvest: "শুকনো আবহাওয়ায় ফসল কাটুন ও মান্ডি-হিমঘর দর দেখুন।",
     },
   },
 };

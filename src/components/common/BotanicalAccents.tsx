@@ -163,3 +163,105 @@ export function BotanicalDivider({
     </div>
   );
 }
+
+export function SoilLayersWatermark({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 120 120"
+      fill="none"
+      className={`pointer-events-none select-none ${className}`}
+    >
+      <path
+        d="M58 64V34M58 46C46 42 40 31 44 22C54 25 58 35 58 46ZM58 40C70 35 76 25 72 16C62 20 58 30 58 40Z"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M16 74C38 66 80 68 106 76"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 88C40 80 82 82 110 90"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        opacity="0.7"
+      />
+      <path
+        d="M18 102C44 95 78 96 104 104"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        opacity="0.45"
+      />
+    </svg>
+  );
+}
+
+export function WeatherSkyWatermark({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 120 120"
+      fill="none"
+      className={`pointer-events-none select-none ${className}`}
+    >
+      <circle cx="44" cy="44" r="16" stroke="currentColor" strokeWidth="2.4" />
+      <path
+        d="M44 18V23M44 65V70M18 44H23M65 44H70M25 25L29 29M59 59L63 63M63 25L59 29"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M44 74H88C96 74 102 68 102 60C102 52 96 46 88 46C86 36 77 30 67 30C55 30 46 39 45 50C38 51 33 57 33 63C33 69 38 74 44 74Z"
+        fill="currentColor"
+        opacity="0.18"
+        stroke="currentColor"
+        strokeWidth="2.4"
+      />
+      <path
+        d="M52 84L48 96M68 84L64 96M84 84L80 96"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function MarketSparklineWatermark({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 120 120"
+      fill="none"
+      className={`pointer-events-none select-none ${className}`}
+    >
+      <path
+        d="M14 92L38 68L58 76L84 40L106 24"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M92 24H106V38"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M14 92L38 68L58 76L84 40L106 24V104H14V92Z"
+        fill="currentColor"
+        opacity="0.14"
+      />
+    </svg>
+  );
+}

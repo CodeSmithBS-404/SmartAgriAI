@@ -44,7 +44,7 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
   ];
 
   return (
-    <div className="relative flex min-h-[100dvh] max-w-full items-center justify-center overflow-x-hidden bg-[#F8F9F4] px-4 py-6 dark:bg-[#0D1512] sm:px-6">
+    <div className="relative flex min-h-[100dvh] max-w-full items-center justify-center overflow-x-hidden bg-transparent px-4 py-6 sm:px-6">
       {/* Subtle Botanical Ambient Glows */}
       <div
         aria-hidden="true"
@@ -55,7 +55,7 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
         className="pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-teal-400/15 blur-3xl dark:bg-teal-600/10"
       />
 
-      <div className="animate-fade-slide-up relative z-10 grid w-full max-w-5xl overflow-hidden rounded-3xl border border-emerald-900/10 bg-white/85 shadow-xl backdrop-blur-xl dark:border-emerald-400/15 dark:bg-[#131E1A]/90 md:grid-cols-12">
+      <div className="animate-fade-slide-up relative z-10 grid w-full max-w-5xl overflow-hidden rounded-3xl border border-emerald-950/10 bg-white/75 shadow-[0_16px_48px_rgba(15,23,42,0.08)] backdrop-blur-2xl dark:border-white/10 dark:bg-slate-900/60 dark:ring-1 dark:ring-inset dark:ring-white/5 dark:shadow-[0_20px_54px_rgba(0,0,0,0.5)] md:grid-cols-12">
         {/* Desktop Botanical Brand Showcase */}
         <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#064E3B] via-[#065F46] to-[#043B2D] p-8 text-white md:col-span-6 md:flex lg:p-9">
           <WheatStalkFlourish
@@ -121,13 +121,22 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
                 aria-label={
                   theme === "dark" ? t.common.switchToLight : t.common.switchToDark
                 }
-                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] text-[#064E3B] transition hover:bg-emerald-50 dark:border-emerald-400/20 dark:text-amber-300 dark:hover:bg-slate-800"
+                className="relative inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-emerald-950/15 bg-[var(--input-bg)] text-[#064E3B] transition-all duration-300 hover:bg-emerald-50 active:scale-[0.95] dark:border-white/15 dark:text-amber-300 dark:hover:bg-slate-800"
               >
-                {theme === "dark" ? (
-                  <Sun className="h-4 w-4" />
-                ) : (
-                  <Moon className="h-4 w-4" />
-                )}
+                <Sun
+                  className={`absolute h-4 w-4 transition-all duration-300 ${
+                    theme === "dark"
+                      ? "rotate-0 scale-100 opacity-100"
+                      : "-rotate-90 scale-50 opacity-0"
+                  }`}
+                />
+                <Moon
+                  className={`absolute h-4 w-4 transition-all duration-300 ${
+                    theme === "dark"
+                      ? "rotate-90 scale-50 opacity-0"
+                      : "rotate-0 scale-100 opacity-100"
+                  }`}
+                />
               </button>
             </div>
           </div>

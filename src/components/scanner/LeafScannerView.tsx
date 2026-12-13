@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import NextImage from "next/image";
 import {
   AlertCircle,
   Camera,
@@ -21,10 +23,16 @@ import {
 import { BackButton } from "@/components/common/BackButton";
 import { LeafSproutFlourish } from "@/components/common/BotanicalAccents";
 import { useApp } from "@/context/AppContext";
+import { getOptimizedCloudinaryUrl } from "@/lib/cloudinary-url";
 import { getTargetLanguageLabel, SEVERITY_LABELS } from "@/lib/language";
 import { SAMPLE_LEAF_PRESETS, type SampleLeafPreset } from "@/lib/sample-leaves";
 import type { DiagnosisReport } from "@/lib/types";
 import { DiagnosisReportCard } from "./DiagnosisReportCard";
+
+const CameraCaptureModal = dynamic(
+  () => import("./CameraCaptureModal").then((m) => m.CameraCaptureModal),
+  { ssr: false }
+);
 
 const MAX_DIMENSION = 1024;
 const MAX_PAYLOAD_BYTES = 480 * 1024; // Keep strictly under 500 KB
@@ -114,6 +122,7 @@ export function LeafScannerView() {
     scansError,
     refreshScans,
     deleteScan,
+    showToast,
     showError,
   } = useApp();
 
@@ -131,9 +140,145 @@ export function LeafScannerView() {
     () => inspectedScan
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [historyFilter, setHistoryFilter] = useState<
+    "all" | "healthy" | "attention"
+  >("all");
+
+  type CameraStatus = "checking" | "available" | "unavailable" | "denied";
+  type CameraReason = "none" | "unsupported" | "noDevice" | "denied" | "busy";
+
+  const [cameraStatus, setCameraStatus] = useState<CameraStatus>("checking");
+  const [cameraReason, setCameraReason] = useState<CameraReason>("none");
+  const [cameraModalOpen, setCameraModalOpen] = useState(false);
+  const [cameraOpening, setCameraOpening] = useState(false);
+  const [cameraSwitching, setCameraSwitching] = useState(false);
+  const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
+  const [activeDeviceId, setActiveDeviceId] = useState<string | null>(null);
+  const [facingMode, setFacingMode] = useState<"environment" | "user">(
+    "environment"
+  );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
+
+  const stopCameraStream = useCallback(() => {
+    if (cameraStreamRef.current) {
+      cameraStreamRef.current.getTracks().forEach((track) => track.stop());
+      cameraStreamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  }, []);
+
+  const closeCameraModal = useCallback(() => {
+    stopCameraStream();
+    setCameraModalOpen(false);
+    setCameraSwitching(false);
+  }, [stopCameraStream]);
+
+  const checkCameraAvailability = useCallback(async () => {
+    if (
+      typeof window === "undefined" ||
+      !window.isSecureContext ||
+      !navigator.mediaDevices?.getUserMedia
+    ) {
+      setCameraStatus("unavailable");
+      setCameraReason("unsupported");
+      setVideoDevices([]);
+      return false;
+    }
+
+    let permState: PermissionState | null = null;
+    try {
+      if (navigator.permissions?.query) {
+        const status = await navigator.permissions.query({
+          name: "camera" as PermissionName,
+        });
+        permState = status.state;
+      }
+    } catch {
+      // Browsers such as Safari/Firefox may not support camera permission query
+    }
+
+    if (permState === "denied") {
+      setCameraStatus("denied");
+      setCameraReason("denied");
+      return false;
+    }
+
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoInputs = devices.filter((d) => d.kind === "videoinput");
+      setVideoDevices(videoInputs);
+      if (videoInputs.length === 0) {
+        setCameraStatus("unavailable");
+        setCameraReason("noDevice");
+        return false;
+      }
+      setCameraStatus("available");
+      setCameraReason((prev) => (prev === "busy" ? "busy" : "none"));
+      return true;
+    } catch {
+      setCameraStatus("available");
+      return true;
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    let permStatus: PermissionStatus | null = null;
+
+    const syncAvailability = () => {
+      if (active) {
+        void checkCameraAvailability();
+      }
+    };
+
+    const init = async () => {
+      await Promise.resolve();
+      if (!active) return;
+      await checkCameraAvailability();
+      try {
+        if (navigator.permissions?.query) {
+          permStatus = await navigator.permissions.query({
+            name: "camera" as PermissionName,
+          });
+          if (active) {
+            permStatus.onchange = syncAvailability;
+          }
+        }
+      } catch {
+        // Ignore unsupported Permissions API query
+      }
+    };
+
+    void init();
+    navigator.mediaDevices?.addEventListener?.("devicechange", syncAvailability);
+
+    return () => {
+      active = false;
+      navigator.mediaDevices?.removeEventListener?.(
+        "devicechange",
+        syncAvailability
+      );
+      if (permStatus) {
+        permStatus.onchange = null;
+      }
+      stopCameraStream();
+    };
+  }, [checkCameraAvailability, stopCameraStream]);
+
+  useEffect(() => {
+    if (!cameraModalOpen) return;
+    const videoEl = videoRef.current;
+    const stream = cameraStreamRef.current;
+    if (videoEl && stream) {
+      videoEl.srcObject = stream;
+      void videoEl.play().catch(() => {});
+    }
+  }, [cameraModalOpen, activeDeviceId, facingMode]);
 
   const scanSteps = [
     t.scanner.scanStep1,
@@ -229,6 +374,9 @@ export function LeafScannerView() {
       setReport(data);
       if (data.isPlant) {
         void refreshScans(true);
+        if (data.savedToHistory) {
+          showToast(t.scanner.scanSavedToast, "success");
+        }
       }
     } catch (err) {
       const msg =
@@ -257,6 +405,164 @@ export function LeafScannerView() {
     void runDiagnosis(preset.dataUrl);
   };
 
+  const openCameraModal = useCallback(
+    async (options?: {
+      targetFacing?: "environment" | "user";
+      targetDeviceId?: string;
+      switching?: boolean;
+    }) => {
+      if (
+        typeof window === "undefined" ||
+        !window.isSecureContext ||
+        !navigator.mediaDevices?.getUserMedia
+      ) {
+        setCameraStatus("unavailable");
+        setCameraReason("unsupported");
+        return;
+      }
+
+      stopCameraStream();
+      if (options?.switching) {
+        setCameraSwitching(true);
+      } else {
+        setCameraOpening(true);
+      }
+
+      const nextFacing = options?.targetFacing ?? facingMode;
+      const primaryConstraints: MediaStreamConstraints = options?.targetDeviceId
+        ? {
+            video: {
+              deviceId: { exact: options.targetDeviceId },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+            audio: false,
+          }
+        : {
+            video: {
+              facingMode: { ideal: nextFacing },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+            audio: false,
+          };
+
+      try {
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(primaryConstraints);
+        } catch (err) {
+          const errName = err instanceof DOMException ? err.name : "";
+          if (
+            errName === "OverconstrainedError" ||
+            errName === "ConstraintNotSatisfiedError"
+          ) {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: true,
+              audio: false,
+            });
+          } else {
+            throw err;
+          }
+        }
+
+        cameraStreamRef.current = stream;
+        const trackSettings = stream.getVideoTracks()[0]?.getSettings?.();
+        setActiveDeviceId(
+          trackSettings?.deviceId ?? options?.targetDeviceId ?? null
+        );
+        setFacingMode(nextFacing);
+        setCameraStatus("available");
+        setCameraReason("none");
+        setCameraModalOpen(true);
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          void videoRef.current.play().catch(() => {});
+        }
+
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          setVideoDevices(devices.filter((d) => d.kind === "videoinput"));
+        } catch {
+          // Ignore post-permission enumerateDevices failure
+        }
+      } catch (err) {
+        stopCameraStream();
+        setCameraModalOpen(false);
+        const errName = err instanceof DOMException ? err.name : "";
+
+        if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
+          setCameraStatus("unavailable");
+          setCameraReason("noDevice");
+        } else if (
+          errName === "NotAllowedError" ||
+          errName === "PermissionDeniedError"
+        ) {
+          setCameraStatus("denied");
+          setCameraReason("denied");
+        } else if (
+          errName === "NotReadableError" ||
+          errName === "TrackStartError" ||
+          errName === "AbortError"
+        ) {
+          setCameraStatus("available");
+          setCameraReason("busy");
+        } else {
+          setCameraStatus("unavailable");
+          setCameraReason("noDevice");
+        }
+      } finally {
+        setCameraOpening(false);
+        setCameraSwitching(false);
+      }
+    },
+    [facingMode, stopCameraStream]
+  );
+
+  const handleCapturePhoto = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return;
+        const capturedFile = new File([blob], "leaf-capture.jpg", {
+          type: "image/jpeg",
+        });
+        handleFile(capturedFile);
+        closeCameraModal();
+      },
+      "image/jpeg",
+      0.92
+    );
+  };
+
+  const handleSwitchCamera = () => {
+    if (videoDevices.length <= 1) return;
+    const currentIndex = videoDevices.findIndex(
+      (d) => d.deviceId && d.deviceId === activeDeviceId
+    );
+    const nextDevice =
+      videoDevices[(currentIndex + 1 + videoDevices.length) % videoDevices.length];
+    if (nextDevice?.deviceId) {
+      void openCameraModal({
+        targetDeviceId: nextDevice.deviceId,
+        switching: true,
+      });
+    } else {
+      const toggled = facingMode === "environment" ? "user" : "environment";
+      void openCameraModal({ targetFacing: toggled, switching: true });
+    }
+  };
+
   const handleRemoveImage = () => {
     setPreviewUrl(null);
     setFileBadge(null);
@@ -266,9 +572,6 @@ export function LeafScannerView() {
     setErrorMsg(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
-    }
-    if (cameraInputRef.current) {
-      cameraInputRef.current.value = "";
     }
   };
 
@@ -473,25 +776,33 @@ export function LeafScannerView() {
                     if (file) handleFile(file);
                   }}
                 />
-                <input
-                  ref={cameraInputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleFile(file);
-                  }}
-                />
 
                 <button
                   type="button"
-                  onClick={() => cameraInputRef.current?.click()}
-                  className={`${LIQUID_GLASS_PILL} w-full text-amber-800 dark:text-amber-300`}
+                  disabled={
+                    cameraOpening ||
+                    cameraStatus === "unavailable" ||
+                    cameraStatus === "denied"
+                  }
+                  onClick={() => void openCameraModal()}
+                  className={`${LIQUID_GLASS_PILL} w-full text-amber-800 dark:text-amber-300 disabled:scale-100 disabled:cursor-not-allowed disabled:border-white/30 disabled:bg-slate-300/60 disabled:text-slate-500 disabled:opacity-60 disabled:shadow-none dark:disabled:border-white/10 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400`}
                 >
-                  <Camera className="h-4 w-4 shrink-0 text-[#D97706] dark:text-amber-300" />
-                  <span className="truncate">{t.scanner.scanCameraBtn}</span>
+                  {cameraOpening ? (
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#D97706] dark:text-amber-300" />
+                  ) : (
+                    <Camera
+                      className={`h-4 w-4 shrink-0 ${
+                        cameraStatus === "unavailable" || cameraStatus === "denied"
+                          ? "text-slate-400"
+                          : "text-[#D97706] dark:text-amber-300"
+                      }`}
+                    />
+                  )}
+                  <span className="truncate">
+                    {cameraOpening
+                      ? t.scanner.cameraOpeningBtn
+                      : t.scanner.scanCameraBtn}
+                  </span>
                 </button>
 
                 <button
@@ -503,6 +814,43 @@ export function LeafScannerView() {
                   <span className="truncate">{t.scanner.browseFiles}</span>
                 </button>
               </div>
+
+              {cameraReason !== "none" && (
+                <div
+                  role="status"
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2 text-xs font-semibold ring-1 ${
+                    cameraReason === "denied" || cameraReason === "busy"
+                      ? "bg-amber-50/90 text-amber-900 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-800"
+                      : "bg-slate-100/90 text-slate-600 ring-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:ring-slate-700"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      {cameraReason === "denied"
+                        ? t.scanner.cameraDeniedNotice
+                        : cameraReason === "busy"
+                          ? t.scanner.cameraBusyNotice
+                          : t.scanner.cameraUnavailableNotice}
+                    </span>
+                  </span>
+                  {(cameraReason === "denied" || cameraReason === "busy") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCameraReason("none");
+                        void checkCameraAvailability().then((ok) => {
+                          if (ok) void openCameraModal();
+                        });
+                      }}
+                      className="inline-flex min-h-[28px] items-center gap-1 rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[11px] font-bold text-white hover:bg-[#043b2d] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      {t.common.retry}
+                    </button>
+                  )}
+                </div>
+              )}
 
               {previewUrl && (
                 <button
@@ -617,7 +965,7 @@ export function LeafScannerView() {
 
         <div className="min-w-0 md:col-span-7">
           {analyzing ? (
-            <div className="space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A]">
+            <div className="agri-glass-card space-y-4 p-6">
               <div className="shimmer-skeleton h-6 w-1/3 rounded-lg" />
               <div className="shimmer-skeleton h-8 w-2/3 rounded-lg" />
               <div className="shimmer-skeleton h-3 w-full rounded-full" />
@@ -635,15 +983,15 @@ export function LeafScannerView() {
               }}
             />
           ) : (
-            <div className="relative flex h-full min-h-[380px] flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-emerald-900/15 bg-white/80 p-8 text-center dark:border-emerald-400/20 dark:bg-[#131E1A]/80">
+            <div className="agri-glass-card relative flex h-full min-h-[380px] flex-col items-center justify-center overflow-hidden border-2 border-dashed border-emerald-900/15 p-8 text-center dark:border-white/15">
               <LeafSproutFlourish className="absolute -bottom-3 -right-3 h-32 w-32 text-emerald-700 opacity-10 dark:text-emerald-400 dark:opacity-10" />
               <div className="flex h-14 w-14 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-emerald-50 text-[#064E3B] dark:bg-emerald-950/70 dark:text-emerald-300">
                 <ScanLine className="h-7 w-7 text-[#10B981]" />
               </div>
-              <h3 className="mt-4 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
+              <h3 className="mt-4 text-lg font-extrabold text-slate-900 dark:text-slate-50">
                 {t.scanner.emptyStateTitle}
               </h3>
-              <p className="mt-1.5 max-w-md text-sm text-slate-500 dark:text-slate-400">
+              <p className="mt-1.5 max-w-md text-sm text-slate-600 dark:text-slate-400">
                 {t.scanner.emptyStateDesc}
               </p>
             </div>
@@ -652,17 +1000,17 @@ export function LeafScannerView() {
       </div>
 
       {/* Scan History Section (Cloudinary + Postgres) */}
-      <section className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
+      <section className="agri-glass-card p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
+            <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-slate-50">
               <History className="h-5 w-5 text-[#10B981]" />
               {t.scanner.scanHistoryTitle}
-              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
+              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25">
                 {savedScans.length}
               </span>
             </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 sm:text-sm">
               {t.scanner.scanHistorySubtitle}
             </p>
           </div>
@@ -671,7 +1019,7 @@ export function LeafScannerView() {
             type="button"
             disabled={scansLoading}
             onClick={() => void refreshScans(true)}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-emerald-900/15 bg-[#FAFBF7] px-3.5 py-1.5 text-xs font-bold text-[#064E3B] transition hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-400/20 dark:bg-[#0D1512] dark:text-emerald-300 dark:hover:bg-[#1B2A24]"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-emerald-950/15 bg-white/60 px-3.5 py-1.5 text-xs font-bold text-[#064E3B] backdrop-blur-md transition hover:bg-emerald-50 active:scale-[0.97] disabled:opacity-50 dark:border-white/15 dark:bg-slate-900/60 dark:text-emerald-300 dark:hover:bg-slate-800/80"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${scansLoading ? "animate-spin" : ""}`}
@@ -679,6 +1027,56 @@ export function LeafScannerView() {
             {t.common.refresh}
           </button>
         </div>
+
+        {/* Interactive Scan History Filter Chips */}
+        {savedScans.length > 0 && (
+          <div className="mt-3.5 flex snap-x items-center gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible sm:pb-0">
+            {(
+              [
+                {
+                  id: "all",
+                  label: t.scanner.filterAll,
+                  count: savedScans.length,
+                },
+                {
+                  id: "healthy",
+                  label: t.scanner.filterHealthy,
+                  count: savedScans.filter((s) => s.isHealthy).length,
+                },
+                {
+                  id: "attention",
+                  label: t.scanner.filterAttention,
+                  count: savedScans.filter((s) => !s.isHealthy).length,
+                },
+              ] as const
+            ).map((chip) => {
+              const active = historyFilter === chip.id;
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => setHistoryFilter(chip.id)}
+                  className={`inline-flex min-h-[36px] shrink-0 snap-start items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold transition-all active:scale-[0.97] ${
+                    active
+                      ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-500/85 dark:text-white"
+                      : "border border-emerald-950/10 bg-white/60 text-slate-700 hover:bg-emerald-50/70 dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-300 dark:hover:bg-slate-800/70"
+                  }`}
+                >
+                  <span>{chip.label}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 text-[10px] ${
+                      active
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-200/70 text-slate-600 dark:bg-white/10 dark:text-slate-300"
+                    }`}
+                  >
+                    {chip.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {scansError && (
           <div
@@ -701,17 +1099,30 @@ export function LeafScannerView() {
 
         {scansLoading && savedScans.length === 0 ? (
           <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="shimmer-skeleton h-52 rounded-2xl" />
-            <div className="shimmer-skeleton h-52 rounded-2xl" />
-            <div className="shimmer-skeleton h-52 rounded-2xl" />
+            {[1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="overflow-hidden rounded-2xl border border-emerald-950/10 bg-white/60 p-3 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/50"
+              >
+                <div className="shimmer-skeleton h-32 w-full rounded-xl" />
+                <div className="shimmer-skeleton mt-3 h-3 w-1/3 rounded" />
+                <div className="shimmer-skeleton mt-2 h-4 w-2/3 rounded" />
+                <div className="shimmer-skeleton mt-3 h-8 w-full rounded-full" />
+              </div>
+            ))}
           </div>
         ) : savedScans.length === 0 ? (
-          <div className="mt-4 rounded-2xl border border-dashed border-emerald-900/15 bg-[#FAFBF7] p-6 text-center text-xs leading-relaxed text-slate-500 dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:text-slate-400 sm:text-sm">
+          <div className="mt-4 rounded-2xl border border-dashed border-emerald-950/15 bg-white/50 p-6 text-center text-xs leading-relaxed text-slate-600 dark:border-white/15 dark:bg-slate-900/40 dark:text-slate-400 sm:text-sm">
             {t.scanner.scanHistoryEmpty}
           </div>
         ) : (
           <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            {savedScans.map((scan) => {
+            {(historyFilter === "all"
+              ? savedScans
+              : historyFilter === "healthy"
+                ? savedScans.filter((s) => s.isHealthy)
+                : savedScans.filter((s) => !s.isHealthy)
+            ).map((scan) => {
               const sevLabel = scan.isHealthy
                 ? t.scanner.healthStatusHealthy
                 : (SEVERITY_LABELS[language][scan.severity] ?? scan.severity);
@@ -726,14 +1137,18 @@ export function LeafScannerView() {
               return (
                 <article
                   key={scan.id}
-                  className="flex flex-col justify-between overflow-hidden rounded-2xl border border-emerald-900/10 bg-[#FAFBF7] transition-all duration-200 hover:border-emerald-500/35 hover:bg-white hover:shadow-sm dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:hover:bg-[#192822]"
+                  className="agri-glass-interactive flex flex-col justify-between overflow-hidden"
                 >
                   <div>
                     <div className="relative h-36 w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
                       {scan.imageDataUrl ? (
-                        <img
-                          src={scan.imageDataUrl}
+                        <NextImage
+                          src={getOptimizedCloudinaryUrl(scan.imageDataUrl, 600)}
                           alt={scan.diseaseName}
+                          width={600}
+                          height={360}
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          unoptimized={scan.imageDataUrl.startsWith("data:")}
                           className="h-full w-full object-cover"
                         />
                       ) : (
@@ -806,6 +1221,20 @@ export function LeafScannerView() {
           </div>
         )}
       </section>
+      <CameraCaptureModal
+        open={cameraModalOpen}
+        videoRef={videoRef}
+        canSwitchCamera={videoDevices.length > 1}
+        switching={cameraSwitching}
+        title={t.scanner.cameraLiveTitle}
+        hint={t.scanner.cameraLiveHint}
+        captureLabel={t.scanner.capturePhotoBtn}
+        switchLabel={t.scanner.switchCameraBtn}
+        cancelLabel={t.scanner.cancelCameraBtn}
+        onCapture={handleCapturePhoto}
+        onSwitchCamera={handleSwitchCamera}
+        onClose={closeCameraModal}
+      />
     </div>
   );
 }

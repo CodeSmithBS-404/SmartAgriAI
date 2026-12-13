@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import {
   AlertCircle,
   CheckCircle2,
@@ -16,6 +17,7 @@ import {
 import { BackButton } from "@/components/common/BackButton";
 import { LocationAutocomplete } from "@/components/common/LocationAutocomplete";
 import { useApp } from "@/context/AppContext";
+import { getOptimizedCloudinaryUrl } from "@/lib/cloudinary-url";
 import type { FarmProfile, Language, SoilType } from "@/lib/types";
 
 const SOIL_TYPES: SoilType[] = [
@@ -64,7 +66,7 @@ function ProfileEditorForm({
   return (
     <form
       onSubmit={handleSaveProfile}
-      className="space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A]"
+      className="agri-glass-card space-y-4 p-5"
     >
       <h2 className="flex items-center gap-2 text-lg font-bold text-[#1B4332] dark:text-emerald-300">
         <UserCheck className="h-5 w-5 text-[#40916C]" />
@@ -373,7 +375,7 @@ export function HistoryProfileView() {
         </div>
 
         <div className="min-w-0 md:col-span-7">
-          <div className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A]">
+          <div className="agri-glass-card p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-lg font-bold text-[#1B4332] dark:text-emerald-300">
                 <History className="h-5 w-5 text-[#40916C]" />
@@ -413,7 +415,7 @@ export function HistoryProfileView() {
             )}
 
             {scansLoading ? (
-              <div className="mt-4 space-y-3">
+              <div className="mt-4 space-y-3 rounded-2xl border border-emerald-950/10 bg-white/50 p-3 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/40">
                 <div className="shimmer-skeleton h-16 w-full rounded-xl" />
                 <div className="shimmer-skeleton h-16 w-full rounded-xl" />
                 <div className="shimmer-skeleton h-16 w-full rounded-xl" />
@@ -431,9 +433,13 @@ export function HistoryProfileView() {
                   >
                     <div className="flex items-center gap-3">
                       {scan.imageDataUrl && (
-                        <img
-                          src={scan.imageDataUrl}
+                        <Image
+                          src={getOptimizedCloudinaryUrl(scan.imageDataUrl, 300)}
                           alt={scan.diseaseName}
+                          width={128}
+                          height={112}
+                          sizes="64px"
+                          unoptimized={scan.imageDataUrl.startsWith("data:")}
                           className="h-14 w-16 shrink-0 rounded-lg border border-[#DDE6D5] object-cover dark:border-slate-700"
                         />
                       )}

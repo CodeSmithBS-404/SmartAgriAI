@@ -304,14 +304,14 @@ export function MarketPricesView() {
         <div className="space-y-5 lg:col-span-7">
           <form
             onSubmit={handleApplyFilters}
-            className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm transition-all duration-300 dark:border-emerald-400/15 dark:bg-[#131E1A]"
+            className="agri-glass-card p-4"
           >
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
               <select
                 value={stateFilter}
                 onChange={(e) => handleStateChange(e.target.value)}
                 aria-label="Filter by State or Union Territory"
-                className="rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:focus:border-[#10B981]"
+                className="rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:focus:border-[#10B981] sm:text-xs"
               >
                 <option value="">{t.market.allIndiaOption}</option>
                 {ALL_INDIA_STATES_AND_UTS.map((stateName) => (
@@ -326,7 +326,7 @@ export function MarketPricesView() {
                 onChange={(e) => updateDraftField("district", e.target.value)}
                 placeholder={t.market.districtPlaceholder}
                 aria-label={t.market.districtPlaceholder}
-                className="rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
+                className="rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs"
               />
               <input
                 type="text"
@@ -334,7 +334,7 @@ export function MarketPricesView() {
                 onChange={(e) => updateDraftField("commodity", e.target.value)}
                 placeholder={t.market.commodityPlaceholder}
                 aria-label={t.market.commodityPlaceholder}
-                className="rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
+                className="rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs"
               />
               <input
                 type="text"
@@ -342,7 +342,7 @@ export function MarketPricesView() {
                 onChange={(e) => updateDraftField("market", e.target.value)}
                 placeholder={t.market.marketPlaceholder}
                 aria-label={t.market.marketPlaceholder}
-                className="rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-xs font-semibold text-slate-900 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
+                className="rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs"
               />
               <button
                 type="submit"
@@ -438,8 +438,8 @@ export function MarketPricesView() {
             )}
 
             {mandiLoading ? (
-              <div className="mt-4 space-y-2.5">
-                <div className="shimmer-skeleton h-10 w-full rounded-xl" />
+              <div className="mt-4 space-y-2.5 rounded-2xl border border-emerald-950/10 bg-white/50 p-3 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/40">
+                <div className="shimmer-skeleton h-9 w-full rounded-xl" />
                 <div className="shimmer-skeleton h-12 w-full rounded-xl" />
                 <div className="shimmer-skeleton h-12 w-full rounded-xl" />
                 <div className="shimmer-skeleton h-12 w-full rounded-xl" />
@@ -516,7 +516,7 @@ export function MarketPricesView() {
           </form>
 
           {/* 7-Day Trend / Market Comparison Chart */}
-          <div className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm transition-all duration-300 dark:border-emerald-400/15 dark:bg-[#131E1A]">
+          <div className="agri-glass-card p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="flex items-center gap-2 text-base font-extrabold text-[#064E3B] dark:text-emerald-300">
@@ -664,7 +664,7 @@ export function MarketPricesView() {
 
         {/* Right: Profit Estimator */}
         <div className="lg:col-span-5">
-          <div className="sticky top-20 overflow-hidden rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm transition-all duration-300 dark:border-emerald-400/15 dark:bg-[#131E1A]">
+          <div className="agri-glass-card sticky top-20 overflow-hidden p-5">
             <WheatStalkFlourish className="absolute -bottom-3 -right-3 h-28 w-24 text-amber-600 opacity-10 dark:text-amber-400 dark:opacity-10" />
             <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
               <Calculator className="h-5 w-5 text-[#D97706]" />
@@ -692,7 +692,7 @@ export function MarketPricesView() {
                   type="text"
                   value={calcCropName}
                   onChange={(e) => setCustomCropName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:focus:border-[#10B981]"
+                  className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-bold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:focus:border-[#10B981] sm:text-sm"
                 />
               </div>
 
@@ -713,7 +713,7 @@ export function MarketPricesView() {
                     onChange={(e) =>
                       setCustomPrice(Number(e.target.value) || 0)
                     }
-                    className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:focus:border-[#10B981]"
+                    className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-bold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:focus:border-[#10B981] sm:text-sm"
                   />
                 </div>
 
@@ -733,7 +733,7 @@ export function MarketPricesView() {
                     onChange={(e) =>
                       setYieldPerAcre(Number(e.target.value) || 0)
                     }
-                    className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:focus:border-[#10B981]"
+                    className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-bold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:focus:border-[#10B981] sm:text-sm"
                   />
                 </div>
               </div>
@@ -754,7 +754,7 @@ export function MarketPricesView() {
                     step={0.5}
                     value={acreage}
                     onChange={(e) => setAcreage(Number(e.target.value) || 0)}
-                    className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:focus:border-[#10B981]"
+                    className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-bold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:focus:border-[#10B981] sm:text-sm"
                   />
                 </div>
 
@@ -774,7 +774,7 @@ export function MarketPricesView() {
                     onChange={(e) =>
                       setInputCostPerAcre(Number(e.target.value) || 0)
                     }
-                    className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:focus:border-[#10B981]"
+                    className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-bold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:focus:border-[#10B981] sm:text-sm"
                   />
                 </div>
               </div>

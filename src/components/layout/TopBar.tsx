@@ -26,7 +26,7 @@ export function TopBar() {
     [location.city, location.state, location.country].filter(Boolean).join(", ");
 
   return (
-    <header className="sticky top-0 z-30 border-b border-emerald-900/10 bg-[#FAFBF7]/95 backdrop-blur-md transition-colors duration-300 dark:border-emerald-400/15 dark:bg-[#0D1512]/95">
+    <header className="sticky top-0 z-30 border-b border-emerald-950/10 bg-[#F4F8F5]/80 backdrop-blur-xl transition-colors duration-300 dark:border-white/10 dark:bg-[#060D0A]/80">
       <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:gap-3 sm:px-6">
         {/* Clickable Mobile Brand Logo + Heading */}
         <Link
@@ -80,13 +80,22 @@ export function TopBar() {
             title={
               theme === "dark" ? t.common.switchToLight : t.common.switchToDark
             }
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-emerald-900/10 bg-white text-slate-700 shadow-xs transition-all duration-300 hover:bg-emerald-50 hover:text-[#064E3B] dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-amber-300 dark:hover:bg-[#1B2A24]"
+            className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-emerald-950/10 bg-white/80 text-slate-700 shadow-xs backdrop-blur-md transition-all duration-300 hover:bg-emerald-50 hover:text-[#064E3B] active:scale-[0.95] dark:border-white/10 dark:bg-slate-900/60 dark:text-amber-300 dark:hover:bg-slate-800/80"
           >
-            {theme === "dark" ? (
-              <Sun className="h-4 w-4" />
-            ) : (
-              <Moon className="h-4 w-4" />
-            )}
+            <Sun
+              className={`absolute h-4 w-4 transition-all duration-300 ${
+                theme === "dark"
+                  ? "rotate-0 scale-100 opacity-100"
+                  : "-rotate-90 scale-50 opacity-0"
+              }`}
+            />
+            <Moon
+              className={`absolute h-4 w-4 transition-all duration-300 ${
+                theme === "dark"
+                  ? "rotate-90 scale-50 opacity-0"
+                  : "rotate-0 scale-100 opacity-100"
+              }`}
+            />
           </button>
 
           <LanguageSwitcher compactMobile />
@@ -95,7 +104,7 @@ export function TopBar() {
             type="button"
             onClick={() => void signOut()}
             title={`Sign out (${displayName})`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-900/10 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs transition-all duration-300 hover:border-red-200 hover:bg-red-50 hover:text-[#DC2626] dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-slate-200 dark:hover:border-red-800 dark:hover:bg-red-950/50 dark:hover:text-red-300"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-950/10 bg-white/80 px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs backdrop-blur-md transition-all duration-300 hover:border-red-200 hover:bg-red-50 hover:text-[#DC2626] active:scale-[0.97] dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:border-red-800 dark:hover:bg-red-950/50 dark:hover:text-red-300"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">{t.common.signOut}</span>

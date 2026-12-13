@@ -19,12 +19,21 @@ import {
 } from "@/lib/translations";
 import { getTargetLanguageLabel } from "@/lib/language";
 import {
+  ACTIVE_CROP_IDS,
+  CROP_PROFILE_NAME_EN,
+  CROP_STAGE_ORDER,
+  inferCropId,
+  inferStageKey,
+  STAGE_PROFILE_NAME_EN,
+} from "@/lib/crop-stages";
+import {
   ALL_INDIA_STATES_AND_UTS,
   normalizeIndianStateName,
 } from "@/lib/india-states";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type {
+  ActiveCropState,
   ChatMessage,
   CropAdvisorResult,
   DiagnosisReport,
@@ -59,9 +68,49 @@ export type ThemeMode = "light" | "dark";
 
 const LOCATION_STORAGE_KEY = "agrismart_global_location_v1";
 const LANGUAGE_STORAGE_KEY = "agrismart_language_v1";
+const ACTIVE_CROP_STORAGE_KEY = "agrismart_active_crop_v1";
 const THEME_STORAGE_KEY = "agrismart_theme_v1";
 const THEME_EVENT_NAME = "agrismart-theme-change";
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+const DEFAULT_ACTIVE_CROP: ActiveCropState = {
+  cropId: "wheat",
+  stageKey: "vegetative",
+  sowingDate: "",
+  updatedAt: "",
+};
+
+function readActiveCropFromLocalStorage(): ActiveCropState | null {
+  try {
+    const raw = localStorage.getItem(ACTIVE_CROP_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ActiveCropState>;
+    if (
+      parsed.cropId &&
+      ACTIVE_CROP_IDS.includes(parsed.cropId) &&
+      parsed.stageKey &&
+      CROP_STAGE_ORDER.includes(parsed.stageKey)
+    ) {
+      return {
+        cropId: parsed.cropId,
+        stageKey: parsed.stageKey,
+        sowingDate: typeof parsed.sowingDate === "string" ? parsed.sowingDate : "",
+        updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveActiveCropToLocalStorage(state: ActiveCropState) {
+  try {
+    localStorage.setItem(ACTIVE_CROP_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function readLanguageFromLocalStorage(): Language | null {
   try {
@@ -265,6 +314,10 @@ interface AppContextValue {
   profileError: string | null;
   refreshProfile: (force?: boolean) => Promise<void>;
   updateFarmProfile: (profile: FarmProfile) => Promise<boolean>;
+  // Active Crop Stage (Live & Synced)
+  activeCrop: ActiveCropState;
+  updateActiveCrop: (next: Partial<ActiveCropState>) => void;
+  advanceCropStage: () => void;
   // Scan History
   savedScans: DiagnosisReport[];
   scansLoading: boolean;
@@ -494,11 +547,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     applyThemeToDom(mode);
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    const current = getThemeSnapshot();
-    applyThemeToDom(current === "dark" ? "light" : "dark");
-  }, []);
-
   const setActiveTab = useCallback((nextTab: NavTab) => {
     if (activeTabRef.current === nextTab) return;
     tabHistoryRef.current = [...tabHistoryRef.current.slice(-15), activeTabRef.current];
@@ -563,6 +611,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Profile state
   const [farmProfile, setFarmProfile] = useState<FarmProfile>(DEFAULT_PROFILE);
+  const [activeCrop, setActiveCrop] = useState<ActiveCropState>(DEFAULT_ACTIVE_CROP);
+  const activeCropRef = useRef<ActiveCropState>(DEFAULT_ACTIVE_CROP);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
@@ -651,6 +701,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setToast(null);
   }, []);
 
+  const toggleTheme = useCallback(() => {
+    const current = getThemeSnapshot();
+    const next: ThemeMode = current === "dark" ? "light" : "dark";
+    applyThemeToDom(next);
+    const tr = createTranslator(language);
+    showToast(
+      tr("common.themeSwitched", {
+        theme:
+          next === "dark" ? tr.common.darkModeName : tr.common.lightModeName,
+      }),
+      "info"
+    );
+  }, [language, showToast]);
+
   const setInitialAuthUser = useCallback((user: AuthUser) => {
     authUserRef.current = user;
     setAuthUser((prev) => {
@@ -719,6 +783,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           );
           profileRef.current = mapped;
           setFarmProfile(mapped);
+          const localCrop = readActiveCropFromLocalStorage();
+          if (!localCrop) {
+            const derived: ActiveCropState = {
+              cropId: inferCropId(mapped.primaryCrop),
+              stageKey: inferStageKey(mapped.cropStage),
+              sowingDate: "",
+              updatedAt: new Date().toISOString(),
+            };
+            activeCropRef.current = derived;
+            setActiveCrop(derived);
+            saveActiveCropToLocalStorage(derived);
+          }
           const localLang = readLanguageFromLocalStorage();
           if (userChangedLangRef.current) {
             // Preserve active session choice made before profile finished loading
@@ -758,6 +834,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const savedLang = readLanguageFromLocalStorage();
       if (savedLang) {
         setLanguageState(savedLang);
+      }
+      const savedCrop = readActiveCropFromLocalStorage();
+      if (savedCrop) {
+        activeCropRef.current = savedCrop;
+        setActiveCrop(savedCrop);
       }
       setLocationReady(true);
     });
@@ -1264,6 +1345,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         profileRef.current = updated;
         profileFetchedAtRef.current = Date.now();
         setFarmProfile(updated);
+        const syncedCrop: ActiveCropState = {
+          cropId: inferCropId(updated.primaryCrop),
+          stageKey: inferStageKey(updated.cropStage),
+          sowingDate: activeCropRef.current.sowingDate,
+          updatedAt: new Date().toISOString(),
+        };
+        activeCropRef.current = syncedCrop;
+        setActiveCrop(syncedCrop);
+        saveActiveCropToLocalStorage(syncedCrop);
         setAuthUser((prev) =>
           prev
             ? {
@@ -1289,6 +1379,52 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [authUser, showError, showToast]
   );
+
+  const updateActiveCrop = useCallback(
+    (next: Partial<ActiveCropState>) => {
+      const merged: ActiveCropState = {
+        ...activeCropRef.current,
+        ...next,
+        updatedAt: new Date().toISOString(),
+      };
+      activeCropRef.current = merged;
+      setActiveCrop(merged);
+      saveActiveCropToLocalStorage(merged);
+
+      const nextProfile: FarmProfile = {
+        ...profileRef.current,
+        primaryCrop: CROP_PROFILE_NAME_EN[merged.cropId],
+        cropStage: STAGE_PROFILE_NAME_EN[merged.stageKey],
+      };
+      profileRef.current = nextProfile;
+      setFarmProfile(nextProfile);
+
+      if (authUserRef.current) {
+        void fetch("/api/profile", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(nextProfile),
+        }).catch(() => {});
+      }
+
+      const tr = createTranslator(language);
+      showToast(
+        tr("cropStage.updatedToast", {
+          crop: tr(`cropStage.crop_${merged.cropId}`),
+          stage: tr(`cropStage.stage_${merged.stageKey}`),
+        }),
+        "success"
+      );
+    },
+    [language, showToast]
+  );
+
+  const advanceCropStage = useCallback(() => {
+    const currIdx = CROP_STAGE_ORDER.indexOf(activeCropRef.current.stageKey);
+    const nextStage =
+      CROP_STAGE_ORDER[(currIdx + 1) % CROP_STAGE_ORDER.length];
+    updateActiveCrop({ stageKey: nextStage, sowingDate: "" });
+  }, [updateActiveCrop]);
 
   const selectLocation = useCallback(
     async (loc: GeoLocationOption) => {
@@ -1480,13 +1616,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         setSavedScans((prev) => prev.filter((item) => item.id !== id));
+        const tr = createTranslator(language);
+        showToast(tr.scanner.scanDeletedToast, "info");
       } catch (err) {
         showError(
           err instanceof Error ? err.message : "Failed to delete scan."
         );
       }
     },
-    [authUser, showError]
+    [authUser, language, showError, showToast]
   );
 
   const executeChatCompletion = useCallback(
@@ -1783,6 +1921,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         profileError,
         refreshProfile,
         updateFarmProfile,
+        activeCrop,
+        updateActiveCrop,
+        advanceCropStage,
         savedScans,
         scansLoading,
         scansError,

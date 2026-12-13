@@ -91,11 +91,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="flex min-h-[100dvh] max-w-full overflow-x-hidden bg-[#F8F9F4] text-slate-900 dark:bg-[#0D1512] dark:text-emerald-50">
+    <div className="flex min-h-[100dvh] max-w-full overflow-x-hidden bg-transparent text-slate-900 dark:text-slate-50">
       <InactivityGuard />
       {/* Desktop Collapsible Sidebar */}
       <aside
-        className={`hidden md:flex md:flex-col md:border-r md:border-emerald-950/20 md:bg-[#064E3B] md:text-white md:transition-all md:duration-300 dark:md:border-emerald-400/15 dark:md:bg-[#131E1A] ${
+        className={`hidden md:flex md:flex-col md:border-r md:border-emerald-950/15 md:bg-[#064E3B]/95 md:text-white md:backdrop-blur-md md:transition-all md:duration-300 dark:md:border-white/10 dark:md:bg-slate-900/75 ${
           collapsed ? "md:w-20" : "md:w-64"
         }`}
       >
@@ -144,25 +144,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setActiveTab(id)}
                 title={collapsed ? t.nav[id] : undefined}
-                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all ${
+                className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all active:scale-[0.98] ${
                   active
-                    ? "bg-white text-[#064E3B] shadow-sm"
+                    ? "text-[#064E3B] dark:text-emerald-200"
                     : "text-emerald-100/85 hover:bg-white/10 hover:text-white"
                 }`}
               >
+                {active && (
+                  <motion.span
+                    layoutId="desktop-nav-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-xl bg-white shadow-sm dark:bg-emerald-500/20 dark:ring-1 dark:ring-emerald-400/35"
+                  />
+                )}
                 <Icon
-                  className={`h-5 w-5 shrink-0 ${
-                    active ? "text-[#064E3B]" : "text-[#10B981]"
+                  className={`relative z-10 h-5 w-5 shrink-0 transition-transform duration-200 ${
+                    active ? "text-[#064E3B] dark:text-emerald-300" : "text-[#10B981]"
                   }`}
                 />
                 {!collapsed && (
-                  <span className="flex-1 truncate text-left">{t.nav[id]}</span>
+                  <span className="relative z-10 flex-1 truncate text-left">
+                    {t.nav[id]}
+                  </span>
                 )}
                 {!collapsed && badge !== null && (
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                    className={`relative z-10 rounded-full px-2 py-0.5 text-[11px] font-bold ${
                       active
-                        ? "bg-emerald-100 text-[#064E3B]"
+                        ? "bg-emerald-100 text-[#064E3B] dark:bg-emerald-400/25 dark:text-emerald-200"
                         : "bg-white/15 text-white"
                     }`}
                   >
@@ -220,34 +229,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <TopBar />
 
-        {/* Top-Right Floating Toast Notification */}
+        {/* Global Glassmorphic Toast Notification (top-center mobile, bottom-right desktop) */}
         <AnimatePresence>
           {toast && (
             <motion.div
               key={toast.id}
-              initial={{ opacity: 0, y: -12, scale: 0.96 }}
+              initial={{ opacity: 0, y: 12, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -12, scale: 0.96 }}
-              transition={{ duration: 0.18 }}
+              exit={{ opacity: 0, y: 10, scale: 0.96 }}
+              transition={{ duration: 0.2 }}
               role={toast.type === "error" ? "alert" : "status"}
-              className="fixed right-4 top-16 z-50 w-[calc(100%-2rem)] max-w-sm sm:right-6"
+              className="fixed left-1/2 top-16 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 md:bottom-6 md:left-auto md:right-6 md:top-auto md:translate-x-0"
             >
               <div
-                className={`flex items-start justify-between gap-3 rounded-2xl px-4 py-3 text-xs font-semibold shadow-lg ring-1 sm:text-sm ${
+                className={`flex items-start justify-between gap-3 rounded-2xl px-4 py-3 text-xs font-semibold shadow-[0_16px_40px_rgba(0,0,0,0.2)] ring-1 ring-inset backdrop-blur-2xl sm:text-sm ${
                   toast.type === "error"
-                    ? "bg-red-50 text-red-900 ring-red-200 dark:bg-red-950/90 dark:text-red-200 dark:ring-red-800"
+                    ? "border border-red-300/60 bg-red-50/85 text-red-950 ring-white/40 dark:border-red-500/30 dark:bg-red-950/75 dark:text-red-100 dark:ring-white/10"
                     : toast.type === "success"
-                      ? "bg-emerald-50 text-[#064E3B] ring-emerald-200 dark:bg-emerald-950/90 dark:text-emerald-200 dark:ring-emerald-800"
-                      : "bg-white text-slate-800 ring-slate-200 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700"
+                      ? "border border-emerald-300/60 bg-white/85 text-[#064E3B] ring-white/50 dark:border-emerald-400/30 dark:bg-slate-900/80 dark:text-emerald-200 dark:ring-white/10"
+                      : "border border-emerald-950/15 bg-white/85 text-slate-900 ring-white/50 dark:border-white/15 dark:bg-slate-900/80 dark:text-slate-100 dark:ring-white/10"
                 }`}
               >
                 <div className="flex items-start gap-2.5">
                   {toast.type === "error" ? (
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626] dark:text-red-400" />
                   ) : toast.type === "success" ? (
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
                   ) : (
-                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#064E3B]" />
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#064E3B] dark:text-emerald-400" />
                   )}
                   <span>{toast.message}</span>
                 </div>
@@ -255,7 +264,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={clearError}
                   aria-label={t.common.dismiss}
-                  className="rounded-lg p-1 opacity-70 transition hover:bg-black/5 hover:opacity-100"
+                  className="rounded-full p-1 opacity-70 transition hover:bg-black/5 hover:opacity-100 active:scale-95 dark:hover:bg-white/10"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -264,16 +273,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </AnimatePresence>
 
-        <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-hidden px-4 pb-24 pt-5 sm:px-6 md:pb-10">
-          <div key={activeTab} className="animate-fade-slide-up">
-            {children}
-          </div>
+        <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-hidden px-4 pb-28 pt-4 sm:px-6 sm:pt-5 md:pb-10">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
 
-      {/* Mobile Sticky Bottom Navigation */}
+      {/* Mobile Floating Frosted-Glass Bottom Navigation Dock */}
       <nav
-        className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-6 border-t border-emerald-900/10 bg-[#FAFBF7]/95 px-1 py-1.5 shadow-[0_-4px_16px_rgba(6,78,59,0.06)] backdrop-blur-md dark:border-emerald-400/15 dark:bg-[#131E1A]/95 md:hidden"
+        className="fixed bottom-2.5 left-3 right-3 z-40 grid grid-cols-6 rounded-2xl border border-emerald-950/10 bg-white/80 px-1.5 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_12px_32px_rgba(15,23,42,0.14)] backdrop-blur-md dark:border-white/15 dark:bg-slate-900/80 dark:ring-1 dark:ring-inset dark:ring-white/10 md:hidden"
         aria-label="Mobile navigation"
       >
         {MOBILE_NAV_ITEMS.map(({ id, labelKey, icon: Icon }) => {
@@ -283,18 +300,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={id}
               type="button"
               onClick={() => setActiveTab(id)}
-              className={`flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[11px] font-bold transition-all duration-300 ${
+              className={`relative flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-bold transition-all duration-200 active:scale-[0.96] ${
                 active
-                  ? "bg-emerald-50 text-[#064E3B] dark:bg-emerald-950/70 dark:text-emerald-300"
-                  : "text-slate-500 hover:text-[#064E3B] dark:text-slate-400 dark:hover:text-emerald-300"
+                  ? "text-[#064E3B] dark:text-emerald-300"
+                  : "text-slate-600 hover:text-[#064E3B] dark:text-slate-400 dark:hover:text-emerald-300"
               }`}
             >
+              {active && (
+                <motion.span
+                  layoutId="mobile-nav-pill"
+                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                  className="absolute inset-0.5 rounded-xl bg-emerald-500/15 ring-1 ring-emerald-500/25 dark:bg-emerald-400/15 dark:ring-emerald-400/30"
+                />
+              )}
               <Icon
-                className={`h-5 w-5 ${
-                  active ? "text-[#10B981]" : "text-slate-400"
+                className={`relative z-10 h-5 w-5 ${
+                  active ? "text-[#10B981]" : "text-slate-500 dark:text-slate-400"
                 }`}
               />
-              <span className="truncate">{t.nav[labelKey]}</span>
+              <span className="relative z-10 truncate">{t.nav[labelKey]}</span>
             </button>
           );
         })}

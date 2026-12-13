@@ -133,7 +133,7 @@ export function InactivityGuard() {
       aria-labelledby="inactivity-warning-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-md rounded-3xl border border-emerald-900/10 bg-white p-6 shadow-2xl dark:border-emerald-400/20 dark:bg-[#131E1A]">
+      <div className="w-full max-w-md rounded-3xl border border-emerald-950/15 bg-white/90 p-6 shadow-2xl backdrop-blur-2xl dark:border-white/15 dark:bg-slate-900/85 dark:ring-1 dark:ring-inset dark:ring-white/10">
         <div className="flex items-start gap-3.5">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-[#D97706] dark:bg-amber-950/60 dark:text-amber-400">
             <ShieldAlert className="h-6 w-6" />

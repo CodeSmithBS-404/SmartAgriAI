@@ -4,6 +4,7 @@ import {
   Noto_Sans_Devanagari,
   Plus_Jakarta_Sans,
 } from "next/font/google";
+import { BotanicalCanvasBg } from "@/components/common/BotanicalCanvasBg";
 import { AppProvider } from "@/context/AppContext";
 import "./globals.css";
 
@@ -53,6 +54,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="max-w-full overflow-x-hidden font-sans antialiased">
+        <BotanicalCanvasBg />
         <AppProvider>{children}</AppProvider>
       </body>
     </html>

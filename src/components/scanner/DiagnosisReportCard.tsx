@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { motion } from "framer-motion";
 import {
   AlertOctagon,
   AlertTriangle,
@@ -197,8 +198,8 @@ export function DiagnosisReportCard({
           ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200"
           : "bg-slate-100 text-slate-800 ring-1 ring-slate-200";
 
-  return (
-    <div className="animate-fade-slide-up rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
+    return (
+    <div className="agri-glass-card animate-fade-slide-up p-5 sm:p-6">
       {translateBanner}
       {/* Header: Crop Name, Condition Type Badge, Diagnosis & Severity */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
@@ -245,14 +246,17 @@ export function DiagnosisReportCard({
           <span className="text-slate-600 dark:text-slate-400">{t.scanner.confidence}</span>
           <span className="text-[#064E3B] dark:text-emerald-300">{report.confidence}%</span>
         </div>
-        <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-          <div
-            className={`h-full rounded-full transition-all duration-500 ${
+        <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
+          <motion.div
+            key={`${report.id}-${report.confidence}`}
+            initial={{ width: 0 }}
+            animate={{ width: `${report.confidence}%` }}
+            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+            className={`h-full rounded-full ${
               report.isHealthy
                 ? "bg-gradient-to-r from-[#10B981] to-teal-400"
                 : "bg-gradient-to-r from-[#064E3B] to-[#10B981]"
             }`}
-            style={{ width: `${report.confidence}%` }}
           />
         </div>
       </div>
@@ -382,16 +386,16 @@ export function DiagnosisReportCard({
         </div>
       )}
 
-      {/* Action Footer: Save, Ask AI, Share on WhatsApp, Copy Plan */}
+      {/* Action Footer: Save, Ask AI, Share Report, Copy Plan */}
       <div className="mt-5 grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
         <button
           type="button"
           onClick={() => void handleSave()}
           disabled={isSaved || saving}
-          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:text-sm ${
+          className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold backdrop-blur-xl transition-all active:scale-[0.98] sm:text-sm ${
             isSaved
-              ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800"
-              : "bg-white text-[#064E3B] ring-1 ring-[#064E3B] hover:bg-emerald-50 dark:bg-slate-900 dark:text-emerald-300 dark:ring-emerald-600 dark:hover:bg-slate-800"
+              ? "border border-emerald-300/60 bg-emerald-50/80 text-[#064E3B] ring-1 ring-inset ring-white/40 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-white/10"
+              : "border border-emerald-950/15 bg-white/50 text-[#064E3B] shadow-[0_6px_20px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/40 hover:bg-white/75 dark:border-white/15 dark:bg-slate-900/50 dark:text-emerald-300 dark:ring-white/10 dark:hover:bg-slate-800/70"
           }`}
         >
           {saving ? (
@@ -407,26 +411,38 @@ export function DiagnosisReportCard({
         <button
           type="button"
           onClick={() => askFollowUpInChat(report)}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#043b2d] sm:text-sm"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-emerald-300/40 bg-[#064E3B]/90 px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_22px_rgba(6,78,59,0.28)] ring-1 ring-inset ring-white/20 backdrop-blur-xl transition-all hover:bg-[#043b2d] active:scale-[0.98] dark:bg-emerald-600/90 dark:hover:bg-emerald-500 sm:text-sm"
         >
           <MessageSquarePlus className="h-4 w-4" />
           {t.scanner.askFollowup}
         </button>
 
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-600 sm:text-sm"
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof navigator !== "undefined" && navigator.share) {
+              void navigator
+                .share({
+                  title: `${report.cropName} — ${report.diseaseName}`,
+                  text: formattedShareText,
+                })
+                .catch(() => {
+                  window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+                });
+            } else {
+              window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+            }
+          }}
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-emerald-300/40 bg-emerald-500/85 px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_22px_rgba(16,185,129,0.28)] ring-1 ring-inset ring-white/25 backdrop-blur-xl transition-all hover:bg-emerald-500 active:scale-[0.98] sm:text-sm"
         >
           <Share2 className="h-4 w-4" />
-          {t.scanner.shareWhatsApp}
-        </a>
+          {t.scanner.shareReport}
+        </button>
 
         <button
           type="button"
           onClick={() => void handleCopyPlan()}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:text-sm"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/45 bg-white/35 px-4 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 backdrop-blur-xl transition-all hover:bg-white/60 active:scale-[0.98] dark:border-white/15 dark:bg-slate-900/50 dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800/70 sm:text-sm"
         >
           {copied ? (
             <Check className="h-4 w-4 text-[#10B981]" />

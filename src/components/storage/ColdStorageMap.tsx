@@ -37,8 +37,8 @@ function createFacilityPinIcon(active: boolean): L.DivIcon {
   const fill = active ? "#D97706" : "#064E3B";
   const ring = active ? "#FEF3C7" : "#D1FAE5";
   const accent = active ? "#FDE68A" : "#10B981";
-  const size = active ? 38 : 32;
-  const height = active ? 46 : 40;
+  const size = active ? 40 : 32;
+  const height = active ? 48 : 40;
 
   return L.divIcon({
     className: "smartagri-div-icon",
@@ -46,10 +46,17 @@ function createFacilityPinIcon(active: boolean): L.DivIcon {
     iconAnchor: [size / 2, height - 2],
     popupAnchor: [0, -(height - 4)],
     html: `
-      <svg width="${size}" height="${height}" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 4px 6px rgba(6,78,59,0.32));transform:${active ? "scale(1.06)" : "scale(1)"};transition:transform 150ms ease;">
-        <path d="M18 2C9.71573 2 3 8.71573 3 17C3 28.25 18 42 18 42C18 42 33 28.25 33 17C33 8.71573 26.2843 2 18 2Z" fill="${fill}" stroke="${ring}" stroke-width="2.5"/>
-        <circle cx="18" cy="17" r="6" fill="${accent}"/>
-      </svg>
+      <div style="position:relative;width:${size}px;height:${height}px;display:flex;align-items:center;justify-content:center;">
+        ${
+          active
+            ? `<span style="position:absolute;bottom:2px;width:24px;height:24px;border-radius:9999px;background:rgba(217,119,6,0.38);animation:marker-ping-ring 1.5s cubic-bezier(0,0,0.2,1) infinite;"></span>`
+            : ""
+        }
+        <svg width="${size}" height="${height}" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="position:relative;filter:drop-shadow(0 4px 8px rgba(6,78,59,0.36));transform:${active ? "scale(1.08)" : "scale(1)"};transition:transform 180ms ease;">
+          <path d="M18 2C9.71573 2 3 8.71573 3 17C3 28.25 18 42 18 42C18 42 33 28.25 33 17C33 8.71573 26.2843 2 18 2Z" fill="${fill}" stroke="${ring}" stroke-width="2.5"/>
+          <circle cx="18" cy="17" r="6" fill="${accent}"/>
+        </svg>
+      </div>
     `,
   });
 }
@@ -248,24 +255,24 @@ export default function ColdStorageMap({
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                     pinMode === "gps"
-                      ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200"
+                      ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800"
                       : pinMode === "manual"
-                        ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200"
-                        : "bg-sky-50 text-sky-800 ring-1 ring-sky-200"
+                        ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-800"
+                        : "bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800"
                   }`}
                 >
                   {badgeLabel}
                 </span>
               </div>
-              <p className="font-extrabold text-[#064E3B]">
+              <p className="font-extrabold text-[#064E3B] dark:text-emerald-300">
                 {t.storage.yourFarmLocation}
               </p>
               {locationLabel && (
-                <p className="text-[11px] font-medium text-slate-600">
+                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
                   {locationLabel}
                 </p>
               )}
-              <p className="pt-0.5 text-[10px] italic text-slate-500">
+              <p className="pt-0.5 text-[10px] italic text-slate-500 dark:text-slate-400">
                 {t.storage.dragOrTapHint}
               </p>
             </div>
@@ -298,10 +305,10 @@ export default function ColdStorageMap({
               <Popup>
                 <div className="min-w-[220px] space-y-1.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-[#064E3B] ring-1 ring-emerald-200">
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
                       {categoryLabel}
                     </span>
-                    <span className="font-bold text-[#D97706]">
+                    <span className="font-bold text-[#D97706] dark:text-amber-300">
                       {t("storage.kmAway", { km: fac.distanceKm })}
                     </span>
                   </div>
@@ -314,11 +321,11 @@ export default function ColdStorageMap({
                     </span>
                   </div>
 
-                  <p className="text-sm font-extrabold text-slate-900">
+                  <p className="text-sm font-extrabold text-slate-900 dark:text-slate-50">
                     {fac.name}
                   </p>
                   {fac.address && (
-                    <p className="text-[11px] leading-snug text-slate-600">
+                    <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-300">
                       {fac.address}
                     </p>
                   )}
@@ -328,8 +335,7 @@ export default function ColdStorageMap({
                       href={fac.googleMapsSearchUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{ color: "#0369a1" }}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold underline"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 underline dark:text-sky-300"
                     >
                       {t.storage.checkOnGoogleMaps}
                       <ExternalLink className="h-3 w-3" />
