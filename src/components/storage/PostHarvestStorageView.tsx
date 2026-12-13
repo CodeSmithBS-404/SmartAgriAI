@@ -102,10 +102,11 @@ export function PostHarvestStorageView() {
   const [facilitiesLoading, setFacilitiesLoading] = useState<boolean>(false);
   const [facilitiesError, setFacilitiesError] = useState<string | null>(null);
   const [searchRadiusKm, setSearchRadiusKm] = useState<number>(75);
-  const [liveGps, setLiveGps] = useState<{
+  const [pinOverride, setPinOverride] = useState<{
     lat: number;
     lon: number;
-    cityHint?: string;
+    accuracy?: number;
+    mode: "gps" | "manual";
   } | null>(null);
   const [gpsLocating, setGpsLocating] = useState<boolean>(false);
   const [gpsNotice, setGpsNotice] = useState<string | null>(null);
@@ -114,23 +115,34 @@ export function PostHarvestStorageView() {
     null
   );
   const facilityCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const watchIdRef = useRef<number | null>(null);
+  const watchTimerRef = useRef<number | null>(null);
 
-  // Reset local GPS override when global AppContext location changes
-  const appLocationKey = `${location.lat.toFixed(4)}|${location.lon.toFixed(4)}`;
-  const prevAppLocKeyRef = useRef<string>(appLocationKey);
-  useEffect(() => {
-    if (prevAppLocKeyRef.current !== appLocationKey) {
-      prevAppLocKeyRef.current = appLocationKey;
-      void Promise.resolve().then(() => {
-        setLiveGps(null);
-        setGpsNotice(null);
-      });
+  const clearActiveGpsWatch = useCallback(() => {
+    if (watchTimerRef.current !== null) {
+      window.clearTimeout(watchTimerRef.current);
+      watchTimerRef.current = null;
     }
-  }, [appLocationKey]);
+    if (
+      watchIdRef.current !== null &&
+      typeof navigator !== "undefined" &&
+      navigator.geolocation
+    ) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+  }, []);
 
-  const activeLat = liveGps?.lat ?? location.lat;
-  const activeLon = liveGps?.lon ?? location.lon;
-  const isExactGps = Boolean(liveGps);
+  useEffect(() => {
+    return () => {
+      clearActiveGpsWatch();
+    };
+  }, [clearActiveGpsWatch]);
+
+  const activeLat = pinOverride?.lat ?? location.lat;
+  const activeLon = pinOverride?.lon ?? location.lon;
+  const activePinMode = pinOverride?.mode ?? "app";
+  const activeAccuracy = pinOverride?.accuracy;
 
   // State Mandi Comparison state
   const [cropMandiRecords, setCropMandiRecords] = useState<MandiPriceRecord[]>(
@@ -226,25 +238,95 @@ export function PostHarvestStorageView() {
       return;
     }
 
+    clearActiveGpsWatch();
     setGpsLocating(true);
     setGpsNotice(null);
-    navigator.geolocation.getCurrentPosition(
+
+    let bestReading: { lat: number; lon: number; accuracy: number } | null =
+      null;
+    let windowElapsed = false;
+    let settled = false;
+
+    const finalizeWatch = (reading: {
+      lat: number;
+      lon: number;
+      accuracy: number;
+    }) => {
+      if (settled) return;
+      settled = true;
+      clearActiveGpsWatch();
+      setPinOverride({
+        lat: reading.lat,
+        lon: reading.lon,
+        accuracy: reading.accuracy,
+        mode: "gps",
+      });
+      setGpsLocating(false);
+      showToast(
+        `${t.storage.exactGpsBadge} (${reading.lat.toFixed(4)}, ${reading.lon.toFixed(4)} • ±${Math.round(reading.accuracy)}m)`,
+        "success"
+      );
+    };
+
+    watchTimerRef.current = window.setTimeout(() => {
+      windowElapsed = true;
+      if (bestReading) {
+        finalizeWatch(bestReading);
+      }
+    }, 6000);
+
+    watchIdRef.current = navigator.geolocation.watchPosition(
       (pos) => {
-        setLiveGps({
+        if (settled) return;
+        const acc = Number.isFinite(pos.coords.accuracy)
+          ? pos.coords.accuracy
+          : 9999;
+        const candidate = {
           lat: pos.coords.latitude,
           lon: pos.coords.longitude,
-        });
-        setGpsLocating(false);
-        showToast(t.storage.exactGpsBadge, "success");
+          accuracy: acc,
+        };
+
+        if (!bestReading || acc < bestReading.accuracy) {
+          bestReading = candidate;
+        }
+
+        if (acc <= 100 || windowElapsed) {
+          finalizeWatch(bestReading);
+        }
       },
       () => {
+        if (settled) return;
+        if (bestReading) {
+          finalizeWatch(bestReading);
+          return;
+        }
+        settled = true;
+        clearActiveGpsWatch();
         setGpsLocating(false);
         setGpsNotice(t.storage.gpsPermissionDenied);
         showToast(t.storage.gpsPermissionDenied, "info");
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
-  }, [showError, showToast, t.storage.exactGpsBadge, t.storage.gpsPermissionDenied, t.storage.gpsUnavailable]);
+  }, [
+    clearActiveGpsWatch,
+    showError,
+    showToast,
+    t.storage.exactGpsBadge,
+    t.storage.gpsPermissionDenied,
+    t.storage.gpsUnavailable,
+  ]);
+
+  const handleMoveUserLocation = useCallback(
+    (lat: number, lon: number) => {
+      clearActiveGpsWatch();
+      setGpsLocating(false);
+      setGpsNotice(null);
+      setPinOverride({ lat, lon, mode: "manual" });
+    },
+    [clearActiveGpsWatch]
+  );
 
   const handleSelectFacilityFromMap = useCallback((facilityId: string | null) => {
     setSelectedFacilityId(facilityId);
@@ -915,28 +997,44 @@ export function PostHarvestStorageView() {
                 </h2>
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                    isExactGps
+                    activePinMode === "gps"
                       ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800"
-                      : "bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800"
+                      : activePinMode === "manual"
+                        ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800"
+                        : "bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800"
                   }`}
                 >
                   <span
                     className={`h-2 w-2 rounded-full ${
-                      isExactGps ? "animate-pulse bg-[#10B981]" : "bg-sky-500"
+                      activePinMode === "gps"
+                        ? "animate-pulse bg-[#10B981]"
+                        : activePinMode === "manual"
+                          ? "bg-[#D97706]"
+                          : "bg-sky-500"
                     }`}
                   />
-                  {isExactGps
+                  {activePinMode === "gps"
                     ? t.storage.exactGpsBadge
-                    : t.storage.approxLocationBadge}
+                    : activePinMode === "manual"
+                      ? t.storage.customPinBadge
+                      : t.storage.approxLocationBadge}
+                </span>
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  {activeLat.toFixed(4)}, {activeLon.toFixed(4)}
+                  {typeof activeAccuracy === "number"
+                    ? ` • ±${Math.round(activeAccuracy)}m`
+                    : ""}
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 {t("storage.finderSubtitle", {
                   radius: searchRadiusKm,
-                  location: isExactGps
-                    ? `${activeLat.toFixed(4)}, ${activeLon.toFixed(4)}`
-                    : `${activeCity}, ${activeState}`,
-                })}
+                  location:
+                    activePinMode === "app"
+                      ? `${activeCity}, ${activeState}`
+                      : `${activeLat.toFixed(4)}, ${activeLon.toFixed(4)}`,
+                })}{" "}
+                • {t.storage.dragOrTapHint}
               </p>
             </div>
 
@@ -1018,15 +1116,17 @@ export function PostHarvestStorageView() {
               <ColdStorageMap
                 userLat={activeLat}
                 userLon={activeLon}
-                isExactGps={isExactGps}
+                pinMode={activePinMode}
+                accuracyMeters={activeAccuracy}
                 locationLabel={
-                  isExactGps
-                    ? t.storage.exactGpsBadge
-                    : location.label || `${activeCity}, ${activeState}`
+                  activePinMode === "app"
+                    ? location.label || `${activeCity}, ${activeState}`
+                    : `${activeCity}, ${activeState}`
                 }
                 facilities={facilities}
                 selectedFacilityId={selectedFacilityId}
                 onSelectFacility={handleSelectFacilityFromMap}
+                onMoveUserLocation={handleMoveUserLocation}
               />
             </div>
 

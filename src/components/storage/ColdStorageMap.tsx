@@ -3,11 +3,20 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
+import {
+  MapContainer,
+  Marker,
+  Popup,
+  TileLayer,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
 import { ArrowUpRight, Crosshair, ExternalLink } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { getFacilityStatusDisplay } from "@/lib/cold-storage-status";
 import type { ColdStorageFacility } from "@/lib/types";
+
+export type UserPinMode = "app" | "gps" | "manual";
 
 function createUserLocationIcon(): L.DivIcon {
   return L.divIcon({
@@ -16,7 +25,7 @@ function createUserLocationIcon(): L.DivIcon {
     iconAnchor: [17, 17],
     popupAnchor: [0, -17],
     html: `
-      <div style="position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;">
+      <div style="position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:grab;">
         <span style="position:absolute;width:30px;height:30px;border-radius:9999px;background:rgba(16,185,129,0.35);animation:ping 1.6s cubic-bezier(0,0,0.2,1) infinite;"></span>
         <span style="position:relative;width:16px;height:16px;border-radius:9999px;background:#0284c7;border:3px solid #ffffff;box-shadow:0 2px 8px rgba(2,132,199,0.55);"></span>
       </div>
@@ -45,10 +54,23 @@ function createFacilityPinIcon(active: boolean): L.DivIcon {
   });
 }
 
+function MapClickHandler({
+  onMoveUserLocation,
+}: {
+  onMoveUserLocation: (lat: number, lon: number) => void;
+}) {
+  useMapEvents({
+    click(e) {
+      onMoveUserLocation(e.latlng.lat, e.latlng.lng);
+    },
+  });
+  return null;
+}
+
 function MapController({
   userLat,
   userLon,
-  isExactGps,
+  pinMode,
   facilities,
   selectedFacilityId,
   recenterTrigger,
@@ -56,16 +78,18 @@ function MapController({
 }: {
   userLat: number;
   userLon: number;
-  isExactGps: boolean;
+  pinMode: UserPinMode;
   facilities: ColdStorageFacility[];
   selectedFacilityId: string | null;
   recenterTrigger: number;
   markerRefs: React.MutableRefObject<Record<string, L.Marker | null>>;
 }) {
   const map = useMap();
-  const prevCoordsRef = useRef<{ lat: number; lon: number; gps: boolean } | null>(
-    null
-  );
+  const prevCoordsRef = useRef<{
+    lat: number;
+    lon: number;
+    mode: UserPinMode;
+  } | null>(null);
 
   // Sync view and invalidate size when user coordinates change or map becomes visible
   useEffect(() => {
@@ -74,14 +98,18 @@ function MapController({
       !prev ||
       prev.lat !== userLat ||
       prev.lon !== userLon ||
-      prev.gps !== isExactGps;
+      prev.mode !== pinMode;
 
     if (!prev) {
       map.setView([userLat, userLon], 10);
     } else if (coordsChanged) {
-      map.flyTo([userLat, userLon], 10, { duration: 0.7 });
+      if (pinMode === "manual") {
+        map.panTo([userLat, userLon], { animate: true });
+      } else {
+        map.flyTo([userLat, userLon], 11, { duration: 0.7 });
+      }
     }
-    prevCoordsRef.current = { lat: userLat, lon: userLon, gps: isExactGps };
+    prevCoordsRef.current = { lat: userLat, lon: userLon, mode: pinMode };
 
     map.invalidateSize();
     const timer = window.setTimeout(() => {
@@ -101,23 +129,25 @@ function MapController({
       window.clearTimeout(timer);
       observer?.disconnect();
     };
-  }, [map, userLat, userLon, isExactGps]);
+  }, [map, userLat, userLon, pinMode]);
 
-  // Auto-fit bounds to include user pin + all cold storage markers when facilities load
+  // Auto-fit bounds when facilities load (except while user is fine-tuning manual pin)
   useEffect(() => {
-    if (selectedFacilityId || facilities.length === 0) return;
+    if (selectedFacilityId || facilities.length === 0 || pinMode === "manual") {
+      return;
+    }
     const points: [number, number][] = [
       [userLat, userLon],
       ...facilities.map((f): [number, number] => [f.lat, f.lon]),
     ];
     const bounds = L.latLngBounds(points);
     map.fitBounds(bounds, { padding: [44, 44], maxZoom: 13 });
-  }, [facilities, map, selectedFacilityId, userLat, userLon]);
+  }, [facilities, map, pinMode, selectedFacilityId, userLat, userLon]);
 
   // Recenter smoothly when user clicks "Recenter on My Location"
   useEffect(() => {
     if (recenterTrigger === 0) return;
-    map.flyTo([userLat, userLon], 11, { duration: 0.65 });
+    map.flyTo([userLat, userLon], 12, { duration: 0.65 });
   }, [map, recenterTrigger, userLat, userLon]);
 
   // Fly to selected facility and open its popup
@@ -142,19 +172,23 @@ function MapController({
 export default function ColdStorageMap({
   userLat,
   userLon,
-  isExactGps,
+  pinMode,
+  accuracyMeters,
   locationLabel,
   facilities,
   selectedFacilityId,
   onSelectFacility,
+  onMoveUserLocation,
 }: {
   userLat: number;
   userLon: number;
-  isExactGps: boolean;
+  pinMode: UserPinMode;
+  accuracyMeters?: number;
   locationLabel: string;
   facilities: ColdStorageFacility[];
   selectedFacilityId: string | null;
   onSelectFacility: (facilityId: string | null) => void;
+  onMoveUserLocation: (lat: number, lon: number) => void;
 }) {
   const { t } = useApp();
   const [recenterTrigger, setRecenterTrigger] = useState(0);
@@ -163,6 +197,18 @@ export default function ColdStorageMap({
   const userIcon = useMemo(() => createUserLocationIcon(), []);
   const defaultFacilityIcon = useMemo(() => createFacilityPinIcon(false), []);
   const activeFacilityIcon = useMemo(() => createFacilityPinIcon(true), []);
+
+  const badgeLabel =
+    pinMode === "gps"
+      ? t.storage.exactGpsBadge
+      : pinMode === "manual"
+        ? t.storage.customPinBadge
+        : t.storage.approxLocationBadge;
+
+  const coordText =
+    typeof accuracyMeters === "number"
+      ? `${userLat.toFixed(4)}, ${userLon.toFixed(4)} • ±${Math.round(accuracyMeters)}m`
+      : `${userLat.toFixed(4)}, ${userLon.toFixed(4)}`;
 
   return (
     <div className="relative isolate z-0 h-[380px] w-full overflow-hidden rounded-2xl border border-emerald-900/15 bg-slate-100 shadow-xs dark:border-emerald-400/20 dark:bg-[#0D1512] md:h-[460px]">
@@ -177,38 +223,56 @@ export default function ColdStorageMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
+        <MapClickHandler onMoveUserLocation={onMoveUserLocation} />
+
         <MapController
           userLat={userLat}
           userLon={userLon}
-          isExactGps={isExactGps}
+          pinMode={pinMode}
           facilities={facilities}
           selectedFacilityId={selectedFacilityId}
           recenterTrigger={recenterTrigger}
           markerRefs={markerRefs}
         />
 
-        {/* User Farm Location Pin */}
-        <Marker position={[userLat, userLon]} icon={userIcon}>
+        {/* Draggable User Farm Location Pin */}
+        <Marker
+          position={[userLat, userLon]}
+          icon={userIcon}
+          draggable={true}
+          eventHandlers={{
+            dragend: (e) => {
+              const pos = (e.target as L.Marker).getLatLng();
+              onMoveUserLocation(pos.lat, pos.lng);
+            },
+          }}
+        >
           <Popup>
-            <div className="min-w-[175px] space-y-1 text-xs">
+            <div className="min-w-[190px] space-y-1 text-xs">
               <div className="flex items-center gap-1.5">
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    isExactGps
+                    pinMode === "gps"
                       ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200"
-                      : "bg-sky-50 text-sky-800 ring-1 ring-sky-200"
+                      : pinMode === "manual"
+                        ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200"
+                        : "bg-sky-50 text-sky-800 ring-1 ring-sky-200"
                   }`}
                 >
-                  {isExactGps
-                    ? t.storage.exactGpsBadge
-                    : t.storage.approxLocationBadge}
+                  {badgeLabel}
                 </span>
               </div>
               <p className="font-extrabold text-[#064E3B]">
                 {t.storage.yourFarmLocation}
               </p>
-              <p className="text-slate-600">
-                {locationLabel} ({userLat.toFixed(4)}, {userLon.toFixed(4)})
+              <p className="font-mono text-[11px] text-slate-600">
+                {coordText}
+              </p>
+              {locationLabel && (
+                <p className="text-[11px] text-slate-500">{locationLabel}</p>
+              )}
+              <p className="pt-0.5 text-[10px] italic text-slate-500">
+                {t.storage.dragOrTapHint}
               </p>
             </div>
           </Popup>
@@ -298,7 +362,8 @@ export default function ColdStorageMap({
       {/* Floating Recenter Button */}
       <button
         type="button"
-        onClick={() => {
+        onClick={(e) => {
+          e.stopPropagation();
           onSelectFacility(null);
           setRecenterTrigger((n) => n + 1);
         }}

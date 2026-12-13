@@ -409,7 +409,9 @@ export interface Translations {
     useLiveGps: string;
     gpsLocating: string;
     exactGpsBadge: string;
+    customPinBadge: string;
     approxLocationBadge: string;
+    dragOrTapHint: string;
     radiusLabel: string;
     kmUnit: string;
     statusOpenNow: string;
@@ -912,7 +914,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       useLiveGps: "Use My Live GPS",
       gpsLocating: "Detecting GPS...",
       exactGpsBadge: "Exact GPS",
+      customPinBadge: "Custom Map Pin",
       approxLocationBadge: "Approximate City/IP Location",
+      dragOrTapHint: "Drag pin or tap anywhere on the map to adjust",
       radiusLabel: "Radius:",
       kmUnit: "km",
       statusOpenNow: "Open Now",
@@ -1422,7 +1426,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       useLiveGps: "मेरा लाइव GPS उपयोग करें",
       gpsLocating: "GPS खोजा जा रहा है...",
       exactGpsBadge: "सटीक GPS",
+      customPinBadge: "कस्टम मानचित्र पिन",
       approxLocationBadge: "अनुमानित शहर/IP स्थान",
+      dragOrTapHint: "स्थान बदलने के लिए पिन खींचें या मानचित्र पर टैप करें",
       radiusLabel: "दायरा:",
       kmUnit: "किमी",
       statusOpenNow: "अभी खुला है",
@@ -1934,7 +1940,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       useLiveGps: "আমার লাইভ GPS ব্যবহার করুন",
       gpsLocating: "GPS খোঁজা হচ্ছে...",
       exactGpsBadge: "সঠিক GPS",
+      customPinBadge: "কাস্টম ম্যাপ পিন",
       approxLocationBadge: "আনুমানিক শহর/IP অবস্থান",
+      dragOrTapHint: "অবস্থান ঠিক করতে পিনটি টানুন বা মানচিত্রে ট্যাপ করুন",
       radiusLabel: "ব্যাসার্ধ:",
       kmUnit: "কিমি",
       statusOpenNow: "এখন খোলা",
