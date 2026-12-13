@@ -85,7 +85,7 @@ function ProfileEditorForm({
           placeholder={t.history.fullNamePlaceholder}
           value={draft.fullName}
           onChange={(e) => setDraft((p) => ({ ...p, fullName: e.target.value }))}
-          className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-[#10B981]"
+          className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#1B4332] focus:outline-none dark:border-slate-700 dark:focus:border-[#10B981] sm:text-sm"
         />
       </div>
 
@@ -180,7 +180,7 @@ function ProfileEditorForm({
                 acreage: Number(e.target.value) || 1,
               }))
             }
-            className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-[#10B981]"
+            className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#1B4332] focus:outline-none dark:border-slate-700 dark:focus:border-[#10B981] sm:text-sm"
           />
         </div>
 
@@ -335,8 +335,8 @@ export function HistoryProfileView() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-5">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+        <div className="min-w-0 md:col-span-5">
           {profileError && (
             <div
               role="alert"
@@ -372,7 +372,7 @@ export function HistoryProfileView() {
           )}
         </div>
 
-        <div className="lg:col-span-7">
+        <div className="min-w-0 md:col-span-7">
           <div className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A]">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-lg font-bold text-[#1B4332] dark:text-emerald-300">

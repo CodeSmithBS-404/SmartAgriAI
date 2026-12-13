@@ -267,10 +267,10 @@ export function LocationAutocomplete({
             aria-expanded={open}
             aria-controls="location-suggestions-listbox"
             aria-autocomplete="list"
-            className={`w-full rounded-xl border border-emerald-900/15 bg-white font-semibold text-slate-900 shadow-xs placeholder:text-slate-400 transition-colors focus:border-[#064E3B] focus:outline-none dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-emerald-50 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] ${
+            className={`w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] font-semibold text-[var(--input-text)] shadow-xs placeholder:text-slate-400 transition-colors focus:border-[#064E3B] focus:outline-none dark:border-emerald-400/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] ${
               compact
                 ? "py-1.5 pl-8 pr-8 text-xs sm:text-sm"
-                : "py-2.5 pl-10 pr-9 text-sm"
+                : "min-h-[44px] py-2.5 pl-10 pr-9 text-base sm:text-sm"
             }`}
           />
           {searching && (

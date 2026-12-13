@@ -171,7 +171,7 @@ export default function SignupPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder={t.auth.fullNamePlaceholder}
-                  className="w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-3.5 text-sm font-medium text-[var(--input-text)] placeholder:text-slate-400 transition focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-emerald-400/20 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20"
+                  className="min-h-[46px] w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-3.5 text-base font-medium text-[var(--input-text)] placeholder:text-slate-400 transition focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-emerald-400/20 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20 sm:text-sm"
                 />
               </div>
             </div>
@@ -224,7 +224,7 @@ export default function SignupPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t.auth.emailPlaceholder}
-                  className="w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-3.5 text-sm font-medium text-[var(--input-text)] placeholder:text-slate-400 transition focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-emerald-400/20 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20"
+                  className="min-h-[46px] w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-3.5 text-base font-medium text-[var(--input-text)] placeholder:text-slate-400 transition focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-emerald-400/20 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20 sm:text-sm"
                 />
               </div>
             </div>
@@ -247,7 +247,7 @@ export default function SignupPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={t.auth.passwordHint}
-                  className="w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-10 text-sm font-medium text-[var(--input-text)] placeholder:text-slate-400 transition focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-emerald-400/20 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20"
+                  className="min-h-[46px] w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-12 text-base font-medium text-[var(--input-text)] placeholder:text-slate-400 transition focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-emerald-400/20 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20 sm:text-sm"
                 />
                 <button
                   type="button"
@@ -255,7 +255,7 @@ export default function SignupPage() {
                   aria-label={
                     showPassword ? t.auth.hidePassword : t.auth.showPassword
                   }
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-[#064E3B] dark:hover:text-emerald-300"
+                  className="absolute right-1 top-1/2 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition hover:text-[#064E3B] dark:hover:text-emerald-300"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />

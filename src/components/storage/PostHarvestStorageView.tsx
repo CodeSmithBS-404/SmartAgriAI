@@ -729,10 +729,10 @@ export function PostHarvestStorageView() {
       </div>
 
       {/* Section 1: Sell Now vs Store AI Recommendation Engine */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
         <form
           onSubmit={handleAnalyzeMarket}
-          className="space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] lg:col-span-5"
+          className="min-w-0 space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] md:col-span-5"
         >
           <div>
             <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
@@ -888,7 +888,7 @@ export function PostHarvestStorageView() {
           </button>
         </form>
 
-        <div className="lg:col-span-7">
+        <div className="min-w-0 md:col-span-7">
           {adviceLoading ? (
             <div className="space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A]">
               <div className="shimmer-skeleton h-7 w-1/3 rounded-lg" />
@@ -1189,9 +1189,9 @@ export function PostHarvestStorageView() {
               {/* City / Mandi Search Bar */}
               <form
                 onSubmit={(e) => void handleCitySearch(e)}
-                className="flex items-center rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] p-0.5 focus-within:border-[#064E3B] focus-within:ring-2 focus-within:ring-[#10B981]/20 dark:border-emerald-400/20 dark:focus-within:border-[#10B981]"
+                className="flex w-full items-center rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] p-0.5 focus-within:border-[#064E3B] focus-within:ring-2 focus-within:ring-[#10B981]/20 dark:border-emerald-400/20 dark:focus-within:border-[#10B981] sm:w-auto"
               >
-                <div className="relative flex items-center">
+                <div className="relative flex min-w-0 flex-1 items-center">
                   <Search className="pointer-events-none ml-2.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
                   <input
                     type="text"
@@ -1199,7 +1199,7 @@ export function PostHarvestStorageView() {
                     onChange={(e) => setCitySearchQuery(e.target.value)}
                     placeholder={t.storage.citySearchPlaceholder}
                     aria-label={t.storage.citySearchPlaceholder}
-                    className="w-40 bg-transparent px-2 py-1 text-xs font-medium text-[var(--input-text)] placeholder:text-slate-400 focus:outline-none sm:w-52 dark:placeholder:text-slate-500"
+                    className="min-w-0 flex-1 bg-transparent px-2 py-1 text-base font-medium text-[var(--input-text)] placeholder:text-slate-400 focus:outline-none dark:placeholder:text-slate-500 sm:w-48 sm:text-xs"
                   />
                 </div>
                 <button
@@ -1290,9 +1290,9 @@ export function PostHarvestStorageView() {
             </p>
           )}
 
-          <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-12">
             {/* Interactive Leaflet Map (waits for initial live GPS lock or fallback) */}
-            <div className="lg:col-span-7">
+            <div className="min-w-0 md:col-span-7">
               {!gpsResolved ? (
                 <div className="flex h-[380px] w-full flex-col items-center justify-center rounded-2xl border border-emerald-900/15 bg-[#FAFBF7] p-6 text-center dark:border-emerald-400/20 dark:bg-[#0D1512] md:h-[460px]">
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
@@ -1324,7 +1324,7 @@ export function PostHarvestStorageView() {
             </div>
 
             {/* Facility List + Status Badges + Google Maps Fallback */}
-            <div className="flex flex-col gap-3 lg:col-span-5">
+            <div className="flex min-w-0 flex-col gap-3 md:col-span-5">
               {facilitiesError && (
                 <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:ring-amber-800">
                   {facilitiesError}

@@ -130,7 +130,7 @@ function LoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t.auth.emailPlaceholder}
-              className="w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-3.5 text-sm font-medium text-[var(--input-text)] placeholder:text-[#869B8D] transition focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-emerald-400/20 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20"
+              className="min-h-[46px] w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-3.5 text-base font-medium text-[var(--input-text)] placeholder:text-[#869B8D] transition focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-emerald-400/20 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20 sm:text-sm"
             />
           </div>
         </div>
@@ -152,7 +152,7 @@ function LoginForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={t.auth.passwordPlaceholder}
-              className="w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-10 text-sm font-medium text-[var(--input-text)] placeholder:text-[#869B8D] transition focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-emerald-400/20 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20"
+              className="min-h-[46px] w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-12 text-base font-medium text-[var(--input-text)] placeholder:text-[#869B8D] transition focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-emerald-400/20 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20 sm:text-sm"
             />
             <button
               type="button"
@@ -160,7 +160,7 @@ function LoginForm() {
               aria-label={
                 showPassword ? t.auth.hidePassword : t.auth.showPassword
               }
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B8273] transition hover:text-[#1B4332] dark:text-slate-400 dark:hover:text-emerald-300"
+              className="absolute right-1 top-1/2 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-lg text-[#6B8273] transition hover:text-[#1B4332] dark:text-slate-400 dark:hover:text-emerald-300"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" />
@@ -212,7 +212,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#F7F9F4] dark:bg-slate-950">
+        <div className="flex min-h-[100dvh] items-center justify-center bg-[#F7F9F4] dark:bg-slate-950">
           <Loader2 className="h-6 w-6 animate-spin text-[#1B4332] dark:text-emerald-300" />
         </div>
       }

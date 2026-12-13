@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Noto_Sans_Bengali,
   Noto_Sans_Devanagari,
@@ -25,6 +25,11 @@ const notoSansBengali = Noto_Sans_Bengali({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
   title: "SmartAgri AI — Smart Agriculture Assistant",
   description:
@@ -42,12 +47,12 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plusJakartaSans.variable} ${notoSansDevanagari.variable} ${notoSansBengali.variable}`}
+      className={`${plusJakartaSans.variable} ${notoSansDevanagari.variable} ${notoSansBengali.variable} max-w-full overflow-x-hidden`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="font-sans antialiased">
+      <body className="max-w-full overflow-x-hidden font-sans antialiased">
         <AppProvider>{children}</AppProvider>
       </body>
     </html>

@@ -1,9 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import {
-  ArrowLeft,
   Languages,
   Moon,
   ScanLine,
@@ -46,7 +44,7 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
   ];
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F8F9F4] px-4 py-8 dark:bg-[#0D1512] sm:px-6">
+    <div className="relative flex min-h-[100dvh] max-w-full items-center justify-center overflow-x-hidden bg-[#F8F9F4] px-4 py-6 dark:bg-[#0D1512] sm:px-6">
       {/* Subtle Botanical Ambient Glows */}
       <div
         aria-hidden="true"
@@ -57,9 +55,9 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
         className="pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-teal-400/15 blur-3xl dark:bg-teal-600/10"
       />
 
-      <div className="animate-fade-slide-up relative z-10 grid w-full max-w-5xl overflow-hidden rounded-3xl border border-emerald-900/10 bg-white/85 shadow-xl backdrop-blur-xl dark:border-emerald-400/15 dark:bg-[#131E1A]/90 lg:grid-cols-12">
+      <div className="animate-fade-slide-up relative z-10 grid w-full max-w-5xl overflow-hidden rounded-3xl border border-emerald-900/10 bg-white/85 shadow-xl backdrop-blur-xl dark:border-emerald-400/15 dark:bg-[#131E1A]/90 md:grid-cols-12">
         {/* Desktop Botanical Brand Showcase */}
-        <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#064E3B] via-[#065F46] to-[#043B2D] p-9 text-white lg:col-span-6 lg:flex">
+        <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#064E3B] via-[#065F46] to-[#043B2D] p-8 text-white md:col-span-6 md:flex lg:p-9">
           <WheatStalkFlourish
             sway
             className="absolute -bottom-6 -right-6 h-48 w-40 text-emerald-300 opacity-15"
@@ -67,20 +65,12 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
           <LeafSproutFlourish className="absolute -left-4 top-20 h-28 w-28 text-emerald-200 opacity-10" />
 
           <div className="relative z-10">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-emerald-100 backdrop-blur-md transition hover:bg-white/20"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {t.auth.backHome}
-            </Link>
-
-            <div className="mt-8 inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-200 ring-1 ring-emerald-300/25">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-200 ring-1 ring-emerald-300/25">
               <Sparkles className="h-3.5 w-3.5 text-[#10B981]" />
               {t.auth.showcaseBadge}
             </div>
 
-            <h2 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white">
+            <h2 className="mt-5 text-2xl font-extrabold leading-tight tracking-tight text-white lg:text-3xl">
               {t.auth.showcaseHeading}
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-emerald-100/85">
@@ -107,34 +97,31 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
         </aside>
 
         {/* Auth Form Side */}
-        <div className="relative p-6 sm:p-8 lg:col-span-6 lg:p-10">
-          <div className="flex items-center justify-between gap-3">
-            <Link
-              href="/"
-              className="group flex cursor-pointer items-center gap-3 rounded-xl transition duration-300 hover:opacity-90"
-            >
-              <div className="flex h-11 w-11 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] text-white shadow-xs transition-transform duration-300 group-hover:scale-105 dark:bg-emerald-600">
+        <div className="relative min-w-0 p-5 sm:p-8 md:col-span-6 lg:p-10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] text-white shadow-xs dark:bg-emerald-600">
                 <Sprout className="h-6 w-6 text-[#10B981] dark:text-white" />
               </div>
-              <div>
-                <h1 className="text-xl font-extrabold text-[#064E3B] dark:text-emerald-300">
+              <div className="min-w-0">
+                <h1 className="truncate text-xl font-extrabold text-[#064E3B] dark:text-emerald-300">
                   SmartAgri AI
                 </h1>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
                   {tagline}
                 </p>
               </div>
-            </Link>
+            </div>
 
-            <div className="flex items-center gap-2">
-              <LanguageSwitcher compactMobile toastOnSwitch={false} />
+            <div className="flex shrink-0 items-center gap-2">
+              <LanguageSwitcher compactMobile tallTouch toastOnSwitch={false} />
               <button
                 type="button"
                 onClick={toggleTheme}
                 aria-label={
                   theme === "dark" ? t.common.switchToLight : t.common.switchToDark
                 }
-                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] text-[#064E3B] transition hover:bg-emerald-50 dark:border-emerald-400/20 dark:text-amber-300 dark:hover:bg-slate-800"
+                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] text-[#064E3B] transition hover:bg-emerald-50 dark:border-emerald-400/20 dark:text-amber-300 dark:hover:bg-slate-800"
               >
                 {theme === "dark" ? (
                   <Sun className="h-4 w-4" />

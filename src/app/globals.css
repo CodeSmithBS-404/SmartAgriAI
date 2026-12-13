@@ -31,6 +31,8 @@
 
 html,
 body {
+  max-width: 100%;
+  overflow-x: hidden;
   background-color: var(--bg-canvas);
   color: #0f172a;
   font-family:
@@ -86,6 +88,67 @@ body {
 
 .animate-scan-laser {
   animation: scan-laser 1.8s ease-in-out infinite;
+}
+
+@keyframes dot-spin-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dot-spin-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes dot-ripple {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 0.18;
+  }
+  100% {
+    transform: scale(1.3);
+    opacity: 0;
+  }
+}
+
+@keyframes dot-pulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+.animate-dot-spin-cw {
+  animation: dot-spin-cw 14s linear infinite;
+}
+
+.animate-dot-spin-ccw {
+  animation: dot-spin-ccw 10s linear infinite;
+}
+
+.animate-dot-ripple {
+  animation: dot-ripple 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-dot-pulse {
+  animation: dot-pulse 1.8s ease-in-out infinite;
 }
 
 @keyframes shimmer {
@@ -144,6 +207,10 @@ body {
   .animate-botanical-sway,
   .animate-fade-slide-up,
   .animate-scan-laser,
+  .animate-dot-spin-cw,
+  .animate-dot-spin-ccw,
+  .animate-dot-ripple,
+  .animate-dot-pulse,
   .shimmer-skeleton {
     animation: none !important;
   }

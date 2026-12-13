@@ -27,28 +27,28 @@ export function TopBar() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-emerald-900/10 bg-[#FAFBF7]/95 backdrop-blur-md transition-colors duration-300 dark:border-emerald-400/15 dark:bg-[#0D1512]/95">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:gap-3 sm:px-6">
         {/* Clickable Mobile Brand Logo + Heading */}
         <Link
           href="/dashboard"
           onClick={() => setActiveTab("dashboard")}
-          className="group flex cursor-pointer items-center gap-2.5 rounded-xl pr-1 transition duration-300 hover:opacity-90 md:hidden"
+          className="group flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl pr-1 transition duration-300 hover:opacity-90 md:hidden"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] text-white shadow-sm transition-transform duration-300 group-hover:scale-105 dark:bg-emerald-600">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] text-white shadow-sm transition-transform duration-300 group-hover:scale-105 dark:bg-emerald-600">
             <Sprout className="h-5 w-5 text-[#10B981] dark:text-white" />
           </div>
-          <div>
-            <p className="text-sm font-extrabold leading-tight text-[#064E3B] dark:text-emerald-300">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-extrabold leading-tight text-[#064E3B] dark:text-emerald-300">
               {t.appName}
             </p>
-            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
               {t.tagline}
             </p>
           </div>
         </Link>
 
         {/* Fast-Typing City / PIN Autocomplete + GPS Auto-Detect */}
-        <div className="min-w-[230px] flex-1 sm:max-w-md">
+        <div className="order-3 w-full min-w-0 md:order-none md:w-auto md:min-w-[200px] md:max-w-md md:flex-1">
           <LocationAutocomplete
             compact
             showSearchButton
@@ -65,7 +65,7 @@ export function TopBar() {
         </div>
 
         {/* Right Controls: User Full Name, Theme Toggle, Language Switcher, Sign Out */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <div className="hidden items-center gap-1.5 rounded-xl border border-emerald-900/10 bg-white px-3 py-1.5 text-xs font-bold text-[#064E3B] shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-emerald-300 lg:inline-flex">
             <User className="h-3.5 w-3.5 text-[#10B981]" />
             <span className="max-w-[140px] truncate">{displayName}</span>

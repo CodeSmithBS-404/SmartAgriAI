@@ -259,7 +259,7 @@ export function DashboardView() {
       </section>
 
       {/* 4 KPI Cards */}
-      <section className="animate-fade-slide-up grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="animate-fade-slide-up grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <button
           type="button"
           onClick={() => setActiveTab("advisor")}
@@ -688,7 +688,7 @@ export function DashboardView() {
         <h2 className="mb-3 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
           {t.dashboard.quickActionsTitle}
         </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
           {[
             {
               tab: "scanner" as const,

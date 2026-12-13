@@ -119,10 +119,10 @@ export function DiagnosisReportCard({
               <button
                 type="button"
                 onClick={onTryAnotherPhoto}
-                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#043b2d] sm:text-sm"
+                className="mt-4 inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-emerald-300/40 bg-emerald-500/85 px-5 py-3 text-xs font-bold text-white shadow-[0_8px_24px_rgba(16,185,129,0.28)] ring-1 ring-inset ring-white/25 backdrop-blur-xl transition-all hover:bg-emerald-500 active:scale-[0.97] sm:text-sm"
               >
-                <Camera className="h-4 w-4 text-[#10B981]" />
-                {t.scanner.tryAnotherPhoto}
+                <Camera className="h-4 w-4" />
+                <span>{t.scanner.tryAnotherPhoto}</span>
               </button>
             )}
           </div>
@@ -438,14 +438,16 @@ export function DiagnosisReportCard({
       </div>
 
       {(onResetScanner || onTryAnotherPhoto) && (
-        <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+        <div className="mt-3 rounded-3xl bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-emerald-900/10 p-2 dark:from-emerald-950/60 dark:to-slate-900/70">
           <button
             type="button"
             onClick={onResetScanner ?? onTryAnotherPhoto}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-4 py-2.5 text-xs font-bold text-[#064E3B] transition hover:bg-emerald-50 dark:border-emerald-400/20 dark:bg-[#0D1512] dark:text-emerald-300 dark:hover:bg-emerald-950/60 sm:text-sm"
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-white/40 bg-white/25 px-5 py-3 text-xs font-bold text-[#064E3B] shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-inset ring-white/30 backdrop-blur-xl transition-all hover:bg-white/45 active:scale-[0.97] dark:border-white/15 dark:bg-slate-900/45 dark:text-emerald-200 dark:ring-white/10 dark:hover:bg-slate-900/65 sm:text-sm"
           >
-            <RotateCcw className="h-4 w-4 text-[#10B981]" />
-            {t.scanner.scanAnotherLeaf} · {t.scanner.clearAndReset}
+            <RotateCcw className="h-4 w-4 shrink-0 text-[#10B981]" />
+            <span>
+              {t.scanner.scanAnotherLeaf} · {t.scanner.clearAndReset}
+            </span>
           </button>
         </div>
       )}

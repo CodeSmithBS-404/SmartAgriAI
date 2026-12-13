@@ -91,7 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="flex min-h-screen bg-[#F8F9F4] text-slate-900 dark:bg-[#0D1512] dark:text-emerald-50">
+    <div className="flex min-h-[100dvh] max-w-full overflow-x-hidden bg-[#F8F9F4] text-slate-900 dark:bg-[#0D1512] dark:text-emerald-50">
       <InactivityGuard />
       {/* Desktop Collapsible Sidebar */}
       <aside
@@ -264,7 +264,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </AnimatePresence>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-5 sm:px-6 md:pb-10">
+        <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-hidden px-4 pb-24 pt-5 sm:px-6 md:pb-10">
           <div key={activeTab} className="animate-fade-slide-up">
             {children}
           </div>

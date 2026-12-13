@@ -25,6 +25,29 @@ import { DiagnosisReportCard } from "./DiagnosisReportCard";
 const MAX_DIMENSION = 1024;
 const MAX_PAYLOAD_BYTES = 480 * 1024; // Keep strictly under 500 KB
 
+function buildRingDots(count: number, radius: number) {
+  return Array.from({ length: count }, (_, idx) => {
+    const angle = (idx / count) * Math.PI * 2;
+    return {
+      cx: Number((100 + Math.cos(angle) * radius).toFixed(2)),
+      cy: Number((100 + Math.sin(angle) * radius).toFixed(2)),
+    };
+  });
+}
+
+const OUTER_SCAN_DOTS = buildRingDots(20, 74);
+const MIDDLE_SCAN_DOTS = buildRingDots(14, 50);
+const INNER_SCAN_DOTS = buildRingDots(8, 27);
+
+const LIQUID_GLASS_PILL =
+  "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-white/25 dark:bg-slate-900/45 px-5 py-3 text-xs font-bold text-[#064E3B] dark:text-emerald-200 backdrop-blur-xl border border-white/40 dark:border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-inset ring-white/30 dark:ring-white/10 hover:bg-white/45 dark:hover:bg-slate-900/65 active:scale-[0.97] transition-all sm:text-sm";
+
+const LIQUID_GLASS_DANGER_PILL =
+  "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-white/25 dark:bg-slate-900/45 px-5 py-3 text-xs font-bold text-[#DC2626] dark:text-red-300 backdrop-blur-xl border border-white/40 dark:border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-inset ring-white/30 dark:ring-white/10 hover:bg-red-500/15 dark:hover:bg-red-950/50 active:scale-[0.97] transition-all disabled:opacity-50 disabled:cursor-not-allowed sm:text-sm";
+
+const LIQUID_GLASS_PRIMARY_CTA =
+  "inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-emerald-500/85 hover:bg-emerald-500 px-5 py-3 text-sm font-bold text-white backdrop-blur-xl border border-emerald-300/40 shadow-[0_8px_24px_rgba(16,185,129,0.28)] ring-1 ring-inset ring-white/25 active:scale-[0.97] transition-all disabled:scale-100 disabled:bg-slate-300/60 dark:disabled:bg-slate-800/60 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:border-white/30 dark:disabled:border-white/10 disabled:shadow-none disabled:cursor-not-allowed";
+
 async function compressImageToJpeg(
   dataUrl: string
 ): Promise<{ jpegDataUrl: string; base64: string } | undefined> {
@@ -254,8 +277,8 @@ export function LeafScannerView() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="space-y-5 lg:col-span-5">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+        <div className="min-w-0 space-y-5 md:col-span-5">
           {/* Camera-First Mobile Capture + Desktop Drag-and-Drop Zone */}
           <div
             onDragOver={(e) => {
@@ -329,11 +352,66 @@ export function LeafScannerView() {
               )}
 
               {analyzing && (
-                <div className="absolute inset-0 bg-[#064E3B]/30 backdrop-blur-[1.5px]">
-                  <div className="animate-scan-laser absolute left-0 right-0 h-1.5 bg-gradient-to-r from-transparent via-emerald-300 to-transparent shadow-[0_0_20px_5px_rgba(16,185,129,0.85)]" />
+                <div className="absolute inset-0 flex items-center justify-center bg-black/25 backdrop-blur-[2px]">
+                  <div
+                    aria-hidden="true"
+                    className="animate-dot-ripple pointer-events-none absolute h-44 w-44 rounded-full border border-emerald-300/60 bg-emerald-400/10"
+                  />
+                  <svg
+                    viewBox="0 0 200 200"
+                    aria-hidden="true"
+                    className="pointer-events-none h-44 w-44 drop-shadow-[0_0_12px_rgba(16,185,129,0.75)] sm:h-48 sm:w-48"
+                  >
+                    <g className="origin-center animate-dot-spin-cw">
+                      {OUTER_SCAN_DOTS.map((dot, idx) => (
+                        <circle
+                          key={`o-${idx}`}
+                          cx={dot.cx}
+                          cy={dot.cy}
+                          r={idx % 2 === 0 ? 3.2 : 2.2}
+                          fill={idx % 2 === 0 ? "#34D399" : "#2DD4BF"}
+                          opacity={0.9}
+                        />
+                      ))}
+                    </g>
+                    <g className="origin-center animate-dot-spin-ccw">
+                      {MIDDLE_SCAN_DOTS.map((dot, idx) => (
+                        <circle
+                          key={`m-${idx}`}
+                          cx={dot.cx}
+                          cy={dot.cy}
+                          r={2.8}
+                          fill="#10B981"
+                          opacity={0.95}
+                        />
+                      ))}
+                    </g>
+                    <g className="origin-center animate-dot-pulse">
+                      {INNER_SCAN_DOTS.map((dot, idx) => (
+                        <circle
+                          key={`i-${idx}`}
+                          cx={dot.cx}
+                          cy={dot.cy}
+                          r={2.4}
+                          fill="#A7F3D0"
+                        />
+                      ))}
+                      <circle cx={100} cy={100} r={5} fill="#34D399" />
+                      <circle
+                        cx={100}
+                        cy={100}
+                        r={12}
+                        fill="none"
+                        stroke="#6EE7B7"
+                        strokeOpacity={0.65}
+                        strokeWidth={1.5}
+                      />
+                    </g>
+                  </svg>
+
                   <div className="absolute inset-x-3 bottom-3 flex flex-col items-center gap-1.5">
-                    <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-400/30 bg-[#064E3B]/95 px-4 py-1.5 text-xs font-bold text-white shadow-lg">
-                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#10B981]" />
+                    <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/35 bg-white/20 px-4 py-1.5 text-xs font-bold text-white shadow-[0_8px_24px_rgba(0,0,0,0.22)] ring-1 ring-inset ring-white/25 backdrop-blur-xl">
+                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-emerald-300" />
                       <span className="truncate">{scanSteps[scanStepIndex]}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -365,100 +443,102 @@ export function LeafScannerView() {
               </p>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleFile(file);
-                }}
-              />
-              <input
-                ref={cameraInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleFile(file);
-                }}
-              />
+            <div className="mt-4 space-y-2.5 rounded-3xl bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-emerald-900/10 p-2.5 dark:from-emerald-950/60 dark:to-slate-900/70">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleFile(file);
+                  }}
+                />
+                <input
+                  ref={cameraInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleFile(file);
+                  }}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => cameraInputRef.current?.click()}
+                  className={`${LIQUID_GLASS_PILL} w-full text-amber-800 dark:text-amber-300`}
+                >
+                  <Camera className="h-4 w-4 shrink-0 text-[#D97706] dark:text-amber-300" />
+                  <span className="truncate">{t.scanner.scanCameraBtn}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className={`${LIQUID_GLASS_PILL} w-full`}
+                >
+                  <ImagePlus className="h-4 w-4 shrink-0 text-[#10B981]" />
+                  <span className="truncate">{t.scanner.browseFiles}</span>
+                </button>
+              </div>
+
+              {previewUrl && (
+                <button
+                  type="button"
+                  disabled={analyzing}
+                  onClick={handleRemoveImage}
+                  className={`${LIQUID_GLASS_DANGER_PILL} w-full`}
+                >
+                  <Trash2 className="h-4 w-4 shrink-0" />
+                  <span>{t.scanner.removeImage}</span>
+                </button>
+              )}
+
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-900 ring-1 ring-red-200 dark:bg-red-950/70 dark:text-red-200 dark:ring-red-800"
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                    <span>{errorMsg}</span>
+                  </div>
+                  {previewUrl && (
+                    <button
+                      type="button"
+                      disabled={analyzing}
+                      onClick={() => void runDiagnosis(previewUrl)}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#064E3B] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#043b2d] disabled:opacity-50"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                      {t.common.retry}
+                    </button>
+                  )}
+                </div>
+              )}
 
               <button
                 type="button"
-                onClick={() => cameraInputRef.current?.click()}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs font-extrabold text-[#D97706] ring-1 ring-amber-200 transition hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800 dark:hover:bg-amber-950"
+                disabled={!previewUrl || analyzing}
+                onClick={() => void runDiagnosis(previewUrl)}
+                className={LIQUID_GLASS_PRIMARY_CTA}
               >
-                <Camera className="h-4 w-4" />
-                {t.scanner.scanCameraBtn}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-xs font-bold text-[#064E3B] ring-1 ring-slate-200 transition hover:bg-slate-100 dark:bg-slate-800 dark:text-emerald-300 dark:ring-slate-700 dark:hover:bg-slate-700"
-              >
-                <ImagePlus className="h-4 w-4 text-[#10B981]" />
-                {t.scanner.browseFiles}
+                {analyzing ? (
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                ) : (
+                  <ScanLine
+                    className={`h-4 w-4 shrink-0 ${
+                      !previewUrl ? "text-slate-400" : "text-white"
+                    }`}
+                  />
+                )}
+                <span>{analyzing ? t.scanner.analyzing : t.scanner.analyzeBtn}</span>
               </button>
             </div>
-
-            {previewUrl && (
-              <button
-                type="button"
-                disabled={analyzing}
-                onClick={handleRemoveImage}
-                className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50/70 px-3 py-2 text-xs font-bold text-[#DC2626] transition hover:bg-red-100 disabled:opacity-50 dark:border-red-800/70 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                {t.scanner.removeImage}
-              </button>
-            )}
-
-            {errorMsg && (
-              <div
-                role="alert"
-                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-900 ring-1 ring-red-200"
-              >
-                <div className="flex items-start gap-2">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
-                  <span>{errorMsg}</span>
-                </div>
-                {previewUrl && (
-                  <button
-                    type="button"
-                    disabled={analyzing}
-                    onClick={() => void runDiagnosis(previewUrl)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#064E3B] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#043b2d] disabled:opacity-50"
-                  >
-                    <RefreshCw className="h-3 w-3" />
-                    {t.common.retry}
-                  </button>
-                )}
-              </div>
-            )}
-
-            <button
-              type="button"
-              disabled={!previewUrl || analyzing}
-              onClick={() => void runDiagnosis(previewUrl)}
-              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] px-4 py-3 text-sm font-bold text-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#043b2d] hover:shadow-[0_10px_24px_-8px_rgba(16,185,129,0.45)] disabled:translate-y-0 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:opacity-60 disabled:shadow-none dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
-            >
-              {analyzing ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <ScanLine
-                  className={`h-4 w-4 ${
-                    !previewUrl ? "text-slate-400" : "text-[#10B981]"
-                  }`}
-                />
-              )}
-              {analyzing ? t.scanner.analyzing : t.scanner.analyzeBtn}
-            </button>
           </div>
 
           {/* Sample Leaf Inputs */}
@@ -467,7 +547,7 @@ export function LeafScannerView() {
               <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
               {t.scanner.sampleLeavesTitle}
             </h2>
-            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:grid-cols-1">
+            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3 md:grid-cols-1">
               {SAMPLE_LEAF_PRESETS.map((preset) => {
                 const isSelected = selectedSampleId === preset.id;
                 const localizedSample =
@@ -517,7 +597,7 @@ export function LeafScannerView() {
           </div>
         </div>
 
-        <div className="lg:col-span-7">
+        <div className="min-w-0 md:col-span-7">
           {analyzing ? (
             <div className="space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A]">
               <div className="shimmer-skeleton h-6 w-1/3 rounded-lg" />

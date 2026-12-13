@@ -9,9 +9,11 @@ import type { Language } from "@/lib/types";
 export function LanguageSwitcher({
   compactMobile = false,
   toastOnSwitch = true,
+  tallTouch = false,
 }: {
   compactMobile?: boolean;
   toastOnSwitch?: boolean;
+  tallTouch?: boolean;
 }) {
   const { language, setLanguage, showToast, t } = useApp();
 
@@ -39,7 +41,9 @@ export function LanguageSwitcher({
                 );
               }
             }}
-            className={`rounded-lg px-2 py-1 text-xs font-semibold transition-all sm:px-2.5 ${
+            className={`inline-flex items-center justify-center rounded-lg px-2.5 text-xs font-semibold transition-all ${
+              tallTouch ? "min-h-[44px]" : "py-1"
+            } ${
               active
                 ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-600"
                 : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
