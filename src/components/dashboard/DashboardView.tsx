@@ -41,17 +41,20 @@ import { WeatherForecastChart } from "./WeatherForecastChart";
 
 const TICKER_INTERVAL_MS = 4500;
 
-function computeRecordTrend(record: MandiPriceRecord): {
+function computeRecordTrend(
+  record: MandiPriceRecord,
+  steadyLabel: string
+): {
   label: string;
   positive: boolean;
 } {
   const mid = (record.minPrice + record.maxPrice) / 2;
   if (!mid || !Number.isFinite(mid)) {
-    return { label: "Steady", positive: true };
+    return { label: steadyLabel, positive: true };
   }
   const diffPct = ((record.modalPrice - mid) / mid) * 100;
   if (Math.abs(diffPct) < 0.4) {
-    return { label: "Steady", positive: true };
+    return { label: steadyLabel, positive: true };
   }
   const sign = diffPct > 0 ? "+" : "";
   return {
@@ -93,7 +96,7 @@ export function DashboardView() {
         ? t.greetingAfternoon
         : t.greetingEvening;
 
-  const firstName = displayName.split(" ")[0] || "Farmer";
+  const firstName = displayName.split(" ")[0] || t.common.farmerFallback;
 
   // Build up to 6 diverse crops for the user's selected location for the rotating feed
   const tickerItems = useMemo(() => {
@@ -133,7 +136,9 @@ export function DashboardView() {
   const activeTickerIdx =
     tickerItems.length > 0 ? tickerIndex % tickerItems.length : 0;
   const activeTicker = tickerItems[activeTickerIdx] ?? null;
-  const activeTrend = activeTicker ? computeRecordTrend(activeTicker) : null;
+  const activeTrend = activeTicker
+    ? computeRecordTrend(activeTicker, t.dashboard.steadyTrend)
+    : null;
 
   const alertStyles =
     weather?.smartAlert.severity === "danger"
@@ -203,7 +208,7 @@ export function DashboardView() {
               </div>
             ) : (
               <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs text-emerald-100">
-                Weather unavailable
+                {t.dashboard.weatherUnavailable}
               </div>
             )}
 
@@ -218,20 +223,20 @@ export function DashboardView() {
               ) : (
                 <Crosshair className="h-4 w-4 text-[#10B981]" />
               )}
-              <span>Use Current Location</span>
+              <span>{t.dashboard.useCurrentLocation}</span>
             </button>
 
             <button
               type="button"
               onClick={() => void refreshWeather()}
               disabled={weatherLoading}
-              aria-label="Refresh weather"
+              aria-label={t.common.sync}
               className="inline-flex items-center gap-1.5 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-white/20 disabled:opacity-60"
             >
               <RefreshCw
                 className={`h-4 w-4 ${weatherLoading ? "animate-spin" : ""}`}
               />
-              <span>Sync</span>
+              <span>{t.common.sync}</span>
             </button>
           </div>
         </div>
@@ -277,16 +282,16 @@ export function DashboardView() {
                 </span>
               </p>
               <p className="mt-1.5 inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-[#064E3B] dark:bg-emerald-950/70 dark:text-emerald-300">
-                Top: {latestCropPlan.recommendations[0]?.crop}
+                {t.dashboard.topCropPrefix} {latestCropPlan.recommendations[0]?.crop}
               </p>
             </>
           ) : (
             <>
               <p className="mt-3 text-xl font-extrabold text-[#064E3B] dark:text-emerald-300">
-                Analyze Soil
+                {t.dashboard.analyzeSoil}
               </p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Run Crop Advisor with your NPK values
+                {t.dashboard.analyzeSoilDesc}
               </p>
             </>
           )}
@@ -311,18 +316,19 @@ export function DashboardView() {
               <p className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
                 {weather.rainRiskPercent}%
                 <span className="ml-1.5 text-xs font-bold text-[#D97706] dark:text-amber-400">
-                  24h Risk
+                  {t.dashboard.risk24h}
                 </span>
               </p>
               <p className="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-                Humidity {weather.humidity}% • Wind {weather.windKmh} km/h
+                {t.dashboard.humidityLabel} {weather.humidity}% • {t.dashboard.windLabel}{" "}
+                {weather.windKmh} km/h
               </p>
             </>
           ) : (
             <>
               <p className="mt-3 text-xl font-extrabold text-slate-400">—</p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Waiting for OpenWeatherMap sync
+                {t.dashboard.waitingWeather}
               </p>
             </>
           )}
@@ -352,7 +358,7 @@ export function DashboardView() {
                 {farmProfile.primaryCrop}
               </p>
               <p className="mt-1.5 truncate text-xs font-semibold text-slate-500 dark:text-slate-400">
-                {farmProfile.cropStage} • {farmProfile.acreage} acres
+                {farmProfile.cropStage} • {farmProfile.acreage} {t.common.acres}
               </p>
             </>
           )}
@@ -383,7 +389,7 @@ export function DashboardView() {
               </span>
               {!isIndiaLocation && (
                 <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800">
-                  All India (AGMARKNET)
+                  {t.dashboard.allIndiaTag}
                 </span>
               )}
             </div>
@@ -410,7 +416,7 @@ export function DashboardView() {
                   }`}
                 />
               </span>
-              {mandiData?.source === "live" ? "Live" : "Feed"}
+              {mandiData?.source === "live" ? t.dashboard.liveTag : t.dashboard.feedTag}
             </span>
           </div>
 
@@ -434,7 +440,7 @@ export function DashboardView() {
                       ₹{activeTicker.modalPrice.toLocaleString("en-IN")}
                       <span className="text-xs font-semibold text-slate-400 dark:text-slate-500">
                         {" "}
-                        / qtl
+                        / {t.common.quintalShort}
                       </span>
                     </p>
                     {activeTrend && (
@@ -519,17 +525,17 @@ export function DashboardView() {
           ) : (
             <>
               <p className="mt-3 text-xl font-extrabold text-[#064E3B] dark:text-emerald-300">
-                View Mandi Prices
+                {t.dashboard.viewMandiPrices}
               </p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Open Mandi &amp; Profit for live AGMARKNET rates
+                {t.dashboard.viewMandiDesc}
               </p>
             </>
           )}
         </div>
       </section>
 
-      <BotanicalDivider label="Field Advisories" />
+      <BotanicalDivider label={t.dashboard.fieldAdvisories} />
 
       {/* Actionable Spray & Field Window Card */}
       <section className="relative overflow-hidden rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm transition-all duration-300 dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
@@ -538,11 +544,10 @@ export function DashboardView() {
           <div>
             <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
               <SprayCan className="h-5 w-5 text-[#10B981]" />
-              Spray &amp; Field Window
+              {t.dashboard.sprayWindowTitle}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-              Real-time agronomy guidance derived from OpenWeather wind, rain,
-              temperature &amp; humidity
+              {t.dashboard.sprayWindowSubtitle}
             </p>
           </div>
           {weather && (
@@ -596,15 +601,20 @@ export function DashboardView() {
                         : "bg-[#DC2626] text-white"
                     }`}
                   >
-                    {spraySafe ? "Safe to Spray" : "Avoid Spraying"}
+                    {spraySafe ? t.dashboard.safeToSpray : t.dashboard.avoidSpraying}
                   </span>
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300 sm:text-sm">
                   {spraySafe
-                    ? `Low wind (${weather.windKmh} km/h) and low rain risk (${weather.rainRiskPercent}%). Ideal window for foliar nutrients or protective spraying.`
+                    ? t("dashboard.spraySafeDesc", {
+                        wind: weather.windKmh,
+                        rain: weather.rainRiskPercent,
+                      })
                     : avoidSpray && weather.windKmh > 15
-                      ? `High wind speed (${weather.windKmh} km/h > 15 km/h) will cause spray drift. Postpone spraying until calm hours.`
-                      : `Rain expected (${weather.rainRiskPercent}% risk). Delay spraying so treatments are not washed off leaves.`}
+                      ? t("dashboard.sprayWindDesc", { wind: weather.windKmh })
+                      : t("dashboard.sprayRainDesc", {
+                          rain: weather.rainRiskPercent,
+                        })}
                 </p>
               </div>
             </div>
@@ -637,25 +647,32 @@ export function DashboardView() {
                   }`}
                 >
                   {rainIrrigationHold
-                    ? "Irrigation Advisory: Pause"
+                    ? t.dashboard.irrigationPause
                     : highHeatOrDry
-                      ? "Irrigation Advisory: Prioritize"
-                      : "Irrigation Advisory: Normal"}
+                      ? t.dashboard.irrigationPrioritize
+                      : t.dashboard.irrigationNormal}
                 </span>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300 sm:text-sm">
                   {rainIrrigationHold
-                    ? `Rainfall probability is ${weather.rainRiskPercent}%. Hold irrigation to save water and prevent root waterlogging.`
+                    ? t("dashboard.irrigationRainDesc", {
+                        rain: weather.rainRiskPercent,
+                      })
                     : highHeatOrDry
-                      ? `High heat (${weather.currentTemp}°C) or low humidity (${weather.humidity}%). Irrigate early morning or after sunset to minimize evaporation.`
-                      : `Moderate temperature (${weather.currentTemp}°C) and ${weather.humidity}% humidity. Follow your crop's regular irrigation schedule.`}
+                      ? t("dashboard.irrigationHeatDesc", {
+                          temp: weather.currentTemp,
+                          humidity: weather.humidity,
+                        })
+                      : t("dashboard.irrigationNormalDesc", {
+                          temp: weather.currentTemp,
+                          humidity: weather.humidity,
+                        })}
                 </p>
               </div>
             </div>
           </div>
         ) : (
           <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-            Sync OpenWeatherMap above to unlock live spray &amp; irrigation
-            windows.
+            {t.dashboard.syncWeatherPrompt}
           </p>
         )}
       </section>
@@ -663,7 +680,7 @@ export function DashboardView() {
       {/* 5-Day Live Weather & Spray Suitability */}
       <WeatherForecastChart />
 
-      <BotanicalDivider label="Quick Actions" />
+      <BotanicalDivider label={t.dashboard.quickActionsDivider} />
 
       {/* Quick Actions Grid */}
       <section>
@@ -723,7 +740,7 @@ export function DashboardView() {
                   </p>
                 </div>
                 <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#064E3B] group-hover:text-[#10B981] dark:text-emerald-300">
-                  Open{" "}
+                  {t.common.open}{" "}
                   <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
                 </span>
               </button>

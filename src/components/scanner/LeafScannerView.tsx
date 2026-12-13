@@ -94,7 +94,7 @@ export function LeafScannerView() {
 
   const handleFile = (file: File) => {
     if (!file.type.startsWith("image/")) {
-      setErrorMsg("Please select a valid image file (JPG, PNG, WEBP).");
+      setErrorMsg(t.scanner.invalidImageError);
       return;
     }
     setErrorMsg(null);
@@ -116,13 +116,13 @@ export function LeafScannerView() {
     try {
       const compressed = await compressImageToJpeg(targetUrl);
       if (!compressed || !compressed.base64) {
-        throw new Error("Could not compress or read the selected image.");
+        throw new Error(t.scanner.compressError);
       }
 
       // Check final compressed payload size cleanly before sending
       const approxBytes = Math.ceil(compressed.base64.length * 0.75);
       if (approxBytes > 3.5 * 1024 * 1024) {
-        throw new Error("Image is too large. Please try a smaller photo.");
+        throw new Error(t.scanner.imageTooLargeError);
       }
 
       const res = await fetch("/api/leaf-scan", {
@@ -254,7 +254,7 @@ export function LeafScannerView() {
                 {t.scanner.uploadTitle}
               </p>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Auto-compressed to JPEG (&lt;500 KB) for fast mobile uploads
+                {t.scanner.compressionHint}
               </p>
             </div>
 
@@ -287,7 +287,7 @@ export function LeafScannerView() {
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs font-extrabold text-[#D97706] ring-1 ring-amber-200 transition hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800 dark:hover:bg-amber-950"
               >
                 <Camera className="h-4 w-4" />
-                Scan Leaf (Camera)
+                {t.scanner.scanCameraBtn}
               </button>
 
               <button
@@ -316,7 +316,7 @@ export function LeafScannerView() {
                   className="inline-flex items-center gap-1 rounded-lg bg-[#064E3B] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#043b2d] disabled:opacity-50"
                 >
                   <RefreshCw className="h-3 w-3" />
-                  Retry
+                  {t.common.retry}
                 </button>
               </div>
             )}
@@ -345,6 +345,21 @@ export function LeafScannerView() {
             <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:grid-cols-1">
               {SAMPLE_LEAF_PRESETS.map((preset) => {
                 const isSelected = selectedSampleId === preset.id;
+                const localizedSample =
+                  preset.id === "tomato-late-blight"
+                    ? {
+                        label: t.scanner.sampleTomatoLabel,
+                        hint: t.scanner.sampleTomatoHint,
+                      }
+                    : preset.id === "rice-blast"
+                      ? {
+                          label: t.scanner.sampleRiceLabel,
+                          hint: t.scanner.sampleRiceHint,
+                        }
+                      : {
+                          label: t.scanner.sampleWheatLabel,
+                          hint: t.scanner.sampleWheatHint,
+                        };
                 return (
                   <button
                     key={preset.id}
@@ -359,15 +374,15 @@ export function LeafScannerView() {
                   >
                     <img
                       src={preset.dataUrl}
-                      alt={preset.label}
+                      alt={localizedSample.label}
                       className="h-12 w-16 shrink-0 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-700"
                     />
                     <div className="min-w-0">
                       <p className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
-                        {preset.label}
+                        {localizedSample.label}
                       </p>
                       <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
-                        {preset.hint}
+                        {localizedSample.hint}
                       </p>
                     </div>
                   </button>

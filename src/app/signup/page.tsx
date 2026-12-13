@@ -21,30 +21,32 @@ import {
   LeafSproutFlourish,
   WheatStalkFlourish,
 } from "@/components/common/BotanicalAccents";
+import { LanguageSwitcher } from "@/components/common/LanguageSwitcher";
 import { LocationAutocomplete } from "@/components/common/LocationAutocomplete";
 import { useApp } from "@/context/AppContext";
+import type { TranslationHelper } from "@/lib/translations";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { GeoLocationOption } from "@/lib/types";
 
-function mapSignupError(message: string): string {
+function mapSignupError(message: string, t: TranslationHelper): string {
   const lower = message.toLowerCase();
   if (
     lower.includes("already registered") ||
     lower.includes("already exists") ||
     lower.includes("user already")
   ) {
-    return "An account with this email already exists. Please sign in instead.";
+    return t.auth.errAlreadyExists;
   }
   if (lower.includes("password")) {
-    return "Password must be at least 6 characters long.";
+    return t.auth.errPasswordLength;
   }
   return message;
 }
 
 export default function SignupPage() {
   const router = useRouter();
-  const { theme, toggleTheme } = useApp();
+  const { theme, toggleTheme, language, t } = useApp();
   const supabaseConfigured = isSupabaseConfigured();
 
   const [fullName, setFullName] = useState("");
@@ -92,7 +94,7 @@ export default function SignupPage() {
       });
 
       if (error) {
-        setErrorMsg(mapSignupError(error.message));
+        setErrorMsg(mapSignupError(error.message, t));
         setLoading(false);
         return;
       }
@@ -102,9 +104,7 @@ export default function SignupPage() {
         Array.isArray(data.user.identities) &&
         data.user.identities.length === 0
       ) {
-        setErrorMsg(
-          "An account with this email already exists. Please sign in instead."
-        );
+        setErrorMsg(t.auth.errAlreadyExists);
         setLoading(false);
         return;
       }
@@ -114,7 +114,7 @@ export default function SignupPage() {
           id: data.user.id,
           full_name: cleanName,
           farm_location: selectedLoc?.label || "",
-          preferred_language: "en",
+          preferred_language: language,
           updated_at: new Date().toISOString(),
         });
         router.push("/dashboard");
@@ -126,9 +126,7 @@ export default function SignupPage() {
       setLoading(false);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "Unable to create account right now. Please try again."
+        err instanceof Error ? err.message : t.auth.errSignUpGeneric
       );
       setLoading(false);
     }
@@ -156,54 +154,54 @@ export default function SignupPage() {
                 SmartAgri AI
               </h1>
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Create Your Farm Account
+                {t.auth.signupTagline}
               </p>
             </div>
           </Link>
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={
-              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
-            }
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#064E3B] transition hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700"
-          >
-            {theme === "dark" ? (
-              <Sun className="h-4 w-4" />
-            ) : (
-              <Moon className="h-4 w-4" />
-            )}
-          </button>
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher compactMobile toastOnSwitch={false} />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={
+                theme === "dark" ? t.common.switchToLight : t.common.switchToDark
+              }
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#064E3B] transition hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
+          </div>
         </div>
 
         {confirmationEmail ? (
           <div className="mt-6 space-y-4 rounded-2xl bg-emerald-50 p-5 text-sm text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:ring-emerald-800">
             <div className="flex items-center gap-2 font-bold">
               <CheckCircle2 className="h-5 w-5 text-[#10B981]" />
-              Confirm your email address
+              {t.auth.confirmEmailTitle}
             </div>
             <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-              We sent a verification link to{" "}
-              <strong className="font-bold">{confirmationEmail}</strong>. Click
-              the link in your inbox, then sign in to open your dashboard.
+              {t("auth.confirmEmailDesc", { email: confirmationEmail })}
             </p>
             <Link
               href="/login"
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#043b2d] dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
-              Go to Sign In <ArrowRight className="h-4 w-4" />
+              {t.auth.goToSignIn} <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         ) : (
           <>
             <div className="mt-6">
               <h2 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
-                Create account
+                {t.auth.createAccountHeading}
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Save leaf disease scans, local weather preferences, and AI
-                agronomist chats securely.
+                {t.auth.createAccountDesc}
               </p>
             </div>
 
@@ -213,7 +211,7 @@ export default function SignupPage() {
                   htmlFor="signup-fullname"
                   className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300"
                 >
-                  Full Name
+                  {t.auth.fullNameLabel}
                 </label>
                 <div className="relative mt-1">
                   <User className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -223,7 +221,7 @@ export default function SignupPage() {
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Rajeshwar Patel"
+                    placeholder={t.auth.fullNamePlaceholder}
                     className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
                   />
                 </div>
@@ -234,9 +232,9 @@ export default function SignupPage() {
                   htmlFor="signup-location"
                   className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300"
                 >
-                  Farm / City Location{" "}
+                  {t.auth.farmLocationLabel}{" "}
                   <span className="font-normal lowercase text-slate-400 dark:text-slate-500">
-                    (optional)
+                    {t.auth.optionalLabel}
                   </span>
                 </label>
                 <div className="mt-1">
@@ -248,9 +246,9 @@ export default function SignupPage() {
                       setLocationNotice(null);
                     }}
                     onNotice={(msg) => setLocationNotice(msg)}
-                    placeholder="Search city, town, or PIN (e.g. Patna, 734001)"
-                    gpsButtonTitle="Detect My Location"
-                    gpsButtonLabel="Detect My Location"
+                    placeholder={t.auth.locationPlaceholder}
+                    gpsButtonTitle={t.location.detectMyLocation}
+                    gpsButtonLabel={t.location.detectMyLocation}
                   />
                 </div>
                 {locationNotice && (
@@ -265,7 +263,7 @@ export default function SignupPage() {
                   htmlFor="signup-email"
                   className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300"
                 >
-                  Email Address
+                  {t.auth.emailLabel}
                 </label>
                 <div className="relative mt-1">
                   <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -276,7 +274,7 @@ export default function SignupPage() {
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="farmer@example.com"
+                    placeholder={t.auth.emailPlaceholder}
                     className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
                   />
                 </div>
@@ -287,7 +285,7 @@ export default function SignupPage() {
                   htmlFor="signup-password"
                   className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300"
                 >
-                  Password
+                  {t.auth.passwordLabel}
                 </label>
                 <div className="relative mt-1">
                   <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -299,13 +297,15 @@ export default function SignupPage() {
                     autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minimum 6 characters"
+                    placeholder={t.auth.passwordHint}
                     className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-10 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={
+                      showPassword ? t.auth.hidePassword : t.auth.showPassword
+                    }
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#064E3B] dark:hover:text-emerald-300"
                   >
                     {showPassword ? (
@@ -337,17 +337,17 @@ export default function SignupPage() {
                 ) : (
                   <ArrowRight className="h-4 w-4" />
                 )}
-                Create Account
+                {t.auth.createAccountBtn}
               </button>
             </form>
 
             <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">
-              Already have an account?{" "}
+              {t.auth.haveAccount}{" "}
               <Link
                 href="/login"
                 className="font-bold text-[#064E3B] underline-offset-2 hover:underline dark:text-emerald-300"
               >
-                Sign in
+                {t.auth.signInLink}
               </Link>
             </p>
           </>

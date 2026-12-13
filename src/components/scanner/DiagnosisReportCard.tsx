@@ -100,10 +100,10 @@ export function DiagnosisReportCard({
           </div>
           <div className="flex-1">
             <span className="inline-block rounded-full bg-amber-100 px-3 py-0.5 text-xs font-extrabold text-amber-900 dark:bg-amber-900/60 dark:text-amber-200">
-              Not a Plant Leaf
+              {t.scanner.notPlantBadge}
             </span>
             <h3 className="mt-2 text-lg font-extrabold text-amber-950 dark:text-amber-100">
-              Non-Plant Image Detected ({objectLabel})
+              {t("scanner.nonPlantTitle", { object: objectLabel })}
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-amber-900 dark:text-amber-200">
               {report.nonPlantMessage ||
@@ -116,7 +116,7 @@ export function DiagnosisReportCard({
                 className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#043b2d] sm:text-sm"
               >
                 <Camera className="h-4 w-4 text-[#10B981]" />
-                Try Another Photo
+                {t.scanner.tryAnotherPhoto}
               </button>
             )}
           </div>
@@ -133,26 +133,31 @@ export function DiagnosisReportCard({
     setSaving(false);
   };
 
+  const conditionLabel =
+    CONDITION_LABELS[language][report.conditionType] ?? report.conditionType;
+  const severityLabel =
+    SEVERITY_LABELS[language][report.severity] ?? report.severity;
+
   const formattedShareText = [
-    `*AgriSmart AI Leaf Diagnosis*`,
-    `Crop: ${report.cropName}`,
-    `Condition Type: ${report.conditionType}`,
-    `Diagnosis: ${report.diseaseName}`,
-    `Severity: ${report.severity} (${report.confidence}% confidence)`,
+    t.scanner.shareHeader,
+    `${t.scanner.shareCrop}: ${report.cropName}`,
+    `${t.scanner.shareCondition}: ${conditionLabel}`,
+    `${t.scanner.shareDiagnosis}: ${report.diseaseName}`,
+    `${t.scanner.shareSeverity}: ${severityLabel} (${report.confidence}% ${t.scanner.shareConfidence})`,
     ``,
-    `Summary: ${report.summary}`,
+    `${t.scanner.shareSummary}: ${report.summary}`,
     ``,
-    `What AI Spotted:`,
+    `${t.scanner.shareSymptoms}:`,
     ...report.symptoms.map((s) => `• ${s}`),
     ``,
-    `Organic Remedy:`,
+    `${t.scanner.shareOrganic}:`,
     ...report.organicTreatment.map((s, i) => `${i + 1}. ${s}`),
     ``,
-    `Chemical Treatment:`,
+    `${t.scanner.shareChemical}:`,
     ...report.chemicalTreatment.steps.map((s, i) => `${i + 1}. ${s}`),
-    `Caution: ${report.chemicalTreatment.caution}`,
+    `${t.scanner.shareCaution}: ${report.chemicalTreatment.caution}`,
     ``,
-    `Prevention Tips:`,
+    `${t.scanner.sharePrevention}:`,
     ...report.preventionSteps.map((s) => `• ${s}`),
   ].join("\n");
 
@@ -162,10 +167,10 @@ export function DiagnosisReportCard({
     try {
       await navigator.clipboard.writeText(formattedShareText);
       setCopied(true);
-      showToast("Treatment plan copied to clipboard", "success");
+      showToast(t.scanner.copiedToast, "success");
       setTimeout(() => setCopied(false), 2200);
     } catch {
-      showToast("Could not copy automatically. Use Share on WhatsApp.", "error");
+      showToast(t.scanner.copyFailedToast, "error");
     }
   };
 
@@ -184,11 +189,6 @@ export function DiagnosisReportCard({
         : report.conditionType === "Nutrient Deficiency"
           ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200"
           : "bg-slate-100 text-slate-800 ring-1 ring-slate-200";
-
-  const conditionLabel =
-    CONDITION_LABELS[language][report.conditionType] ?? report.conditionType;
-  const severityLabel =
-    SEVERITY_LABELS[language][report.severity] ?? report.severity;
 
   return (
     <div className="animate-fade-slide-up rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
@@ -225,7 +225,7 @@ export function DiagnosisReportCard({
             {t.scanner.severity}: {severityLabel}
           </span>
           <span className="text-[11px] font-semibold text-slate-400">
-            Gemini Vision AI
+            {t.scanner.geminiVisionAi}
           </span>
         </div>
       </div>
@@ -369,7 +369,7 @@ export function DiagnosisReportCard({
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-600 sm:text-sm"
         >
           <Share2 className="h-4 w-4" />
-          Share on WhatsApp
+          {t.scanner.shareWhatsApp}
         </a>
 
         <button
@@ -382,7 +382,7 @@ export function DiagnosisReportCard({
           ) : (
             <Copy className="h-4 w-4" />
           )}
-          {copied ? "Copied Plan" : "Copy Treatment Plan"}
+          {copied ? t.scanner.copiedPlan : t.scanner.copyPlan}
         </button>
       </div>
     </div>

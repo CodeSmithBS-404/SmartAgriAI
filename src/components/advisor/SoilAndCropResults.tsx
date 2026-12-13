@@ -68,11 +68,22 @@ export function SoilAndCropResults({
     }
   };
 
-  const chartData = result.nutrientComparison.map((item) => ({
-    name: item.nutrient.split(" ")[0],
-    Current: item.current,
-    "Optimal Target": Math.round((item.optimalMin + item.optimalMax) / 2),
-  }));
+  const chartData = result.nutrientComparison.map((item) => {
+    const rawKey = item.nutrient.split(" ")[0].toLowerCase();
+    const localizedName =
+      rawKey === "nitrogen"
+        ? t.advisor.nitrogenShort
+        : rawKey === "phosphorus"
+          ? t.advisor.phosphorusShort
+          : rawKey === "potassium"
+            ? t.advisor.potassiumShort
+            : item.nutrient.split(" ")[0];
+    return {
+      name: localizedName,
+      current: item.current,
+      optimal: Math.round((item.optimalMin + item.optimalMax) / 2),
+    };
+  });
 
   return (
     <div className="space-y-5">
@@ -94,7 +105,9 @@ export function SoilAndCropResults({
             <p className="mt-0.5 text-xs text-[#546B5C] dark:text-slate-400">{result.summary}</p>
           </div>
           <div className="flex items-center gap-2 rounded-xl bg-[#E6F4EC] px-3.5 py-2 dark:bg-emerald-950/70">
-            <span className="text-xs font-semibold text-[#1B4332] dark:text-emerald-300">Score</span>
+            <span className="text-xs font-semibold text-[#1B4332] dark:text-emerald-300">
+              {t.advisor.scoreLabel}
+            </span>
             <span className="text-xl font-extrabold text-[#1B4332] dark:text-emerald-300">
               {result.soilHealthScore}
             </span>
@@ -129,13 +142,15 @@ export function SoilAndCropResults({
               />
               <Legend wrapperStyle={{ fontSize: "12px" }} />
               <Bar
-                dataKey="Current"
+                dataKey="current"
+                name={t.advisor.currentLabel}
                 fill="#1B4332"
                 radius={[6, 6, 0, 0]}
                 barSize={28}
               />
               <Bar
-                dataKey="Optimal Target"
+                dataKey="optimal"
+                name={t.advisor.optimalLabel}
                 fill="#40916C"
                 radius={[6, 6, 0, 0]}
                 barSize={28}
@@ -246,7 +261,7 @@ export function SoilAndCropResults({
         {result.soilAmendments.length > 0 && (
           <div className="mt-4 rounded-xl border border-[#D97706]/30 bg-[#FFFBEB] p-3.5 dark:border-amber-800/70 dark:bg-amber-950/40">
             <p className="text-xs font-bold uppercase tracking-wide text-[#92400E] dark:text-amber-300">
-              Soil Amendment Advisory
+              {t.advisor.soilAmendmentTitle}
             </p>
             <ul className="mt-1.5 space-y-1">
               {result.soilAmendments.map((item, idx) => (

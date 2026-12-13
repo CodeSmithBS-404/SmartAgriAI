@@ -171,7 +171,7 @@ export function CropAdvisorView() {
         {regionLabel && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
             <MapPin className="h-3.5 w-3.5 text-[#10B981]" />
-            Region: {regionLabel}
+            {t.advisor.regionPrefix} {regionLabel}
           </span>
         )}
       </div>
@@ -184,20 +184,28 @@ export function CropAdvisorView() {
               {t.advisor.presetsLabel}
             </p>
             <div className="mt-2.5 flex flex-wrap gap-2">
-              {SOIL_INPUT_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => applyPreset(preset.id)}
-                  className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
-                    activePresetId === preset.id
-                      ? "border-[#1B4332] bg-[#1B4332] text-white dark:border-emerald-600 dark:bg-emerald-600"
-                      : "border-[#D4DFCC] bg-[#FAFDF8] text-[#1B4332] hover:bg-[#EDF3E8] dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300 dark:hover:bg-slate-700"
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              ))}
+              {SOIL_INPUT_PRESETS.map((preset) => {
+                const presetLabel =
+                  preset.id === "alluvial-loam"
+                    ? t.advisor.presetAlluvial
+                    : preset.id === "acidic-clay"
+                      ? t.advisor.presetAcidic
+                      : t.advisor.presetLowN;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applyPreset(preset.id)}
+                    className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                      activePresetId === preset.id
+                        ? "border-[#1B4332] bg-[#1B4332] text-white dark:border-emerald-600 dark:bg-emerald-600"
+                        : "border-[#D4DFCC] bg-[#FAFDF8] text-[#1B4332] hover:bg-[#EDF3E8] dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300 dark:hover:bg-slate-700"
+                    }`}
+                  >
+                    {presetLabel}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -291,11 +299,23 @@ export function CropAdvisorView() {
                 }
                 className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#064E3B] focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:focus:border-[#10B981]"
               >
-                {SOIL_TYPES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
+                {SOIL_TYPES.map((st) => {
+                  const soilLabel =
+                    st === "Alluvial Loam"
+                      ? t.advisor.soilAlluvial
+                      : st === "Clay Loam"
+                        ? t.advisor.soilClay
+                        : st === "Sandy Loam"
+                          ? t.advisor.soilSandy
+                          : st === "Black Cotton"
+                            ? t.advisor.soilBlack
+                            : t.advisor.soilRed;
+                  return (
+                    <option key={st} value={st}>
+                      {soilLabel}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
@@ -304,20 +324,28 @@ export function CropAdvisorView() {
                 {t.advisor.season}
               </span>
               <div className="mt-1 grid grid-cols-3 gap-1.5">
-                {SEASONS.map((season) => (
-                  <button
-                    key={season}
-                    type="button"
-                    onClick={() => updateSlider("season", season)}
-                    className={`rounded-xl border py-2 text-xs font-bold transition ${
-                      input.season === season
-                        ? "border-[#1B4332] bg-[#1B4332] text-white dark:border-emerald-600 dark:bg-emerald-600"
-                        : "border-[#D4DFCC] bg-[#FAFDF8] text-[#425A4A] hover:bg-[#EDF3E8] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                    }`}
-                  >
-                    {season}
-                  </button>
-                ))}
+                {SEASONS.map((season) => {
+                  const seasonLabel =
+                    season === "Kharif"
+                      ? t.advisor.seasonKharif
+                      : season === "Rabi"
+                        ? t.advisor.seasonRabi
+                        : t.advisor.seasonZaid;
+                  return (
+                    <button
+                      key={season}
+                      type="button"
+                      onClick={() => updateSlider("season", season)}
+                      className={`rounded-xl border py-2 text-xs font-bold transition ${
+                        input.season === season
+                          ? "border-[#1B4332] bg-[#1B4332] text-white dark:border-emerald-600 dark:bg-emerald-600"
+                          : "border-[#D4DFCC] bg-[#FAFDF8] text-[#425A4A] hover:bg-[#EDF3E8] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                      }`}
+                    >
+                      {seasonLabel}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -338,7 +366,7 @@ export function CropAdvisorView() {
                 className="inline-flex items-center gap-1 rounded-lg bg-[#1B4332] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#143326] disabled:opacity-50"
               >
                 <RefreshCw className="h-3 w-3" />
-                Retry
+                {t.common.retry}
               </button>
             </div>
           )}
@@ -381,12 +409,10 @@ export function CropAdvisorView() {
                 <SlidersHorizontal className="h-7 w-7" />
               </div>
               <h3 className="mt-4 text-lg font-bold text-[#1B4332] dark:text-emerald-300">
-                Ready for Soil &amp; Crop Analysis
+                {t.advisor.emptyTitle}
               </h3>
               <p className="mt-1.5 max-w-md text-sm text-[#546B5C] dark:text-slate-400">
-                Tune your N-P-K, pH, rainfall, and season parameters on the left
-                and click <strong>{t.advisor.generateBtn}</strong> to query
-                Gemini AI.
+                {t("advisor.emptyDesc", { btn: t.advisor.generateBtn })}
               </p>
             </div>
           )}

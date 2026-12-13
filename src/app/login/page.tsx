@@ -20,20 +20,22 @@ import {
   LeafSproutFlourish,
   WheatStalkFlourish,
 } from "@/components/common/BotanicalAccents";
+import { LanguageSwitcher } from "@/components/common/LanguageSwitcher";
 import { useApp } from "@/context/AppContext";
+import type { TranslationHelper } from "@/lib/translations";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
-function mapAuthError(message: string): string {
+function mapAuthError(message: string, t: TranslationHelper): string {
   const lower = message.toLowerCase();
   if (lower.includes("invalid login credentials")) {
-    return "Invalid email or password. Please check your credentials and try again.";
+    return t.auth.errInvalidCredentials;
   }
   if (lower.includes("email not confirmed")) {
-    return "Your email address has not been confirmed yet. Please check your inbox for the verification link.";
+    return t.auth.errEmailNotConfirmed;
   }
   if (lower.includes("too many requests")) {
-    return "Too many login attempts. Please wait a moment and try again.";
+    return t.auth.errTooManyRequests;
   }
   return message;
 }
@@ -41,7 +43,7 @@ function mapAuthError(message: string): string {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { theme, toggleTheme } = useApp();
+  const { theme, toggleTheme, t } = useApp();
   const supabaseConfigured = isSupabaseConfigured();
 
   const urlError = searchParams.get("error");
@@ -81,7 +83,7 @@ function LoginForm() {
       });
 
       if (error) {
-        setErrorMsg(mapAuthError(error.message));
+        setErrorMsg(mapAuthError(error.message, t));
         setLoading(false);
         return;
       }
@@ -90,9 +92,7 @@ function LoginForm() {
       router.refresh();
     } catch (err) {
       setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : "Unable to sign in right now. Please try again."
+        err instanceof Error ? err.message : t.auth.errSignInGeneric
       );
       setLoading(false);
     }
@@ -120,25 +120,28 @@ function LoginForm() {
                 SmartAgri AI
               </h1>
               <p className="text-xs font-medium text-[#546B5C] dark:text-slate-400">
-                Precision Farming Co-Pilot
+                {t.auth.loginTagline}
               </p>
             </div>
           </Link>
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={
-              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
-            }
-            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-[#DDE6D5] bg-[#FAFDF8] text-[#1B4332] transition hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700"
-          >
-            {theme === "dark" ? (
-              <Sun className="h-4 w-4" />
-            ) : (
-              <Moon className="h-4 w-4" />
-            )}
-          </button>
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher compactMobile toastOnSwitch={false} />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={
+                theme === "dark" ? t.common.switchToLight : t.common.switchToDark
+              }
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-[#DDE6D5] bg-[#FAFDF8] text-[#1B4332] transition hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
+          </div>
         </div>
 
         {isInactiveLogout && (
@@ -147,17 +150,16 @@ function LoginForm() {
             className="mt-5 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs font-semibold text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200"
           >
             <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
-            <span>You were logged out due to inactivity.</span>
+            <span>{t.auth.inactiveNotice}</span>
           </div>
         )}
 
         <div className="mt-6">
           <h2 className="text-2xl font-extrabold text-[#16241B] dark:text-slate-100">
-            Sign in
+            {t.auth.signInHeading}
           </h2>
           <p className="mt-1 text-sm text-[#546B5C] dark:text-slate-400">
-            Access your farm dashboard, AI leaf diagnostics, and agronomic chat
-            history.
+            {t.auth.signInDesc}
           </p>
         </div>
 
@@ -167,7 +169,7 @@ function LoginForm() {
               htmlFor="login-email"
               className="text-xs font-bold uppercase tracking-wide text-[#425A4A] dark:text-slate-300"
             >
-              Email Address
+              {t.auth.emailLabel}
             </label>
             <div className="relative mt-1.5">
               <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B8273] dark:text-slate-400" />
@@ -178,7 +180,7 @@ function LoginForm() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="farmer@example.com"
+                placeholder={t.auth.emailPlaceholder}
                 className="w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] py-2.5 pl-10 pr-3.5 text-sm font-medium text-[#16241B] placeholder:text-[#869B8D] focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
               />
             </div>
@@ -189,7 +191,7 @@ function LoginForm() {
               htmlFor="login-password"
               className="text-xs font-bold uppercase tracking-wide text-[#425A4A] dark:text-slate-300"
             >
-              Password
+              {t.auth.passwordLabel}
             </label>
             <div className="relative mt-1.5">
               <Lock className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B8273] dark:text-slate-400" />
@@ -200,13 +202,15 @@ function LoginForm() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
+                placeholder={t.auth.passwordPlaceholder}
                 className="w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] py-2.5 pl-10 pr-10 text-sm font-medium text-[#16241B] placeholder:text-[#869B8D] focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((s) => !s)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={
+                  showPassword ? t.auth.hidePassword : t.auth.showPassword
+                }
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B8273] hover:text-[#1B4332] dark:text-slate-400 dark:hover:text-emerald-300"
               >
                 {showPassword ? (
@@ -238,17 +242,17 @@ function LoginForm() {
             ) : (
               <ArrowRight className="h-4 w-4" />
             )}
-            Sign In
+            {t.auth.signInBtn}
           </button>
         </form>
 
         <p className="mt-6 text-center text-xs text-[#546B5C] dark:text-slate-400">
-          Don&apos;t have an account?{" "}
+          {t.auth.noAccount}{" "}
           <Link
             href="/signup"
             className="font-bold text-[#1B4332] underline-offset-2 hover:underline dark:text-emerald-300"
           >
-            Create an account
+            {t.auth.createAccountLink}
           </Link>
         </p>
       </div>

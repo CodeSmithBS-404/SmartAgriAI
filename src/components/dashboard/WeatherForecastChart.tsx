@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { LeafSproutFlourish } from "@/components/common/BotanicalAccents";
 import { useApp } from "@/context/AppContext";
+import { LANGUAGE_LABELS } from "@/lib/i18n";
 import type { SpraySuitability, WeatherForecastDay } from "@/lib/types";
 
 function WeatherDayIcon({ icon }: { icon: WeatherForecastDay["icon"] }) {
@@ -72,8 +73,21 @@ export function WeatherForecastChart() {
     weatherLoading,
     weatherError,
     refreshWeather,
+    language,
     t,
   } = useApp();
+
+  const formatDayLabel = (day: WeatherForecastDay) => {
+    if (day.dayLabel === "Today") return t.dashboard.today;
+    if (day.dayLabel === "Tomorrow") return t.dashboard.tomorrow;
+    const parsed = new Date(day.date);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleDateString(LANGUAGE_LABELS[language].speechLang, {
+        weekday: "short",
+      });
+    }
+    return day.dayLabel;
+  };
 
   const translateSuitability = (s: SpraySuitability) => {
     if (s === "Good") return t.dashboard.good;
@@ -103,7 +117,9 @@ export function WeatherForecastChart() {
           <div className="flex items-start gap-2.5 text-red-900 dark:text-red-200">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626]" />
             <div>
-              <h2 className="text-base font-bold">Live Weather Unavailable</h2>
+              <h2 className="text-base font-bold">
+                {t.dashboard.weatherUnavailableTitle}
+              </h2>
               <p className="mt-0.5 text-xs sm:text-sm">{weatherError}</p>
             </div>
           </div>
@@ -113,7 +129,7 @@ export function WeatherForecastChart() {
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-bold text-white transition hover:bg-[#043b2d]"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            Retry
+            {t.common.retry}
           </button>
         </div>
       </section>
@@ -138,13 +154,16 @@ export function WeatherForecastChart() {
         </div>
         <div className="flex items-center gap-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#064E3B]" /> Temp (°C)
+            <span className="h-2.5 w-2.5 rounded-full bg-[#064E3B]" />{" "}
+            {t.dashboard.tempChartLabel}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" /> Humidity (%)
+            <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" />{" "}
+            {t.dashboard.humidityChartLabel}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#D97706]" /> Rain Prob (%)
+            <span className="h-2.5 w-2.5 rounded-full bg-[#D97706]" />{" "}
+            {t.dashboard.rainProbChartLabel}
           </span>
         </div>
       </div>
@@ -152,7 +171,10 @@ export function WeatherForecastChart() {
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
-            data={weather.forecast}
+            data={weather.forecast.map((d) => ({
+              ...d,
+              localizedDayLabel: formatDayLabel(d),
+            }))}
             margin={{ top: 10, right: 12, left: -16, bottom: 0 }}
           >
             <defs>
@@ -167,7 +189,7 @@ export function WeatherForecastChart() {
               vertical={false}
             />
             <XAxis
-              dataKey="dayLabel"
+              dataKey="localizedDayLabel"
               tick={{ fill: "#475569", fontSize: 12, fontWeight: 600 }}
               axisLine={false}
               tickLine={false}
@@ -202,7 +224,7 @@ export function WeatherForecastChart() {
               yAxisId="left"
               type="monotone"
               dataKey="humidity"
-              name="Humidity (%)"
+              name={t.dashboard.humidityChartLabel}
               stroke="#10B981"
               strokeWidth={2}
               fill="url(#humidityFill)"
@@ -210,7 +232,7 @@ export function WeatherForecastChart() {
             <Bar
               yAxisId="left"
               dataKey="rainProb"
-              name="Rain Prob (%)"
+              name={t.dashboard.rainProbChartLabel}
               fill="#D97706"
               radius={[6, 6, 0, 0]}
               barSize={24}
@@ -219,7 +241,7 @@ export function WeatherForecastChart() {
               yAxisId="right"
               type="monotone"
               dataKey="tempAvg"
-              name="Avg Temp (°C)"
+              name={t.dashboard.avgTempChartLabel}
               stroke="#064E3B"
               strokeWidth={3}
               dot={{ r: 4, fill: "#064E3B", strokeWidth: 2, stroke: "#FFFFFF" }}
@@ -237,7 +259,7 @@ export function WeatherForecastChart() {
             <div>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold text-[#064E3B] dark:text-emerald-300">
-                  {day.dayLabel}
+                  {formatDayLabel(day)}
                 </span>
                 <WeatherDayIcon icon={day.icon} />
               </div>

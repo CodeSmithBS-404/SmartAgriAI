@@ -271,16 +271,6 @@ export function AgronomistChatView() {
         }
       }
 
-      if (Object.keys(nativeAdditions).length > 0) {
-        setTranslatedTextByLang((prev) => ({
-          ...prev,
-          [targetLang]: {
-            ...prev[targetLang],
-            ...nativeAdditions,
-          },
-        }));
-      }
-
       if (pending.length === 0) {
         if (options?.notify) {
           showToast(
@@ -374,7 +364,14 @@ export function AgronomistChatView() {
   useEffect(() => {
     if (chatMessages.length === 0) return;
     const controller = new AbortController();
-    void translateMessagesToLanguage(language, { signal: controller.signal });
+    const syncTranslations = async () => {
+      await Promise.resolve();
+      if (controller.signal.aborted) return;
+      await translateMessagesToLanguage(language, {
+        signal: controller.signal,
+      });
+    };
+    void syncTranslations();
     return () => {
       controller.abort();
     };
