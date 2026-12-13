@@ -106,9 +106,9 @@ export const CONDITION_LABELS: Record<Language, Record<ConditionType, string>> =
 };
 
 export const SEVERITY_LABELS: Record<Language, Record<DiseaseSeverity, string>> = {
-  en: { Low: "Low", Moderate: "Moderate", Critical: "Critical" },
-  hi: { Low: "कम", Moderate: "मध्यम", Critical: "गंभीर" },
-  bn: { Low: "কম", Moderate: "মাঝারি", Critical: "গুরুতর" },
+  en: { Low: "Mild", Moderate: "Moderate", Critical: "Severe" },
+  hi: { Low: "हल्का", Moderate: "मध्यम", Critical: "गंभीर" },
+  bn: { Low: "মৃদু", Moderate: "মাঝারি", Critical: "গুরুতর" },
 };
 
 export const WATER_REQ_LABELS: Record<

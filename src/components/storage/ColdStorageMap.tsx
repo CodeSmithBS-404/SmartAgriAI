@@ -16,7 +16,7 @@ import { useApp } from "@/context/AppContext";
 import { getFacilityStatusDisplay } from "@/lib/cold-storage-status";
 import type { ColdStorageFacility } from "@/lib/types";
 
-export type UserPinMode = "app" | "gps" | "manual";
+export type UserPinMode = "app" | "gps" | "manual" | "city";
 
 function createUserLocationIcon(): L.DivIcon {
   return L.divIcon({
@@ -199,9 +199,11 @@ export default function ColdStorageMap({
   const badgeLabel =
     pinMode === "gps"
       ? t.storage.liveLocationLabel
-      : pinMode === "manual"
-        ? t.storage.customPinBadge
-        : t.storage.approxLocationBadge;
+      : pinMode === "city"
+        ? t("storage.showingCityBadge", { city: locationLabel })
+        : pinMode === "manual"
+          ? t.storage.customPinBadge
+          : t.storage.approxLocationBadge;
 
   return (
     <div className="relative isolate z-0 h-[380px] w-full overflow-hidden rounded-2xl border border-emerald-900/15 bg-slate-100 shadow-xs dark:border-emerald-400/20 dark:bg-[#0D1512] md:h-[460px]">

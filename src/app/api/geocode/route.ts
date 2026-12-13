@@ -223,6 +223,76 @@ async function fetchNominatimReverse(
   return normalizeNominatimItems([raw])[0] ?? null;
 }
 
+interface OlaGeocodeAddressComponent {
+  long_name?: string;
+  short_name?: string;
+  types?: string[];
+}
+
+interface OlaGeocodeResult {
+  formatted_address?: string;
+  geometry?: { location?: { lat?: number; lng?: number } };
+  address_components?: OlaGeocodeAddressComponent[];
+}
+
+async function fetchOlaMapsGeocode(
+  q: string,
+  olaKey: string
+): Promise<GeoLocationOption[]> {
+  const url = `https://api.olamaps.io/places/v1/geocode?address=${encodeURIComponent(
+    q
+  )}&api_key=${encodeURIComponent(olaKey)}`;
+
+  const res = await fetch(url, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(6000),
+  }).catch(() => null);
+
+  if (!res || !res.ok) return [];
+  const data = (await res.json().catch(() => null)) as {
+    geocodingResults?: OlaGeocodeResult[];
+  } | null;
+  const results = Array.isArray(data?.geocodingResults)
+    ? data.geocodingResults
+    : [];
+
+  const normalized: GeoLocationOption[] = [];
+  for (const item of results.slice(0, 5)) {
+    const lat = item.geometry?.location?.lat;
+    const lon = item.geometry?.location?.lng;
+    if (typeof lat !== "number" || typeof lon !== "number") continue;
+
+    const comps = item.address_components ?? [];
+    const pick = (type: string) =>
+      comps.find((c) => c.types?.includes(type))?.long_name?.trim() || "";
+
+    const district = cleanDistrictName(pick("administrative_area_level_2"));
+    const rawState = pick("administrative_area_level_1");
+    const countryComp = comps.find((c) => c.types?.includes("country"));
+    const country = (countryComp?.short_name || "IN").trim().toUpperCase();
+    const state =
+      country === "IN" ? normalizeIndianStateName(rawState) : rawState;
+    const name =
+      pick("locality") ||
+      pick("sublocality_level_1") ||
+      district ||
+      item.formatted_address?.split(",")[0]?.trim() ||
+      q.trim();
+
+    normalized.push({
+      name,
+      district: district || undefined,
+      state,
+      country,
+      lat,
+      lon,
+      label: formatLocationLabel(name, state, country),
+    });
+  }
+
+  return dedupeOptions(normalized);
+}
+
 export async function GET(request: NextRequest) {
   const apiKey = process.env.OPENWEATHER_API_KEY?.trim();
   if (!apiKey) {
@@ -344,9 +414,10 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // 3) Text city / town / village search (OpenWeather Direct + OpenStreetMap Nominatim fallback when < 2 results)
+  // 3) Text city / town / village search (Ola Maps Geocode if configured + OpenWeather Direct + OpenStreetMap Nominatim fallback)
   try {
     const hasCountryCode = q.includes(",");
+    const olaKey = process.env.OLA_MAPS_API_KEY?.trim();
     const urls = [
       `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(
         q
@@ -360,14 +431,17 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const responses = await Promise.all(
-      urls.map((u) =>
-        fetch(u, {
-          cache: "no-store",
-          signal: AbortSignal.timeout(6000),
-        }).catch(() => null)
-      )
-    );
+    const [olaResults, responses] = await Promise.all([
+      olaKey ? fetchOlaMapsGeocode(q, olaKey) : Promise.resolve([]),
+      Promise.all(
+        urls.map((u) =>
+          fetch(u, {
+            cache: "no-store",
+            signal: AbortSignal.timeout(6000),
+          }).catch(() => null)
+        )
+      ),
+    ]);
 
     const combinedRaw: OWMGeoItem[] = [];
     for (const r of responses) {
@@ -379,9 +453,12 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    let normalized = normalizeOwmItems(combinedRaw);
+    let normalized = dedupeOptions([
+      ...olaResults,
+      ...normalizeOwmItems(combinedRaw),
+    ]);
 
-    // Fall back to OpenStreetMap Nominatim when OWM returns < 2 results
+    // Fall back to OpenStreetMap Nominatim when Ola/OWM returns < 2 results
     if (normalized.length < 2) {
       const nominatimResults = await fetchNominatimSearch(
         q,

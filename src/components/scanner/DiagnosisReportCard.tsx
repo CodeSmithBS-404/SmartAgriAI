@@ -15,6 +15,7 @@ import {
   Leaf,
   Loader2,
   MessageSquarePlus,
+  RotateCcw,
   Share2,
   ShieldCheck,
   Sprout,
@@ -32,10 +33,12 @@ import type { DiagnosisReport } from "@/lib/types";
 export function DiagnosisReportCard({
   report,
   onTryAnotherPhoto,
+  onResetScanner,
   onTranslated,
 }: {
   report: DiagnosisReport;
   onTryAnotherPhoto?: () => void;
+  onResetScanner?: () => void;
   onTranslated?: (translated: DiagnosisReport) => void;
 }) {
   const { t, language, saveScan, savedScans, askFollowUpInChat, showToast, showError } =
@@ -43,6 +46,9 @@ export function DiagnosisReportCard({
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [translating, setTranslating] = useState(false);
+  const [activeTab, setActiveTab] = useState<"diagnosis" | "treatment" | "prevention">(
+    "diagnosis"
+  );
 
   const reportLanguage = report.language ?? "en";
   const needsTranslation = Boolean(onTranslated && reportLanguage !== language);
@@ -174,12 +180,13 @@ export function DiagnosisReportCard({
     }
   };
 
-  const severityStyles =
-    report.severity === "Critical"
-      ? "bg-red-50 text-[#DC2626] ring-1 ring-red-200"
+  const severityStyles = report.isHealthy
+    ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800"
+    : report.severity === "Critical"
+      ? "bg-red-50 text-[#DC2626] ring-1 ring-red-200 dark:bg-red-950/60 dark:text-red-300 dark:ring-red-800"
       : report.severity === "Moderate"
-        ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200"
-        : "bg-emerald-50 text-[#10B981] ring-1 ring-emerald-200";
+        ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800"
+        : "bg-emerald-50 text-[#10B981] ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800";
 
   const conditionStyles =
     report.conditionType === "Healthy"
@@ -222,7 +229,9 @@ export function DiagnosisReportCard({
             ) : (
               <AlertOctagon className="h-3.5 w-3.5" />
             )}
-            {t.scanner.severity}: {severityLabel}
+            {report.isHealthy
+              ? t.scanner.healthStatusHealthy
+              : `${t.scanner.severity}: ${severityLabel}`}
           </span>
           <span className="text-[11px] font-semibold text-slate-400">
             {t.scanner.geminiVisionAi}
@@ -239,97 +248,139 @@ export function DiagnosisReportCard({
         <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
           <div
             className={`h-full rounded-full transition-all duration-500 ${
-              report.isHealthy ? "bg-[#10B981]" : "bg-[#064E3B]"
+              report.isHealthy
+                ? "bg-gradient-to-r from-[#10B981] to-teal-400"
+                : "bg-gradient-to-r from-[#064E3B] to-[#10B981]"
             }`}
             style={{ width: `${report.confidence}%` }}
           />
         </div>
       </div>
 
-      {/* What AI Spotted */}
-      <div className="mt-5 rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
-        <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
-          <Eye className="h-3.5 w-3.5 text-[#10B981]" />
-          {t.scanner.symptomsTitle}
-        </h4>
-        <ul className="mt-2.5 space-y-1.5">
-          {report.symptoms.map((sym, i) => (
-            <li
-              key={i}
-              className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300 sm:text-sm"
+      {/* Segmented Tabs: Diagnosis | Immediate Treatment | Prevention Tips */}
+      <div
+        role="tablist"
+        aria-label={t.scanner.tabDiagnosis}
+        className="mt-5 grid grid-cols-3 gap-1 rounded-2xl border border-emerald-900/10 bg-[#FAFBF7] p-1 dark:border-emerald-400/15 dark:bg-[#0D1512]"
+      >
+        {(
+          [
+            { id: "diagnosis", label: t.scanner.tabDiagnosis, Icon: Eye },
+            { id: "treatment", label: t.scanner.tabTreatment, Icon: FlaskConical },
+            { id: "prevention", label: t.scanner.tabPrevention, Icon: ShieldCheck },
+          ] as const
+        ).map(({ id, label, Icon }) => {
+          const isActive = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(id)}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition-all ${
+                isActive
+                  ? "bg-white text-[#064E3B] shadow-xs ring-1 ring-emerald-900/10 dark:bg-[#131E1A] dark:text-emerald-300 dark:ring-emerald-400/20"
+                  : "text-slate-500 hover:text-[#064E3B] dark:text-slate-400 dark:hover:text-emerald-300"
+              }`}
             >
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#10B981]" />
-              <span>{sym}</span>
-            </li>
-          ))}
-        </ul>
+              <Icon className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Side-by-Side Organic Remedy & Chemical Treatment Cards */}
-      <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="rounded-xl bg-emerald-50/50 p-4 ring-1 ring-emerald-200/80 dark:bg-emerald-950/35 dark:ring-emerald-800/70">
+      {/* Tab Panel: Diagnosis (Visual Symptoms) */}
+      {activeTab === "diagnosis" && (
+        <div className="mt-4 rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
           <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
-            <Leaf className="h-4 w-4 text-[#10B981]" />
-            {t.scanner.organicTab}
+            <Eye className="h-3.5 w-3.5 text-[#10B981]" />
+            {t.scanner.symptomsTitle}
           </h4>
-          <ul className="mt-3 space-y-2">
-            {report.organicTreatment.map((step, idx) => (
+          <ul className="mt-2.5 space-y-2">
+            {report.symptoms.map((sym, i) => (
               <li
-                key={idx}
-                className="flex items-start gap-2 text-xs leading-relaxed text-slate-800 dark:text-slate-200"
+                key={i}
+                className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300 sm:text-sm"
               >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-slate-900 dark:text-emerald-300 dark:ring-emerald-800">
-                  {idx + 1}
-                </span>
-                <span>{step}</span>
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#10B981]" />
+                <span>{sym}</span>
               </li>
             ))}
           </ul>
         </div>
+      )}
 
-        <div className="rounded-xl bg-amber-50/50 p-4 ring-1 ring-amber-200/80 dark:bg-amber-950/35 dark:ring-amber-800/70">
-          <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#D97706] dark:text-amber-300">
-            <FlaskConical className="h-4 w-4 text-[#D97706]" />
-            {t.scanner.chemicalTab}
-          </h4>
-          <ul className="mt-3 space-y-2">
-            {report.chemicalTreatment.steps.map((step, idx) => (
-              <li
-                key={idx}
-                className="flex items-start gap-2 text-xs leading-relaxed text-slate-800 dark:text-slate-200"
-              >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#D97706] ring-1 ring-amber-200 dark:bg-slate-900 dark:text-amber-300 dark:ring-amber-800">
-                  {idx + 1}
-                </span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-3 rounded-lg bg-white/80 p-2.5 text-[11px] leading-relaxed text-amber-950 ring-1 ring-amber-200 dark:bg-slate-900/80 dark:text-amber-200 dark:ring-amber-800">
-            <strong className="font-bold">{t.scanner.dosageCaution}:</strong>{" "}
-            {report.chemicalTreatment.caution}
+      {/* Tab Panel: Immediate Treatment (Organic + Chemical) */}
+      {activeTab === "treatment" && (
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="rounded-xl bg-emerald-50/50 p-4 ring-1 ring-emerald-200/80 dark:bg-emerald-950/35 dark:ring-emerald-800/70">
+            <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
+              <Leaf className="h-4 w-4 text-[#10B981]" />
+              {t.scanner.organicTab}
+            </h4>
+            <ul className="mt-3 space-y-2">
+              {report.organicTreatment.map((step, idx) => (
+                <li
+                  key={idx}
+                  className="flex items-start gap-2 text-xs leading-relaxed text-slate-800 dark:text-slate-200"
+                >
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-slate-900 dark:text-emerald-300 dark:ring-emerald-800">
+                    {idx + 1}
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-xl bg-amber-50/50 p-4 ring-1 ring-amber-200/80 dark:bg-amber-950/35 dark:ring-amber-800/70">
+            <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#D97706] dark:text-amber-300">
+              <FlaskConical className="h-4 w-4 text-[#D97706]" />
+              {t.scanner.chemicalTab}
+            </h4>
+            <ul className="mt-3 space-y-2">
+              {report.chemicalTreatment.steps.map((step, idx) => (
+                <li
+                  key={idx}
+                  className="flex items-start gap-2 text-xs leading-relaxed text-slate-800 dark:text-slate-200"
+                >
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-[#D97706] ring-1 ring-amber-200 dark:bg-slate-900 dark:text-amber-300 dark:ring-amber-800">
+                    {idx + 1}
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 rounded-lg bg-white/80 p-2.5 text-[11px] leading-relaxed text-amber-950 ring-1 ring-amber-200 dark:bg-slate-900/80 dark:text-amber-200 dark:ring-amber-800">
+              <strong className="font-bold">{t.scanner.dosageCaution}:</strong>{" "}
+              {report.chemicalTreatment.caution}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Prevention Tips */}
-      <div className="mt-4 rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/60">
-        <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
-          <ShieldCheck className="h-4 w-4 text-[#10B981]" />
-          {t.scanner.preventionTab}
-        </h4>
-        <ul className="mt-2.5 space-y-2">
-          {report.preventionSteps.map((step, idx) => (
-            <li
-              key={idx}
-              className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300 sm:text-sm"
-            >
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
-              <span>{step}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {/* Tab Panel: Prevention Tips */}
+      {activeTab === "prevention" && (
+        <div className="mt-4 rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/60">
+          <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
+            <ShieldCheck className="h-4 w-4 text-[#10B981]" />
+            {t.scanner.preventionTab}
+          </h4>
+          <ul className="mt-2.5 space-y-2">
+            {report.preventionSteps.map((step, idx) => (
+              <li
+                key={idx}
+                className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300 sm:text-sm"
+              >
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]" />
+                <span>{step}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* Action Footer: Save, Ask AI, Share on WhatsApp, Copy Plan */}
       <div className="mt-5 grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
@@ -385,6 +436,19 @@ export function DiagnosisReportCard({
           {copied ? t.scanner.copiedPlan : t.scanner.copyPlan}
         </button>
       </div>
+
+      {(onResetScanner || onTryAnotherPhoto) && (
+        <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={onResetScanner ?? onTryAnotherPhoto}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-4 py-2.5 text-xs font-bold text-[#064E3B] transition hover:bg-emerald-50 dark:border-emerald-400/20 dark:bg-[#0D1512] dark:text-emerald-300 dark:hover:bg-emerald-950/60 sm:text-sm"
+          >
+            <RotateCcw className="h-4 w-4 text-[#10B981]" />
+            {t.scanner.scanAnotherLeaf} · {t.scanner.clearAndReset}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

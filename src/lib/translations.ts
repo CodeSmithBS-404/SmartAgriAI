@@ -177,6 +177,17 @@ export interface Translations {
     shareChemical: string;
     shareCaution: string;
     sharePrevention: string;
+    dropzoneBadge: string;
+    fileReadyBadge: string;
+    scanStep1: string;
+    scanStep2: string;
+    scanStep3: string;
+    tabDiagnosis: string;
+    tabTreatment: string;
+    tabPrevention: string;
+    healthStatusHealthy: string;
+    scanAnotherLeaf: string;
+    clearAndReset: string;
   };
   advisor: {
     title: string;
@@ -359,6 +370,16 @@ export interface Translations {
     errPasswordLength: string;
     errSignInGeneric: string;
     errSignUpGeneric: string;
+    showcaseBadge: string;
+    showcaseHeading: string;
+    showcaseDesc: string;
+    feature1Title: string;
+    feature1Desc: string;
+    feature2Title: string;
+    feature2Desc: string;
+    feature3Title: string;
+    feature3Desc: string;
+    backHome: string;
   };
   storage: {
     title: string;
@@ -466,6 +487,12 @@ export interface Translations {
     cropsMango: string;
     cropsCauliflower: string;
     cropsApple: string;
+    citySearchPlaceholder: string;
+    searchCityBtn: string;
+    searchingCity: string;
+    showingCityBadge: string;
+    backToLiveGps: string;
+    cityNotFound: string;
   };
 }
 
@@ -660,6 +687,17 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       shareChemical: "Chemical Treatment",
       shareCaution: "Caution",
       sharePrevention: "Prevention Tips",
+      dropzoneBadge: "Drag & Drop • Camera • Gallery",
+      fileReadyBadge: "Ready to scan",
+      scanStep1: "Analyzing leaf texture...",
+      scanStep2: "Checking disease patterns...",
+      scanStep3: "Generating treatment plan...",
+      tabDiagnosis: "Diagnosis",
+      tabTreatment: "Immediate Treatment",
+      tabPrevention: "Prevention Tips",
+      healthStatusHealthy: "Healthy",
+      scanAnotherLeaf: "Scan Another Leaf",
+      clearAndReset: "Clear & Reset",
     },
     advisor: {
       title: "Precision Crop, Soil & Fertilizer Advisor",
@@ -864,6 +902,17 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       errPasswordLength: "Password must be at least 6 characters long.",
       errSignInGeneric: "Unable to sign in right now. Please try again.",
       errSignUpGeneric: "Unable to create account right now. Please try again.",
+      showcaseBadge: "Precision Botanical Intelligence",
+      showcaseHeading: "Smarter harvests start with daily field clarity.",
+      showcaseDesc:
+        "Monitor hyper-local weather, detect leaf diseases in seconds, compare mandi rates, and plan post-harvest cold storage — all in one workspace.",
+      feature1Title: "AI Leaf Scanner",
+      feature1Desc: "Instant disease detection & treatment plans",
+      feature2Title: "Live Mandi & Storage",
+      feature2Desc: "Net profit ranking & nearby cold storages",
+      feature3Title: "Multilingual Agronomist",
+      feature3Desc: "Fluent guidance in English, Hindi & Bengali",
+      backHome: "Back to Home",
     },
     storage: {
       title: "Post-Harvest & Cold Storage Hub",
@@ -989,6 +1038,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cropsMango: "Mango",
       cropsCauliflower: "Cauliflower",
       cropsApple: "Apple",
+      citySearchPlaceholder: "Search any city or mandi (e.g., Patna)...",
+      searchCityBtn: "Search",
+      searchingCity: "Searching...",
+      showingCityBadge: "Showing: {city}",
+      backToLiveGps: "Back to Live GPS",
+      cityNotFound: "No matching city found. Try another town or mandi name.",
     },
   },
   hi: {
@@ -1181,6 +1236,17 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       shareChemical: "रासायनिक उपचार",
       shareCaution: "सावधानी",
       sharePrevention: "रोकथाम के उपाय",
+      dropzoneBadge: "ड्रैग और ड्रॉप • कैमरा • गैलरी",
+      fileReadyBadge: "स्कैन के लिए तैयार",
+      scanStep1: "पत्ती की बनावट का विश्लेषण...",
+      scanStep2: "रोग के पैटर्न की जाँच...",
+      scanStep3: "उपचार योजना तैयार हो रही है...",
+      tabDiagnosis: "रोग पहचान",
+      tabTreatment: "तुरंत उपचार",
+      tabPrevention: "रोकथाम के उपाय",
+      healthStatusHealthy: "स्वस्थ",
+      scanAnotherLeaf: "दूसरी पत्ती स्कैन करें",
+      clearAndReset: "रीसेट करें",
     },
     advisor: {
       title: "सटीक फसल, मिट्टी और उर्वरक सलाहकार",
@@ -1383,6 +1449,17 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       errPasswordLength: "पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।",
       errSignInGeneric: "अभी साइन इन नहीं हो सका। कृपया पुनः प्रयास करें।",
       errSignUpGeneric: "अभी खाता नहीं बन सका। कृपया पुनः प्रयास करें।",
+      showcaseBadge: "सटीक कृषि और फसल बुद्धिमत्ता",
+      showcaseHeading: "सही कृषि निर्णयों से पाएं बेहतर और सुरक्षित उपज।",
+      showcaseDesc:
+        "स्थानीय मौसम, सेकंडों में पत्ती रोग पहचान, लाइव मंडी भाव और कोल्ड स्टोरेज योजना — सब कुछ एक ही स्थान पर।",
+      feature1Title: "AI पत्ती स्कैनर",
+      feature1Desc: "तुरंत रोग पहचान और उपचार योजना",
+      feature2Title: "लाइव मंडी और कोल्ड स्टोरेज",
+      feature2Desc: "शुद्ध लाभ तुलना और नज़दीकी कोल्ड स्टोरेज",
+      feature3Title: "बहुभाषी कृषि सलाहकार",
+      feature3Desc: "अंग्रेज़ी, हिन्दी और बांग्ला में सटीक सलाह",
+      backHome: "होम पर लौटें",
     },
     storage: {
       title: "कटाई-पश्चात प्रबंधन एवं कोल्ड स्टोरेज",
@@ -1507,6 +1584,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cropsMango: "आम (Mango)",
       cropsCauliflower: "फूलगोभी (Cauliflower)",
       cropsApple: "सेब (Apple)",
+      citySearchPlaceholder: "कोई शहर या मंडी खोजें (जैसे पटना)...",
+      searchCityBtn: "खोजें",
+      searchingCity: "खोज रहा है...",
+      showingCityBadge: "दिखा रहा है: {city}",
+      backToLiveGps: "लाइव GPS पर लौटें",
+      cityNotFound: "कोई मिलता-जुलता शहर नहीं मिला। कोई अन्य नाम आज़माएं।",
     },
   },
   bn: {
@@ -1701,6 +1784,17 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       shareChemical: "রাসায়নিক চিকিৎসা",
       shareCaution: "সতর্কতা",
       sharePrevention: "প্রতিরোধের উপায়",
+      dropzoneBadge: "ড্র্যাগ ও ড্রপ • ক্যামেরা • গ্যালারি",
+      fileReadyBadge: "স্ক্যানের জন্য প্রস্তুত",
+      scanStep1: "পাতার গঠন বিশ্লেষণ করা হচ্ছে...",
+      scanStep2: "রোগের ধরন পরীক্ষা করা হচ্ছে...",
+      scanStep3: "চিকিৎসা পরিকল্পনা তৈরি হচ্ছে...",
+      tabDiagnosis: "রোগ নির্ণয়",
+      tabTreatment: "তাৎক্ষণিক চিকিৎসা",
+      tabPrevention: "প্রতিরোধের উপায়",
+      healthStatusHealthy: "সুস্থ",
+      scanAnotherLeaf: "অন্য পাতা স্ক্যান করুন",
+      clearAndReset: "রিসেট করুন",
     },
     advisor: {
       title: "নির্ভুল ফসল, মাটি ও সার পরামর্শদাতা",
@@ -1903,6 +1997,17 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       errPasswordLength: "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।",
       errSignInGeneric: "এখন সাইন ইন করা যাচ্ছে না। অনুগ্রহ করে আবার চেষ্টা করুন।",
       errSignUpGeneric: "এখন অ্যাকাউন্ট তৈরি করা যাচ্ছে না। অনুগ্রহ করে আবার চেষ্টা করুন।",
+      showcaseBadge: "নির্ভুল কৃষি ও ফসল বুদ্ধিমত্তা",
+      showcaseHeading: "সঠিক কৃষি সিদ্ধান্তেই শুরু হয় সুরক্ষিত ও বেশি ফলন।",
+      showcaseDesc:
+        "স্থানীয় আবহাওয়া, মুহূর্তে পাতার রোগ শনাক্তকরণ, লাইভ মান্ডি দর ও হিমঘর পরিকল্পনা — সবকিছুই এক জায়গায়।",
+      feature1Title: "AI পাতা স্ক্যানার",
+      feature1Desc: "তাৎক্ষণিক রোগ নির্ণয় ও চিকিৎসা",
+      feature2Title: "লাইভ মান্ডি ও হিমঘর",
+      feature2Desc: "নিট লাভ তুলনা ও কাছাকাছি হিমঘর",
+      feature3Title: "বহুভাষিক কৃষি বিশেষজ্ঞ",
+      feature3Desc: "ইংরেজি, হিন্দি ও বাংলায় সঠিক পরামর্শ",
+      backHome: "হোমে ফিরুন",
     },
     storage: {
       title: "ফসল-পরবর্তী ব্যবস্থাপনা ও হিমঘর",
@@ -2027,6 +2132,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cropsMango: "আম (Mango)",
       cropsCauliflower: "ফুলকপি (Cauliflower)",
       cropsApple: "আপেল (Apple)",
+      citySearchPlaceholder: "যেকোনো শহর বা মান্ডি খুঁজুন (যেমন পাটনা)...",
+      searchCityBtn: "খুঁজুন",
+      searchingCity: "খোঁজা হচ্ছে...",
+      showingCityBadge: "দেখানো হচ্ছে: {city}",
+      backToLiveGps: "লাইভ GPS-এ ফিরুন",
+      cityNotFound: "মিলে যাওয়া কোনো শহর পাওয়া যায়নি। অন্য নাম দিয়ে চেষ্টা করুন।",
     },
   },
 };

@@ -22,6 +22,7 @@ import {
   PackageCheck,
   RefreshCw,
   Scale,
+  Search,
   Snowflake,
   Sparkles,
   Thermometer,
@@ -106,8 +107,12 @@ export function PostHarvestStorageView() {
     lat: number;
     lon: number;
     areaLabel?: string;
-    mode: "gps" | "manual";
+    city?: string;
+    state?: string;
+    mode: "gps" | "manual" | "city";
   } | null>(null);
+  const [citySearchQuery, setCitySearchQuery] = useState<string>("");
+  const [citySearching, setCitySearching] = useState<boolean>(false);
   const [gpsLocating, setGpsLocating] = useState<boolean>(true);
   const [gpsResolved, setGpsResolved] = useState<boolean>(false);
   const [gpsNotice, setGpsNotice] = useState<string | null>(null);
@@ -159,6 +164,8 @@ export function PostHarvestStorageView() {
   const effectiveCrop = customCrop.trim() || selectedCrop;
   const activeState = location.state || "West Bengal";
   const activeCity = location.city || "Siliguri";
+  const queryCity = pinOverride?.city || activeCity;
+  const queryState = pinOverride?.state || activeState;
 
   // Match price from global Mandi feed or crop-specific state feed
   const matchedMandiRecord = useMemo(() => {
@@ -191,8 +198,8 @@ export function PostHarvestStorageView() {
           lat: String(activeLat),
           lon: String(activeLon),
           radiusKm: String(searchRadiusKm),
-          city: activeCity,
-          state: activeState,
+          city: queryCity,
+          state: queryState,
           _t: String(Date.now()),
         });
         const res = await fetch(`/api/cold-storage?${params.toString()}`, {
@@ -231,7 +238,7 @@ export function PostHarvestStorageView() {
         }
       }
     },
-    [activeCity, activeLat, activeLon, activeState, searchRadiusKm]
+    [activeLat, activeLon, queryCity, queryState, searchRadiusKm]
   );
 
   const reverseGeocodeArea = useCallback(
@@ -280,6 +287,7 @@ export function PostHarvestStorageView() {
 
       clearActiveGpsWatch();
       setFacilities([]);
+      setFallbackMapsUrl(null);
       setSelectedFacilityId(null);
       setGpsLocating(true);
       setGpsNotice(null);
@@ -383,6 +391,7 @@ export function PostHarvestStorageView() {
     (lat: number, lon: number) => {
       clearActiveGpsWatch();
       setFacilities([]);
+      setFallbackMapsUrl(null);
       setSelectedFacilityId(null);
       setGpsLocating(false);
       setGpsResolved(true);
@@ -392,6 +401,66 @@ export function PostHarvestStorageView() {
     },
     [clearActiveGpsWatch, reverseGeocodeArea]
   );
+
+  const handleCitySearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = citySearchQuery.trim();
+    if (!q || citySearching) return;
+
+    setCitySearching(true);
+    setGpsNotice(null);
+    try {
+      const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`, {
+        cache: "no-store",
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        results?: {
+          name?: string;
+          state?: string;
+          lat?: number;
+          lon?: number;
+        }[];
+      };
+      const match = data.results?.[0];
+      if (
+        !res.ok ||
+        !match ||
+        typeof match.lat !== "number" ||
+        typeof match.lon !== "number"
+      ) {
+        showError(t.storage.cityNotFound);
+        return;
+      }
+
+      clearActiveGpsWatch();
+      setFacilities([]);
+      setFallbackMapsUrl(null);
+      setSelectedFacilityId(null);
+      setGpsLocating(false);
+      setGpsResolved(true);
+
+      const cityName = match.name || q;
+      const stateName = match.state || "";
+      const areaLabel = [cityName, stateName].filter(Boolean).join(", ");
+
+      setPinOverride({
+        lat: match.lat,
+        lon: match.lon,
+        areaLabel: cityName,
+        city: cityName,
+        state: stateName || activeState,
+        mode: "city",
+      });
+      showToast(
+        t("storage.showingCityBadge", { city: areaLabel || cityName }),
+        "success"
+      );
+    } catch {
+      showError(t.storage.cityNotFound);
+    } finally {
+      setCitySearching(false);
+    }
+  };
 
   const handleSelectFacilityFromMap = useCallback((facilityId: string | null) => {
     setSelectedFacilityId(facilityId);
@@ -590,7 +659,7 @@ export function PostHarvestStorageView() {
   const googleMapsSearchUrl =
     fallbackMapsUrl ||
     `https://www.google.com/maps/search/${encodeURIComponent(
-      `cold storage near ${activeCity} ${activeState}`
+      `cold storage near ${queryCity} ${queryState}`
     )}`;
 
   const verdictBadgeStyle =
@@ -1066,9 +1135,11 @@ export function PostHarvestStorageView() {
                     className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                       activePinMode === "gps"
                         ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800"
-                        : activePinMode === "manual"
-                          ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800"
-                          : "bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800"
+                        : activePinMode === "city"
+                          ? "bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800"
+                          : activePinMode === "manual"
+                            ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800"
+                            : "bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800"
                     }`}
                   >
                     <span
@@ -1082,9 +1153,13 @@ export function PostHarvestStorageView() {
                     />
                     {activePinMode === "gps"
                       ? pinOverride?.areaLabel || t.storage.liveLocationLabel
-                      : activePinMode === "manual"
-                        ? pinOverride?.areaLabel || t.storage.customPinBadge
-                        : t.storage.approxLocationBadge}
+                      : activePinMode === "city"
+                        ? t("storage.showingCityBadge", {
+                            city: pinOverride?.areaLabel || queryCity,
+                          })
+                        : activePinMode === "manual"
+                          ? pinOverride?.areaLabel || t.storage.customPinBadge
+                          : t.storage.approxLocationBadge}
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
@@ -1101,12 +1176,42 @@ export function PostHarvestStorageView() {
                       location:
                         activePinMode === "app"
                           ? `${activeCity}, ${activeState}`
-                          : pinOverride?.areaLabel || t.storage.liveLocationLabel,
+                          : activePinMode === "city"
+                            ? [pinOverride?.areaLabel || queryCity, queryState]
+                                .filter(Boolean)
+                                .join(", ")
+                            : pinOverride?.areaLabel || t.storage.liveLocationLabel,
                     })} • ${t.storage.dragOrTapHint}`}
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {/* City / Mandi Search Bar */}
+              <form
+                onSubmit={(e) => void handleCitySearch(e)}
+                className="flex items-center rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] p-0.5 focus-within:border-[#064E3B] focus-within:ring-2 focus-within:ring-[#10B981]/20 dark:border-emerald-400/20 dark:focus-within:border-[#10B981]"
+              >
+                <div className="relative flex items-center">
+                  <Search className="pointer-events-none ml-2.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <input
+                    type="text"
+                    value={citySearchQuery}
+                    onChange={(e) => setCitySearchQuery(e.target.value)}
+                    placeholder={t.storage.citySearchPlaceholder}
+                    aria-label={t.storage.citySearchPlaceholder}
+                    className="w-40 bg-transparent px-2 py-1 text-xs font-medium text-[var(--input-text)] placeholder:text-slate-400 focus:outline-none sm:w-52 dark:placeholder:text-slate-500"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={!citySearchQuery.trim() || citySearching}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#064E3B] px-2.5 py-1 text-xs font-bold text-white transition hover:bg-[#043b2d] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                >
+                  {citySearching && <Loader2 className="h-3 w-3 animate-spin" />}
+                  {citySearching ? t.storage.searchingCity : t.storage.searchCityBtn}
+                </button>
+              </form>
+
               {/* Selectable Radius Pill Bar: 50 km | 75 km | 100 km */}
               <div
                 className="flex items-center rounded-xl border border-emerald-900/15 bg-[#FAFBF7] p-0.5 dark:border-emerald-400/15 dark:bg-[#0D1512]"
@@ -1138,7 +1243,10 @@ export function PostHarvestStorageView() {
               <button
                 type="button"
                 disabled={gpsLocating}
-                onClick={() => startLiveGpsLock({ silent: false })}
+                onClick={() => {
+                  setCitySearchQuery("");
+                  startLiveGpsLock({ silent: false });
+                }}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200 transition hover:bg-emerald-100 disabled:opacity-50 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800 dark:hover:bg-emerald-950"
               >
                 {gpsLocating ? (
@@ -1146,7 +1254,11 @@ export function PostHarvestStorageView() {
                 ) : (
                   <Crosshair className="h-3.5 w-3.5 text-[#10B981]" />
                 )}
-                {gpsLocating ? t.storage.gpsLocating : t.storage.useLiveGps}
+                {gpsLocating
+                  ? t.storage.gpsLocating
+                  : activePinMode === "city" || activePinMode === "manual"
+                    ? t.storage.backToLiveGps
+                    : t.storage.useLiveGps}
               </button>
 
               {gpsResolved && !facilitiesLoading && (
@@ -1329,7 +1441,7 @@ export function PostHarvestStorageView() {
                 <Navigation className="h-4 w-4 text-[#10B981] dark:text-white" />
                 {facilities.length > 0
                   ? t.storage.searchMoreGoogleMaps
-                  : t("storage.searchGoogleMaps", { city: activeCity })}
+                  : t("storage.searchGoogleMaps", { city: queryCity })}
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>

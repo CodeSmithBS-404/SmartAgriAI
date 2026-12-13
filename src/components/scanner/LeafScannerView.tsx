@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Camera,
+  FileImage,
   ImagePlus,
   Loader2,
   RefreshCw,
@@ -81,11 +82,13 @@ export function LeafScannerView() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(
     () => inspectedScan?.imageDataUrl ?? null
   );
+  const [fileBadge, setFileBadge] = useState<string | null>(null);
   const [selectedSampleId, setSelectedSampleId] = useState<string | undefined>(
     undefined
   );
   const [isDragging, setIsDragging] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  const [scanStepIndex, setScanStepIndex] = useState(0);
   const [report, setReport] = useState<DiagnosisReport | null>(
     () => inspectedScan
   );
@@ -93,6 +96,20 @@ export function LeafScannerView() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+
+  const scanSteps = [
+    t.scanner.scanStep1,
+    t.scanner.scanStep2,
+    t.scanner.scanStep3,
+  ];
+
+  useEffect(() => {
+    if (!analyzing) return;
+    const timer = window.setInterval(() => {
+      setScanStepIndex((prev) => (prev + 1) % 3);
+    }, 1350);
+    return () => window.clearInterval(timer);
+  }, [analyzing]);
 
   const handleFile = (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -105,6 +122,7 @@ export function LeafScannerView() {
     reader.onload = () => {
       if (typeof reader.result === "string") {
         setPreviewUrl(reader.result);
+        setFileBadge(file.name);
         setSelectedSampleId(undefined);
         setReport(null);
       }
@@ -114,6 +132,7 @@ export function LeafScannerView() {
 
   const runDiagnosis = async (targetUrl: string | null) => {
     if (!targetUrl) return;
+    setScanStepIndex(0);
     setAnalyzing(true);
     setErrorMsg(null);
     try {
@@ -183,8 +202,15 @@ export function LeafScannerView() {
   };
 
   const handleSelectSample = (preset: SampleLeafPreset) => {
+    const localizedLabel =
+      preset.id === "tomato-late-blight"
+        ? t.scanner.sampleTomatoLabel
+        : preset.id === "rice-blast"
+          ? t.scanner.sampleRiceLabel
+          : t.scanner.sampleWheatLabel;
     setInspectedScan(null);
     setPreviewUrl(preset.dataUrl);
+    setFileBadge(localizedLabel);
     setSelectedSampleId(preset.id);
     setErrorMsg(null);
     void runDiagnosis(preset.dataUrl);
@@ -192,6 +218,7 @@ export function LeafScannerView() {
 
   const handleRemoveImage = () => {
     setPreviewUrl(null);
+    setFileBadge(null);
     setSelectedSampleId(undefined);
     setReport(null);
     setInspectedScan(null);
@@ -242,13 +269,26 @@ export function LeafScannerView() {
               const file = e.dataTransfer.files?.[0];
               if (file) handleFile(file);
             }}
-            className={`rounded-2xl border-2 border-dashed p-4 shadow-sm transition-all duration-300 ${
+            className={`rounded-3xl border-2 border-dashed p-4 backdrop-blur-md shadow-sm transition-all duration-300 ${
               isDragging
-                ? "border-[#10B981] bg-emerald-50 dark:bg-emerald-950/40"
-                : "border-emerald-900/20 bg-white dark:border-emerald-400/20 dark:bg-[#131E1A]"
+                ? "scale-[1.01] border-[#10B981] bg-emerald-50/90 shadow-md dark:bg-emerald-950/50"
+                : "border-emerald-900/20 bg-white/90 dark:border-emerald-400/20 dark:bg-[#131E1A]/90"
             }`}
           >
-            <div className="relative overflow-hidden rounded-xl border border-emerald-900/10 bg-[#FAFBF7] dark:border-emerald-400/15 dark:bg-[#0D1512]">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-[#064E3B] ring-1 ring-emerald-200/80 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800/70">
+                <Sparkles className="h-3 w-3 text-[#10B981]" />
+                {t.scanner.dropzoneBadge}
+              </span>
+              {previewUrl && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  <FileImage className="h-3 w-3 text-[#10B981]" />
+                  {t.scanner.fileReadyBadge}
+                </span>
+              )}
+            </div>
+
+            <div className="relative overflow-hidden rounded-2xl border border-emerald-900/10 bg-[#FAFBF7] dark:border-emerald-400/15 dark:bg-[#0D1512]">
               {previewUrl ? (
                 <>
                   <img
@@ -256,6 +296,12 @@ export function LeafScannerView() {
                     alt="Selected crop leaf preview"
                     className="h-60 w-full object-contain sm:h-64"
                   />
+                  {!analyzing && fileBadge && (
+                    <span className="absolute bottom-2.5 left-2.5 inline-flex max-w-[75%] items-center gap-1.5 truncate rounded-full border border-emerald-900/15 bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-xs backdrop-blur-sm dark:border-emerald-400/20 dark:bg-slate-900/90 dark:text-slate-200">
+                      <FileImage className="h-3 w-3 shrink-0 text-[#10B981]" />
+                      <span className="truncate">{fileBadge}</span>
+                    </span>
+                  )}
                   {!analyzing && (
                     <button
                       type="button"
@@ -270,26 +316,40 @@ export function LeafScannerView() {
                 </>
               ) : (
                 <div className="flex h-60 flex-col items-center justify-center p-6 text-center sm:h-64">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-[#064E3B] dark:bg-emerald-950/70 dark:text-emerald-300">
-                    <ImagePlus className="h-6 w-6 text-[#10B981]" />
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-100/70 text-[#064E3B] ring-1 ring-emerald-200/80 dark:from-emerald-950/80 dark:to-teal-950/50 dark:text-emerald-300 dark:ring-emerald-800/70">
+                    <ImagePlus className="h-7 w-7 text-[#10B981]" />
                   </div>
                   <p className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-200">
                     {t.scanner.noImagePlaceholder}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 max-w-xs text-xs text-slate-500 dark:text-slate-400">
                     {t.scanner.uploadSubtitle}
                   </p>
                 </div>
               )}
 
               {analyzing && (
-                <div className="absolute inset-0 bg-[#064E3B]/25 backdrop-blur-[1px]">
-                  <div className="animate-scan-laser absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#10B981] to-transparent shadow-[0_0_16px_4px_rgba(16,185,129,0.75)]" />
-                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-[#064E3B]/95 px-4 py-1.5 text-xs font-bold text-white shadow-md">
-                    <span className="inline-flex items-center gap-2">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#10B981]" />
-                      {t.scanner.analyzing}
-                    </span>
+                <div className="absolute inset-0 bg-[#064E3B]/30 backdrop-blur-[1.5px]">
+                  <div className="animate-scan-laser absolute left-0 right-0 h-1.5 bg-gradient-to-r from-transparent via-emerald-300 to-transparent shadow-[0_0_20px_5px_rgba(16,185,129,0.85)]" />
+                  <div className="absolute inset-x-3 bottom-3 flex flex-col items-center gap-1.5">
+                    <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-400/30 bg-[#064E3B]/95 px-4 py-1.5 text-xs font-bold text-white shadow-lg">
+                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#10B981]" />
+                      <span className="truncate">{scanSteps[scanStepIndex]}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {[0, 1, 2].map((step) => (
+                        <span
+                          key={step}
+                          className={`h-1.5 rounded-full transition-all duration-300 ${
+                            step === scanStepIndex
+                              ? "w-5 bg-[#10B981]"
+                              : step < scanStepIndex
+                                ? "w-2 bg-emerald-300/80"
+                                : "w-2 bg-white/40"
+                          }`}
+                        />
+                      ))}
+                    </div>
                   </div>
                 </div>
               )}
@@ -470,6 +530,7 @@ export function LeafScannerView() {
             <DiagnosisReportCard
               report={report}
               onTryAnotherPhoto={handleTryAnotherPhoto}
+              onResetScanner={handleRemoveImage}
               onTranslated={(translated) => {
                 setReport(translated);
                 setInspectedScan(translated);
