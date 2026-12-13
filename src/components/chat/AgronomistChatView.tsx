@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Bot,
+  Languages,
   Loader2,
   Mic,
   MicOff,
@@ -18,7 +19,14 @@ import {
 import { BackButton } from "@/components/common/BackButton";
 import { useApp } from "@/context/AppContext";
 import { LANGUAGE_LABELS } from "@/lib/i18n";
+import { getTargetLanguageLabel } from "@/lib/language";
 import type { ChatMessage, Language } from "@/lib/types";
+
+function detectMessageLanguage(text: string): Language {
+  if (/[\u0900-\u097F]/.test(text)) return "hi";
+  if (/[\u0980-\u09FF]/.test(text)) return "bn";
+  return "en";
+}
 
 interface SpeechRecognitionInstance {
   lang: string;
@@ -110,10 +118,10 @@ function MarkdownMessage({ content }: { content: string }) {
       elements.push(
         <div
           key={`tbl-${i}`}
-          className="my-2 overflow-x-auto rounded-xl border border-[#DDE6D5]"
+          className="my-2 overflow-x-auto rounded-xl border border-[#DDE6D5] dark:border-slate-700"
         >
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#EEF4EA] font-bold text-[#1B4332]">
+            <thead className="bg-[#EEF4EA] font-bold text-[#1B4332] dark:bg-emerald-950/60 dark:text-emerald-200">
               <tr>
                 {headers.map((h, hi) => (
                   <th key={hi} className="px-3 py-2">
@@ -122,11 +130,11 @@ function MarkdownMessage({ content }: { content: string }) {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EBF1E6] bg-white">
+            <tbody className="divide-y divide-[#EBF1E6] bg-white dark:divide-slate-800 dark:bg-[#0D1512]">
               {rows.map((row, ri) => (
                 <tr key={ri}>
                   {row.map((cell, ci) => (
-                    <td key={ci} className="px-3 py-2 text-[#2C4032]">
+                    <td key={ci} className="px-3 py-2 text-[#2C4032] dark:text-slate-200">
                       {renderInlineMarkdown(cell)}
                     </td>
                   ))}
@@ -142,7 +150,10 @@ function MarkdownMessage({ content }: { content: string }) {
     if (line.startsWith("### ") || line.startsWith("## ")) {
       const heading = line.replace(/^#{2,3}\s+/, "");
       elements.push(
-        <h4 key={`h-${i}`} className="mt-2 text-sm font-extrabold text-[#1B4332]">
+        <h4
+          key={`h-${i}`}
+          className="mt-2 text-sm font-extrabold text-[#1B4332] dark:text-emerald-300"
+        >
           {renderInlineMarkdown(heading)}
         </h4>
       );
@@ -216,15 +227,158 @@ export function AgronomistChatView() {
     sendChatMessage,
     retryLastChatMessage,
     clearChatHistory,
+    showToast,
+    showError,
   } = useApp();
 
   const [inputText, setInputText] = useState("");
   const [listening, setListening] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [translatingChat, setTranslatingChat] = useState(false);
+  const [translatedTextByLang, setTranslatedTextByLang] = useState<
+    Record<Language, Record<string, string>>
+  >({ en: {}, hi: {}, bn: {} });
 
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const translatedCacheRef = useRef(translatedTextByLang);
+
+  useEffect(() => {
+    translatedCacheRef.current = translatedTextByLang;
+  }, [translatedTextByLang]);
+
+  const translateMessagesToLanguage = useCallback(
+    async (
+      targetLang: Language,
+      options?: { force?: boolean; notify?: boolean; signal?: AbortSignal }
+    ) => {
+      if (chatMessages.length === 0) return;
+
+      const existingForTarget = translatedCacheRef.current[targetLang] ?? {};
+      const nativeAdditions: Record<string, string> = {};
+      const pending: { id: string; text: string }[] = [];
+
+      for (const msg of chatMessages) {
+        if (!options?.force && existingForTarget[msg.id]) {
+          continue;
+        }
+        const detected = detectMessageLanguage(msg.content);
+        if (detected === targetLang) {
+          nativeAdditions[msg.id] = msg.content;
+        } else {
+          pending.push({ id: msg.id, text: msg.content });
+        }
+      }
+
+      if (Object.keys(nativeAdditions).length > 0) {
+        setTranslatedTextByLang((prev) => ({
+          ...prev,
+          [targetLang]: {
+            ...prev[targetLang],
+            ...nativeAdditions,
+          },
+        }));
+      }
+
+      if (pending.length === 0) {
+        if (options?.notify) {
+          showToast(
+            t("chat.translatedSuccess", {
+              lang: LANGUAGE_LABELS[targetLang].native,
+            }),
+            "info"
+          );
+        }
+        return;
+      }
+
+      setTranslatingChat(true);
+      try {
+        const res = await fetch("/api/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: options?.signal,
+          body: JSON.stringify({
+            messages: pending,
+            targetLanguage: getTargetLanguageLabel(targetLang),
+          }),
+        });
+
+        const data = (await res.json().catch(() => ({}))) as {
+          translations?: Record<string, string>;
+          error?: string;
+        };
+
+        if (!res.ok || !data.translations) {
+          throw new Error(data.error || "Failed to translate conversation.");
+        }
+
+        // Also store original texts under their detected source language so switching back is instant
+        const sourceByLang: Partial<Record<Language, Record<string, string>>> =
+          {};
+        for (const msg of chatMessages) {
+          const detected = detectMessageLanguage(msg.content);
+          if (!translatedCacheRef.current[detected]?.[msg.id]) {
+            sourceByLang[detected] = sourceByLang[detected] ?? {};
+            sourceByLang[detected]![msg.id] = msg.content;
+          }
+        }
+
+        setTranslatedTextByLang((prev) => {
+          const next = { ...prev };
+          for (const [srcLang, entries] of Object.entries(sourceByLang) as [
+            Language,
+            Record<string, string>,
+          ][]) {
+            next[srcLang] = { ...next[srcLang], ...entries };
+          }
+          next[targetLang] = {
+            ...next[targetLang],
+            ...nativeAdditions,
+            ...data.translations,
+          };
+          return next;
+        });
+
+        if (options?.notify) {
+          showToast(
+            t("chat.translatedSuccess", {
+              lang: LANGUAGE_LABELS[targetLang].native,
+            }),
+            "success"
+          );
+        }
+      } catch (err) {
+        if (
+          (err instanceof DOMException && err.name === "AbortError") ||
+          (err instanceof Error && err.name === "AbortError")
+        ) {
+          return;
+        }
+        showError(
+          err instanceof Error
+            ? err.message
+            : "Failed to translate conversation."
+        );
+      } finally {
+        if (!options?.signal?.aborted) {
+          setTranslatingChat(false);
+        }
+      }
+    },
+    [chatMessages, showError, showToast, t]
+  );
+
+  // Automatically sync/translate existing chat messages whenever language or messages change
+  useEffect(() => {
+    if (chatMessages.length === 0) return;
+    const controller = new AbortController();
+    void translateMessagesToLanguage(language, { signal: controller.signal });
+    return () => {
+      controller.abort();
+    };
+  }, [language, chatMessages, translateMessagesToLanguage]);
 
   const sendMessage = (text: string) => {
     if (!text.trim() || sending) return;
@@ -285,7 +439,7 @@ export function AgronomistChatView() {
     recognition.start();
   };
 
-  const toggleSpeak = (msg: ChatMessage) => {
+  const toggleSpeak = (msg: ChatMessage, textOverride?: string) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     if (speakingId === msg.id) {
@@ -293,7 +447,7 @@ export function AgronomistChatView() {
       return;
     }
 
-    const plainText = msg.content.replace(/[*#|`]/g, " ");
+    const plainText = (textOverride ?? msg.content).replace(/[*#|`]/g, " ");
     const utterance = new SpeechSynthesisUtterance(plainText);
     utterance.lang = LANGUAGE_LABELS[language].speechLang;
     utterance.onend = () => setSpeakingId(null);
@@ -315,18 +469,42 @@ export function AgronomistChatView() {
           <p className="mt-1 text-sm text-[#546B5C] dark:text-slate-400">{t.chat.subtitle}</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {translatingChat && (
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#10B981]" />
+              {t.chat.translating}
+            </span>
+          )}
+
+          {chatMessages.length > 0 && (
+            <button
+              type="button"
+              disabled={translatingChat}
+              onClick={() =>
+                void translateMessagesToLanguage(language, {
+                  force: true,
+                  notify: true,
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-900/15 bg-emerald-50/70 px-3 py-2 text-xs font-bold text-[#064E3B] transition hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-400/20 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950"
+            >
+              <Languages className="h-3.5 w-3.5 text-[#10B981]" />
+              {translatingChat ? t.chat.translating : t.chat.translateChat}
+            </button>
+          )}
+
           <button
             type="button"
             disabled={chatLoading}
             onClick={() => void refreshChatHistory(true)}
-            aria-label="Refresh chat history"
+            aria-label={t.common.refresh}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#D4DFCC] bg-white px-3 py-2 text-xs font-bold text-[#1B4332] transition hover:bg-[#EDF3E8] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-slate-800"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${chatLoading ? "animate-spin" : ""}`}
             />
-            Refresh
+            {t.common.refresh}
           </button>
 
           {chatMessages.length > 0 && (
@@ -378,7 +556,7 @@ export function AgronomistChatView() {
                 onClick={() => void refreshChatHistory(true)}
                 className="rounded-lg bg-[#1B4332] px-2.5 py-1 text-[11px] font-bold text-white"
               >
-                Retry
+                {t.common.retry}
               </button>
             </div>
           )}
@@ -394,18 +572,18 @@ export function AgronomistChatView() {
                 <Bot className="h-7 w-7" />
               </div>
               <p className="mt-3 text-base font-bold text-[#1B4332] dark:text-emerald-300">
-                AgriSmart AI Agronomist Ready
+                {t.chat.readyTitle}
               </p>
               <p className="mt-1 max-w-md text-xs text-[#546B5C] dark:text-slate-400">
-                Tap a quick prompt above, type a field question, or press the
-                microphone button to speak in {LANGUAGE_LABELS[language].native}.
-                All messages sync to Supabase.
+                {t("chat.readyDesc", { lang: LANGUAGE_LABELS[language].native })}
               </p>
             </div>
           ) : (
             chatMessages.map((msg) => {
               const isUser = msg.role === "user";
               const isSpeaking = speakingId === msg.id;
+              const displayedContent =
+                translatedTextByLang[language]?.[msg.id] ?? msg.content;
               return (
                 <div
                   key={msg.id}
@@ -432,22 +610,22 @@ export function AgronomistChatView() {
 
                     {isUser ? (
                       <p className="text-xs leading-relaxed sm:text-sm">
-                        {msg.content}
+                        {displayedContent}
                       </p>
                     ) : (
                       <>
-                        <MarkdownMessage content={msg.content} />
-                        <div className="mt-2.5 flex items-center justify-between border-t border-[#E4ECDE] pt-2">
-                          <span className="text-[10px] font-semibold uppercase text-[#546B5C]">
-                            Gemini AI
+                        <MarkdownMessage content={displayedContent} />
+                        <div className="mt-2.5 flex items-center justify-between border-t border-[#E4ECDE] pt-2 dark:border-slate-800">
+                          <span className="text-[10px] font-semibold uppercase text-[#546B5C] dark:text-slate-400">
+                            {t.chat.geminiAi}
                           </span>
                           <button
                             type="button"
-                            onClick={() => toggleSpeak(msg)}
+                            onClick={() => toggleSpeak(msg, displayedContent)}
                             className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition ${
                               isSpeaking
                                 ? "bg-[#FEE2E2] text-[#991B1B]"
-                                : "bg-[#E6F4EC] text-[#1B4332] hover:bg-[#D4ECDE]"
+                                : "bg-[#E6F4EC] text-[#1B4332] hover:bg-[#D4ECDE] dark:bg-emerald-950/70 dark:text-emerald-300"
                             }`}
                           >
                             {isSpeaking ? (
@@ -482,9 +660,9 @@ export function AgronomistChatView() {
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1B4332] text-white">
                 <Bot className="h-4 w-4" />
               </div>
-              <div className="inline-flex items-center gap-2 rounded-2xl border border-[#E4ECDE] bg-[#FAFDF8] px-4 py-2.5 text-xs font-semibold text-[#425A4A]">
+              <div className="inline-flex items-center gap-2 rounded-2xl border border-[#E4ECDE] bg-[#FAFDF8] px-4 py-2.5 text-xs font-semibold text-[#425A4A] dark:border-slate-800 dark:bg-[#0D1512] dark:text-slate-300">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-[#40916C]" />
-                Thinking...
+                {t.chat.thinking}
               </div>
             </div>
           )}
@@ -506,7 +684,7 @@ export function AgronomistChatView() {
               className="inline-flex items-center gap-1 rounded-lg bg-[#1B4332] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#143326] disabled:opacity-50"
             >
               <RefreshCw className="h-3 w-3" />
-              Retry
+              {t.common.retry}
             </button>
           </div>
         )}
@@ -527,8 +705,8 @@ export function AgronomistChatView() {
           <button
             type="button"
             onClick={toggleVoiceInput}
-            aria-label="Voice input"
-            title={listening ? t.chat.listening : "Speak query"}
+            aria-label={t.chat.speakQuery}
+            title={listening ? t.chat.listening : t.chat.speakQuery}
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition ${
               listening
                 ? "animate-pulse border-[#DC2626] bg-[#FEE2E2] text-[#DC2626] dark:bg-red-950/70"

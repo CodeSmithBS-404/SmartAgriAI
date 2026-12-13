@@ -12,6 +12,11 @@ import {
 import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
 import type { CropAdvisorResult, DiagnosisReport } from "@/lib/types";
 
+interface TranslateMessageItem {
+  id: string;
+  text: string;
+}
+
 interface TranslateLeafPayload {
   detectedObject?: string;
   nonPlantMessage?: string;
@@ -52,12 +57,14 @@ export async function POST(request: NextRequest) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return NextResponse.json(
-      { error: "GEMINI_API_KEY is missing. Add it to .env.local to translate results." },
+      { error: "GEMINI_API_KEY is missing. Add it to .env.local to translate." },
       { status: 500 }
     );
   }
 
   let body: {
+    messages?: TranslateMessageItem[];
+    targetLanguage?: string;
     kind?: "leaf-report" | "crop-advice";
     payload?: DiagnosisReport | CropAdvisorResult;
     language?: string;
@@ -69,16 +76,77 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  if (!body.kind || !body.payload) {
-    return NextResponse.json(
-      { error: "Missing translation payload or kind." },
-      { status: 400 }
-    );
-  }
-
-  const { code: language, targetLanguage } = resolveLanguage(body.language);
+  const { code: language, targetLanguage } = resolveLanguage(
+    body.targetLanguage ?? body.language
+  );
 
   try {
+    // 1. Batch chat message translation: { messages: { id, text }[], targetLanguage }
+    if (Array.isArray(body.messages)) {
+      const items = body.messages.filter(
+        (m): m is TranslateMessageItem =>
+          Boolean(m) && typeof m.id === "string" && typeof m.text === "string"
+      );
+
+      if (items.length === 0) {
+        return NextResponse.json({ translations: {} });
+      }
+
+      const languageRule = buildCriticalLanguageRule(targetLanguage, {
+        fields: "every translated message string inside the translations map",
+        enumNote:
+          'Keep the top-level key "translations" and every message id key exact and unchanged. Preserve Markdown formatting (headings, bullet points, bold text, numbered lists, and tables) and accurate agricultural terminology.',
+      });
+
+      const prompt = `${languageRule}
+
+Translate each agricultural chat message below into ${targetLanguage}.
+Return strictly valid JSON (no markdown code fences) in this exact format:
+{
+  "translations": {
+    "<id>": "<translated message text in ${targetLanguage}>"
+  }
+}
+
+Messages to translate:
+${JSON.stringify(items)}
+
+${languageRule}`;
+
+      const { response } = await generateWithGeminiFallback(apiKey, {
+        contents: prompt,
+        config: {
+          systemInstruction: languageRule,
+          responseMimeType: "application/json",
+        },
+      });
+
+      const raw = stripJsonFences(response.text || "");
+      const parsed = JSON.parse(raw) as {
+        translations?: Record<string, string>;
+      };
+      const rawMap = parsed.translations ?? {};
+
+      const translations: Record<string, string> = {};
+      for (const item of items) {
+        const translated = rawMap[item.id];
+        translations[item.id] =
+          typeof translated === "string" && translated.trim()
+            ? translated
+            : item.text;
+      }
+
+      return NextResponse.json({ translations });
+    }
+
+    // 2. Structured Leaf Report or Crop Advice translation
+    if (!body.kind || !body.payload) {
+      return NextResponse.json(
+        { error: "Missing messages or translation payload." },
+        { status: 400 }
+      );
+    }
+
     if (body.kind === "leaf-report") {
       const report = body.payload as DiagnosisReport;
       const sourceTextFields: TranslateLeafPayload = {

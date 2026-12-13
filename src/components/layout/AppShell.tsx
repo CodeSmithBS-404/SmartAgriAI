@@ -40,14 +40,14 @@ const DESKTOP_NAV_ITEMS: {
 // 5 thumb-friendly primary tabs on mobile bottom navigation
 const MOBILE_NAV_ITEMS: {
   id: NavTab;
-  shortLabel: string;
+  labelKey: "mobileHome" | "mobileScanner" | "mobileMandi" | "mobileChat" | "mobileProfile";
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: "dashboard", shortLabel: "Home", icon: LayoutDashboard },
-  { id: "scanner", shortLabel: "Scanner", icon: ScanLine },
-  { id: "market", shortLabel: "Mandi", icon: TrendingUp },
-  { id: "chat", shortLabel: "AI Chat", icon: MessageSquareText },
-  { id: "history", shortLabel: "Profile", icon: History },
+  { id: "dashboard", labelKey: "mobileHome", icon: LayoutDashboard },
+  { id: "scanner", labelKey: "mobileScanner", icon: ScanLine },
+  { id: "market", labelKey: "mobileMandi", icon: TrendingUp },
+  { id: "chat", labelKey: "mobileChat", icon: MessageSquareText },
+  { id: "history", labelKey: "mobileProfile", icon: History },
 ];
 
 function subscribeOnlineStatus(callback: () => void) {
@@ -172,7 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {farmProfile.farmName}
             </p>
             <p className="mt-0.5 truncate text-emerald-100/85">
-              {farmProfile.primaryCrop} • {farmProfile.acreage} ac
+              {farmProfile.primaryCrop} • {farmProfile.acreage} {t.common.acreShort}
             </p>
             <p className="mt-2 inline-flex rounded-md bg-[#10B981]/25 px-2 py-0.5 text-[11px] font-semibold text-emerald-100">
               {farmProfile.soilType}
@@ -188,7 +188,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-1 text-[11px] font-semibold text-white transition hover:bg-white/20"
                 >
                   <LogOut className="h-3 w-3" />
-                  Sign Out
+                  {t.common.signOut}
                 </button>
               </div>
             )}
@@ -205,7 +205,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="flex items-center justify-center gap-2 bg-[#D97706] px-4 py-2 text-xs font-bold text-white shadow-xs"
           >
             <WifiOff className="h-3.5 w-3.5 shrink-0" />
-            <span>You are offline — showing last cached data</span>
+            <span>{t.common.offlineBanner}</span>
           </div>
         )}
 
@@ -245,7 +245,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={clearError}
-                  aria-label="Dismiss notification"
+                  aria-label={t.common.dismiss}
                   className="rounded-lg p-1 opacity-70 transition hover:bg-black/5 hover:opacity-100"
                 >
                   <X className="h-4 w-4" />
@@ -267,7 +267,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-emerald-900/10 bg-[#FAFBF7]/95 px-1.5 py-1.5 shadow-[0_-4px_16px_rgba(6,78,59,0.06)] backdrop-blur-md dark:border-emerald-400/15 dark:bg-[#131E1A]/95 md:hidden"
         aria-label="Mobile navigation"
       >
-        {MOBILE_NAV_ITEMS.map(({ id, shortLabel, icon: Icon }) => {
+        {MOBILE_NAV_ITEMS.map(({ id, labelKey, icon: Icon }) => {
           const active = activeTab === id;
           return (
             <button
@@ -285,7 +285,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   active ? "text-[#10B981]" : "text-slate-400"
                 }`}
               />
-              <span className="truncate">{shortLabel}</span>
+              <span className="truncate">{t.nav[labelKey]}</span>
             </button>
           );
         })}

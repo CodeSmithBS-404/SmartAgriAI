@@ -13,11 +13,12 @@ interface BackButtonProps {
 
 export function BackButton({
   fallbackHref = "/dashboard",
-  label = "Back to Dashboard",
+  label,
   className = "",
 }: BackButtonProps) {
   const router = useRouter();
-  const { goBackTab, setActiveTab } = useApp();
+  const { t, goBackTab, setActiveTab } = useApp();
+  const resolvedLabel = label ?? t.common.backToDashboard;
 
   const handleBack = () => {
     if (goBackTab()) {
@@ -50,7 +51,7 @@ export function BackButton({
       className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-900/10 bg-white px-3 py-1.5 text-xs font-bold text-[#064E3B] shadow-xs transition-all duration-300 ease-out hover:-translate-x-0.5 hover:bg-emerald-50 dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-emerald-300 dark:hover:bg-[#1B2A24] ${className}`}
     >
       <ArrowLeft className="h-3.5 w-3.5 text-[#10B981]" />
-      <span>{label}</span>
+      <span>{resolvedLabel}</span>
     </button>
   );
 }

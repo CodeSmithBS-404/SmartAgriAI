@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Crosshair, Loader2, MapPin, Search } from "lucide-react";
+import { useApp } from "@/context/AppContext";
 import type { GeoLocationOption } from "@/lib/types";
 
 interface LocationAutocompleteProps {
@@ -20,13 +21,16 @@ export function LocationAutocomplete({
   valueLabel,
   onSelectLocation,
   onNotice,
-  placeholder = "Search city, town, or 6-digit PIN (e.g. Patna, 734001)",
-  gpsButtonTitle = "Use Current Location",
+  placeholder,
+  gpsButtonTitle,
   gpsButtonLabel,
   showSearchButton = false,
   inputId,
   compact = false,
 }: LocationAutocompleteProps) {
+  const { t } = useApp();
+  const resolvedPlaceholder = placeholder ?? t.location.searchPlaceholder;
+  const resolvedGpsTitle = gpsButtonTitle ?? t.location.gpsButtonTitle;
   const [draft, setDraft] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<GeoLocationOption[]>([]);
   const [open, setOpen] = useState(false);
@@ -166,9 +170,7 @@ export function LocationAutocomplete({
     if (list.length > 0) {
       selectOption(list[0]);
     } else {
-      onNotice?.(
-        `No matching location found for "${trimmed}". Try a nearby town, city, or 6-digit PIN code.`
-      );
+      onNotice?.(t("location.noMatch", { query: trimmed }));
     }
   };
 
@@ -196,7 +198,7 @@ export function LocationAutocomplete({
 
   const handleDetectGps = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      onNotice?.("Browser GPS is unavailable — please search your city above.");
+      onNotice?.(t.location.gpsUnavailable);
       return;
     }
 
@@ -218,7 +220,7 @@ export function LocationAutocomplete({
             selectOption(resolved);
           } else {
             selectOption({
-              name: "Current Location",
+              name: t.location.currentLocationLabel,
               state: "",
               country: "IN",
               lat,
@@ -227,18 +229,14 @@ export function LocationAutocomplete({
             });
           }
         } catch {
-          onNotice?.(
-            "Detected GPS coordinates, but could not resolve city name. Please search manually."
-          );
+          onNotice?.(t.location.gpsResolveFailed);
         } finally {
           setLocatingGps(false);
         }
       },
       () => {
         setLocatingGps(false);
-        onNotice?.(
-          "Location permission declined — you can search and select your city manually."
-        );
+        onNotice?.(t.location.gpsDenied);
       },
       { timeout: 8000, maximumAge: 300000 }
     );
@@ -264,8 +262,8 @@ export function LocationAutocomplete({
             onFocus={() => {
               if (suggestions.length > 0) setOpen(true);
             }}
-            placeholder={placeholder}
-            aria-label={placeholder}
+            placeholder={resolvedPlaceholder}
+            aria-label={resolvedPlaceholder}
             aria-expanded={open}
             aria-controls="location-suggestions-listbox"
             aria-autocomplete="list"
@@ -287,7 +285,7 @@ export function LocationAutocomplete({
             disabled={searching}
             className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#064E3B] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#043b2d] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
           >
-            Search
+            {t.common.search}
           </button>
         )}
 
@@ -295,8 +293,8 @@ export function LocationAutocomplete({
           type="button"
           onClick={handleDetectGps}
           disabled={locatingGps}
-          title={gpsButtonTitle}
-          aria-label={gpsButtonTitle}
+          title={resolvedGpsTitle}
+          aria-label={resolvedGpsTitle}
           className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-900/15 bg-white font-bold text-[#064E3B] shadow-xs transition-all duration-300 hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-emerald-300 dark:hover:bg-[#1B2A24] ${
             gpsButtonLabel
               ? "px-3 py-2.5 text-xs"

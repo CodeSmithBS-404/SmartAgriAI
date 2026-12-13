@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -12,7 +13,10 @@ import React, {
 import { usePathname, useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { isPublicAuthPath } from "@/lib/auth-constants";
-import { TRANSLATIONS, type Translations } from "@/lib/i18n";
+import {
+  createTranslator,
+  type TranslationHelper,
+} from "@/lib/translations";
 import { getTargetLanguageLabel } from "@/lib/language";
 import {
   ALL_INDIA_STATES_AND_UTS,
@@ -54,9 +58,30 @@ export interface MandiFilters {
 export type ThemeMode = "light" | "dark";
 
 const LOCATION_STORAGE_KEY = "agrismart_global_location_v1";
+const LANGUAGE_STORAGE_KEY = "agrismart_language_v1";
 const THEME_STORAGE_KEY = "agrismart_theme_v1";
 const THEME_EVENT_NAME = "agrismart-theme-change";
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+function readLanguageFromLocalStorage(): Language | null {
+  try {
+    const raw = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    if (raw === "en" || raw === "hi" || raw === "bn") {
+      return raw;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLanguageToLocalStorage(lang: Language) {
+  try {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function subscribeTheme(callback: () => void) {
   window.addEventListener(THEME_EVENT_NAME, callback);
@@ -211,7 +236,7 @@ interface AppContextValue {
   toggleTheme: () => void;
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: Translations;
+  t: TranslationHelper;
   authUser: AuthUser | null;
   displayName: string;
   setInitialAuthUser: (user: AuthUser) => void;
@@ -592,6 +617,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const mandiFiltersRef = useRef<MandiFilters>(mandiFilters);
   const profileRef = useRef<FarmProfile>(DEFAULT_PROFILE);
   const locationInitializedForUserRef = useRef<string | null>(null);
+  const userChangedLangRef = useRef<boolean>(false);
 
   const showToast = useCallback(
     (message: string, type: ToastNotification["type"] = "info") => {
@@ -693,7 +719,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           );
           profileRef.current = mapped;
           setFarmProfile(mapped);
-          setLanguageState(mapped.preferredLanguage);
+          const localLang = readLanguageFromLocalStorage();
+          if (userChangedLangRef.current) {
+            // Preserve active session choice made before profile finished loading
+          } else if (localLang && mapped.preferredLanguage === "en" && localLang !== "en") {
+            setLanguageState(localLang);
+          } else {
+            setLanguageState(mapped.preferredLanguage);
+            saveLanguageToLocalStorage(mapped.preferredLanguage);
+          }
           profileFetchedAtRef.current = Date.now();
           return mapped;
         }
@@ -712,7 +746,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [authUser, ensureAuthSession, showError]
   );
 
-  // Hydrate initial location from localStorage immediately so public feeds (Weather & Mandi) never stall on auth
+  // Hydrate initial location & language from localStorage immediately so UI never stalls on auth
   useEffect(() => {
     let active = true;
     void Promise.resolve().then(() => {
@@ -720,6 +754,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const localSaved = readLocationFromLocalStorage();
       if (localSaved) {
         setLocation(localSaved);
+      }
+      const savedLang = readLanguageFromLocalStorage();
+      if (savedLang) {
+        setLanguageState(savedLang);
       }
       setLocationReady(true);
     });
@@ -1236,6 +1274,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             : prev
         );
         setLanguageState(profile.preferredLanguage);
+        saveLanguageToLocalStorage(profile.preferredLanguage);
+        userChangedLangRef.current = true;
         showToast("Farm profile saved to cloud", "success");
         return true;
       } catch (err) {
@@ -1358,6 +1398,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const setLanguage = useCallback(
     (lang: Language) => {
+      userChangedLangRef.current = true;
+      saveLanguageToLocalStorage(lang);
       setLanguageState(lang);
       setFarmProfile((prev) => {
         const next = { ...prev, preferredLanguage: lang };
@@ -1693,10 +1735,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [loadChatHistory]
   );
 
-  const displayName =
-    farmProfile.fullName.trim() || authUser?.fullName?.trim() || "Farmer";
+  const t = useMemo(() => createTranslator(language), [language]);
 
-  const t = TRANSLATIONS[language];
+  const displayName =
+    farmProfile.fullName.trim() ||
+    authUser?.fullName?.trim() ||
+    t.common.farmerFallback;
 
   return (
     <AppContext.Provider

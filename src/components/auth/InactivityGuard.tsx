@@ -17,8 +17,14 @@ const CHECK_INTERVAL_MS = 15 * 1000; // Single lightweight 15-second check
 
 export function InactivityGuard() {
   const pathname = usePathname();
-  const { authUser, authLoading, signOut, recordUserActivity, lastActivityAtRef } =
-    useApp();
+  const {
+    t,
+    authUser,
+    authLoading,
+    signOut,
+    recordUserActivity,
+    lastActivityAtRef,
+  } = useApp();
   const [showWarning, setShowWarning] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState<number>(60);
 
@@ -137,11 +143,10 @@ export function InactivityGuard() {
               id="inactivity-warning-title"
               className="text-lg font-extrabold text-slate-900 dark:text-slate-100"
             >
-              Session Expiring Soon
+              {t.inactivity.title}
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              For your farm account security, you will be automatically logged
-              out due to inactivity in:
+              {t.inactivity.description}
             </p>
           </div>
         </div>
@@ -160,14 +165,14 @@ export function InactivityGuard() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:text-sm"
           >
             <LogOut className="h-4 w-4" />
-            Sign Out Now
+            {t.inactivity.signOutNow}
           </button>
           <button
             type="button"
             onClick={resetActivityTimer}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#064E3B] px-5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#043b2d] dark:bg-emerald-600 dark:hover:bg-emerald-500 sm:text-sm"
           >
-            Stay Logged In
+            {t.inactivity.stayLoggedIn}
           </button>
         </div>
       </div>

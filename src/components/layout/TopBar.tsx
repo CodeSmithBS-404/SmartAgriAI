@@ -60,10 +60,10 @@ export function TopBar() {
             onNotice={(msg) => showToast(msg, "info")}
             placeholder={
               activeTab === "market"
-                ? "Global location (Weather & Feed)..."
-                : "Search city, town, or PIN (e.g. Patna, 734001)"
+                ? t.location.globalPlaceholder
+                : t.location.searchPlaceholder
             }
-            gpsButtonTitle="Use Current Location"
+            gpsButtonTitle={t.location.gpsButtonTitle}
           />
         </div>
 
@@ -78,10 +78,10 @@ export function TopBar() {
             type="button"
             onClick={toggleTheme}
             aria-label={
-              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+              theme === "dark" ? t.common.switchToLight : t.common.switchToDark
             }
             title={
-              theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+              theme === "dark" ? t.common.switchToLight : t.common.switchToDark
             }
             className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-emerald-900/10 bg-white text-slate-700 shadow-xs transition-all duration-300 hover:bg-emerald-50 hover:text-[#064E3B] dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-amber-300 dark:hover:bg-[#1B2A24]"
           >
@@ -107,7 +107,9 @@ export function TopBar() {
                   onClick={() => {
                     setLanguage(langKey);
                     showToast(
-                      `Language switched to ${LANGUAGE_LABELS[langKey].native}`,
+                      t("common.languageSwitched", {
+                        lang: LANGUAGE_LABELS[langKey].native,
+                      }),
                       "info"
                     );
                   }}
@@ -135,7 +137,7 @@ export function TopBar() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-900/10 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-xs transition-all duration-300 hover:border-red-200 hover:bg-red-50 hover:text-[#DC2626] dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-slate-200 dark:hover:border-red-800 dark:hover:bg-red-950/50 dark:hover:text-red-300"
           >
             <LogOut className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Sign Out</span>
+            <span className="hidden sm:inline">{t.common.signOut}</span>
           </button>
         </div>
       </div>
