@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   Sprout,
   TrendingUp,
+  Warehouse,
   WifiOff,
   X,
 } from "lucide-react";
@@ -34,18 +35,26 @@ const DESKTOP_NAV_ITEMS: {
   { id: "advisor", icon: SlidersHorizontal },
   { id: "chat", icon: MessageSquareText },
   { id: "market", icon: TrendingUp },
+  { id: "storage", icon: Warehouse },
   { id: "history", icon: History },
 ];
 
-// 5 thumb-friendly primary tabs on mobile bottom navigation
+// Thumb-friendly primary tabs on mobile bottom navigation
 const MOBILE_NAV_ITEMS: {
   id: NavTab;
-  labelKey: "mobileHome" | "mobileScanner" | "mobileMandi" | "mobileChat" | "mobileProfile";
+  labelKey:
+    | "mobileHome"
+    | "mobileScanner"
+    | "mobileMandi"
+    | "mobileStorage"
+    | "mobileChat"
+    | "mobileProfile";
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
   { id: "dashboard", labelKey: "mobileHome", icon: LayoutDashboard },
   { id: "scanner", labelKey: "mobileScanner", icon: ScanLine },
   { id: "market", labelKey: "mobileMandi", icon: TrendingUp },
+  { id: "storage", labelKey: "mobileStorage", icon: Warehouse },
   { id: "chat", labelKey: "mobileChat", icon: MessageSquareText },
   { id: "history", labelKey: "mobileProfile", icon: History },
 ];
@@ -262,9 +271,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile Sticky Bottom Navigation (5 Thumb-Friendly Tabs) */}
+      {/* Mobile Sticky Bottom Navigation */}
       <nav
-        className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-emerald-900/10 bg-[#FAFBF7]/95 px-1.5 py-1.5 shadow-[0_-4px_16px_rgba(6,78,59,0.06)] backdrop-blur-md dark:border-emerald-400/15 dark:bg-[#131E1A]/95 md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-6 border-t border-emerald-900/10 bg-[#FAFBF7]/95 px-1 py-1.5 shadow-[0_-4px_16px_rgba(6,78,59,0.06)] backdrop-blur-md dark:border-emerald-400/15 dark:bg-[#131E1A]/95 md:hidden"
         aria-label="Mobile navigation"
       >
         {MOBILE_NAV_ITEMS.map(({ id, labelKey, icon: Icon }) => {

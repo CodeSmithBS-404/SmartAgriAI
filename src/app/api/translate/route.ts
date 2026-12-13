@@ -10,7 +10,11 @@ import {
   stripJsonFences,
 } from "@/lib/language";
 import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
-import type { CropAdvisorResult, DiagnosisReport } from "@/lib/types";
+import type {
+  CropAdvisorResult,
+  DiagnosisReport,
+  MarketAdviceResult,
+} from "@/lib/types";
 
 interface TranslateMessageItem {
   id: string;
@@ -50,6 +54,22 @@ interface TranslateCropPayload {
   soilAmendments?: string[];
 }
 
+interface TranslateMarketPayload {
+  headline?: string;
+  reasoning?: {
+    seasonalTrend?: string;
+    perishabilityRisk?: string;
+    weatherImpact?: string;
+  };
+  storedPeriodLabel?: string;
+  storageConditions?: {
+    temperatureC?: string;
+    relativeHumidityPercent?: string;
+    maxShelfLife?: string;
+    tips?: string[];
+  };
+}
+
 export async function POST(request: NextRequest) {
   const { errorResponse } = await requireAuthenticatedUser();
   if (errorResponse) return errorResponse;
@@ -65,8 +85,8 @@ export async function POST(request: NextRequest) {
   let body: {
     messages?: TranslateMessageItem[];
     targetLanguage?: string;
-    kind?: "leaf-report" | "crop-advice";
-    payload?: DiagnosisReport | CropAdvisorResult;
+    kind?: "leaf-report" | "crop-advice" | "market-advice";
+    payload?: DiagnosisReport | CropAdvisorResult | MarketAdviceResult;
     language?: string;
   } = {};
 
@@ -294,6 +314,80 @@ ${languageRule}`;
         soilAmendments: Array.isArray(translated.soilAmendments)
           ? translated.soilAmendments
           : plan.soilAmendments,
+      };
+
+      return NextResponse.json(updated);
+    }
+
+    if (body.kind === "market-advice") {
+      const advice = body.payload as MarketAdviceResult;
+      const sourceTextFields: TranslateMarketPayload = {
+        headline: advice.headline,
+        reasoning: advice.reasoning,
+        storedPeriodLabel: advice.profitComparison.storedPeriodLabel,
+        storageConditions: advice.storageConditions,
+      };
+
+      const languageRule = buildCriticalLanguageRule(targetLanguage, {
+        fields: "every string value and array item in the JSON object",
+        enumNote: "Keep all JSON property keys exactly identical in English.",
+      });
+
+      const prompt = `${languageRule}
+
+Translate every human-readable agricultural string value in this JSON object into ${targetLanguage}, keeping the exact same JSON structure and array lengths.
+
+Source JSON:
+${JSON.stringify(sourceTextFields)}
+
+${languageRule}`;
+
+      const { response } = await generateWithGeminiFallback(apiKey, {
+        contents: prompt,
+        config: {
+          systemInstruction: languageRule,
+          responseMimeType: "application/json",
+        },
+      });
+
+      const raw = stripJsonFences(response.text || "");
+      const translated = JSON.parse(raw) as TranslateMarketPayload;
+
+      const updated: MarketAdviceResult = {
+        ...advice,
+        language,
+        headline: translated.headline || advice.headline,
+        reasoning: {
+          seasonalTrend:
+            translated.reasoning?.seasonalTrend ||
+            advice.reasoning.seasonalTrend,
+          perishabilityRisk:
+            translated.reasoning?.perishabilityRisk ||
+            advice.reasoning.perishabilityRisk,
+          weatherImpact:
+            translated.reasoning?.weatherImpact ||
+            advice.reasoning.weatherImpact,
+        },
+        profitComparison: {
+          ...advice.profitComparison,
+          storedPeriodLabel:
+            translated.storedPeriodLabel ||
+            advice.profitComparison.storedPeriodLabel,
+        },
+        storageConditions: {
+          temperatureC:
+            translated.storageConditions?.temperatureC ||
+            advice.storageConditions.temperatureC,
+          relativeHumidityPercent:
+            translated.storageConditions?.relativeHumidityPercent ||
+            advice.storageConditions.relativeHumidityPercent,
+          maxShelfLife:
+            translated.storageConditions?.maxShelfLife ||
+            advice.storageConditions.maxShelfLife,
+          tips: Array.isArray(translated.storageConditions?.tips)
+            ? translated.storageConditions.tips
+            : advice.storageConditions.tips,
+        },
       };
 
       return NextResponse.json(updated);

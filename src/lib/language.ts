@@ -1,4 +1,9 @@
-import type { ConditionType, DiseaseSeverity, Language } from "./types";
+import type {
+  ConditionType,
+  DiseaseSeverity,
+  Language,
+  MarketAdviceVerdict,
+} from "./types";
 
 export const TARGET_LANGUAGE_MAP: Record<Language, string> = {
   en: "English",
@@ -113,4 +118,22 @@ export const WATER_REQ_LABELS: Record<
   en: { Low: "Low", Moderate: "Moderate", High: "High" },
   hi: { Low: "कम", Moderate: "मध्यम", High: "अधिक" },
   bn: { Low: "কম", Moderate: "মাঝারি", High: "বেশি" },
+};
+
+export const VERDICT_LABELS: Record<Language, Record<MarketAdviceVerdict, string>> = {
+  en: {
+    "Sell Now": "Sell Now",
+    "Hold in Cold Storage": "Hold in Cold Storage",
+    "Split Sale (Sell 50% / Store 50%)": "Split Sale (Sell 50% / Store 50%)",
+  },
+  hi: {
+    "Sell Now": "अभी बेचें",
+    "Hold in Cold Storage": "कोल्ड स्टोरेज में रखें",
+    "Split Sale (Sell 50% / Store 50%)": "आधा अभी बेचें / आधा स्टोर करें",
+  },
+  bn: {
+    "Sell Now": "এখনই বিক্রি করুন",
+    "Hold in Cold Storage": "হিমঘরে সংরক্ষণ করুন",
+    "Split Sale (Sell 50% / Store 50%)": "আংশিক বিক্রি (৫০% বিক্রি / ৫০% সংরক্ষণ)",
+  },
 };

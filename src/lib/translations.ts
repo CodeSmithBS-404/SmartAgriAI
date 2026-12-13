@@ -16,6 +16,7 @@ export interface Translations {
     mobileHome: string;
     mobileScanner: string;
     mobileMandi: string;
+    mobileStorage: string;
     mobileChat: string;
     mobileProfile: string;
   };
@@ -76,6 +77,8 @@ export interface Translations {
     askAiDesc: string;
     marketBtn: string;
     marketDesc: string;
+    storageBtn: string;
+    storageDesc: string;
     good: string;
     caution: string;
     avoid: string;
@@ -355,6 +358,108 @@ export interface Translations {
     errSignInGeneric: string;
     errSignUpGeneric: string;
   };
+  storage: {
+    title: string;
+    subtitle: string;
+    engineTitle: string;
+    engineSubtitle: string;
+    cropLabel: string;
+    customCropPlaceholder: string;
+    quantityLabel: string;
+    currentPriceLabel: string;
+    autoFilledHint: string;
+    storageAccessLabel: string;
+    accessNone: string;
+    accessShed: string;
+    accessCold: string;
+    analyzeBtn: string;
+    analyzingBtn: string;
+    confidenceLabel: string;
+    seasonalTrendLabel: string;
+    perishabilityLabel: string;
+    weatherImpactLabel: string;
+    profitComparisonTitle: string;
+    sellNowLabel: string;
+    sellNowNetLabel: string;
+    storeLabel: string;
+    projectedPriceLabel: string;
+    storageCostLabel: string;
+    shrinkageLabel: string;
+    projectedNetLabel: string;
+    netGainLabel: string;
+    idealConditionsTitle: string;
+    tempLabel: string;
+    humidityLabel: string;
+    shelfLifeLabel: string;
+    storageTipsLabel: string;
+    emptyStateTitle: string;
+    emptyStateDesc: string;
+    finderTitle: string;
+    finderSubtitle: string;
+    refreshFacilities: string;
+    searchGoogleMaps: string;
+    directionsBtn: string;
+    getDirections: string;
+    kmAway: string;
+    noOverpassResults: string;
+    yourFarmLocation: string;
+    recenterLocation: string;
+    loadingMap: string;
+    facilitiesFound: string;
+    useLiveGps: string;
+    gpsLocating: string;
+    exactGpsBadge: string;
+    approxLocationBadge: string;
+    radiusLabel: string;
+    kmUnit: string;
+    statusOpenNow: string;
+    statusClosedNow: string;
+    statusTempClosed: string;
+    statusCheckHours: string;
+    checkOnGoogleMaps: string;
+    searchMoreGoogleMaps: string;
+    gpsPermissionDenied: string;
+    gpsUnavailable: string;
+    catColdStorage: string;
+    catWarehouse: string;
+    catAgroHub: string;
+    mandiCompareTitle: string;
+    mandiCompareSubtitle: string;
+    transportCostLabel: string;
+    bestMarketBadge: string;
+    colMarket: string;
+    colModalRate: string;
+    colGross: string;
+    colTransport: string;
+    colNetTakeHome: string;
+    noMandiMatches: string;
+    schemesTitle: string;
+    schemesSubtitle: string;
+    schemeMidhTitle: string;
+    schemeMidhBadge: string;
+    schemeMidhDesc: string;
+    schemeMidhBullets: string;
+    schemeAifTitle: string;
+    schemeAifBadge: string;
+    schemeAifDesc: string;
+    schemeAifBullets: string;
+    schemePmksyTitle: string;
+    schemePmksyBadge: string;
+    schemePmksyDesc: string;
+    schemePmksyBullets: string;
+    schemeEnamTitle: string;
+    schemeEnamBadge: string;
+    schemeEnamDesc: string;
+    schemeEnamSteps: string;
+    cropsPotato: string;
+    cropsOnion: string;
+    cropsTomato: string;
+    cropsRice: string;
+    cropsWheat: string;
+    cropsMango: string;
+    cropsCauliflower: string;
+    cropsApple: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -367,10 +472,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       advisor: "Crop Advisor",
       chat: "AI Agronomist",
       market: "Mandi & Profit",
+      storage: "Post-Harvest & Storage",
       history: "History & Profile",
       mobileHome: "Home",
       mobileScanner: "Scanner",
       mobileMandi: "Mandi",
+      mobileStorage: "Storage",
       mobileChat: "AI Chat",
       mobileProfile: "Profile",
     },
@@ -436,6 +543,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       askAiDesc: "Voice-enabled guidance in English, Hindi & Bengali",
       marketBtn: "Check Mandi Prices",
       marketDesc: "Live price trends & instant acreage profit estimator",
+      storageBtn: "Post-Harvest & Storage",
+      storageDesc: "Sell vs. store AI advice, cold storages & schemes",
       good: "Good",
       caution: "Caution",
       avoid: "Avoid",
@@ -747,6 +856,125 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       errSignInGeneric: "Unable to sign in right now. Please try again.",
       errSignUpGeneric: "Unable to create account right now. Please try again.",
     },
+    storage: {
+      title: "Post-Harvest & Cold Storage Hub",
+      subtitle:
+        "AI sell-vs-store timing, nearby cold storages, mandi net-profit ranking, and government subsidies.",
+      engineTitle: "Sell Now vs. Store AI Recommendation",
+      engineSubtitle:
+        "Compare immediate sale revenue against projected stored returns after rent and shrinkage.",
+      cropLabel: "Harvested Crop",
+      customCropPlaceholder: "Or type crop name...",
+      quantityLabel: "Quantity (Quintals)",
+      currentPriceLabel: "Current Local Price (₹ / Qtl)",
+      autoFilledHint: "Auto-filled from live Mandi feed ({market})",
+      storageAccessLabel: "Storage Access",
+      accessNone: "None",
+      accessShed: "Farm Shed",
+      accessCold: "Cold Storage",
+      analyzeBtn: "Get Sell vs. Store Advice",
+      analyzingBtn: "Analyzing market trends & storage economics...",
+      confidenceLabel: "Confidence",
+      seasonalTrendLabel: "Seasonal Price Trend",
+      perishabilityLabel: "Perishability Risk",
+      weatherImpactLabel: "Weather Impact",
+      profitComparisonTitle: "Net Revenue: Sell Now vs. Store",
+      sellNowLabel: "Sell Immediately",
+      sellNowNetLabel: "Immediate Cash Revenue",
+      storeLabel: "After {period}",
+      projectedPriceLabel: "Projected Price",
+      storageCostLabel: "Est. Storage Rent",
+      shrinkageLabel: "Weight Shrinkage",
+      projectedNetLabel: "Projected Net Revenue",
+      netGainLabel: "Estimated Net Difference",
+      idealConditionsTitle: "Ideal Storage Conditions",
+      tempLabel: "Temperature",
+      humidityLabel: "Rel. Humidity",
+      shelfLifeLabel: "Max Safe Shelf Life",
+      storageTipsLabel: "Post-Harvest Handling Tips",
+      emptyStateTitle: "Ready to Evaluate Your Harvest",
+      emptyStateDesc:
+        "Select your crop, quantity, local mandi price, and storage access on the left to get an AI sell-vs-store forecast.",
+      finderTitle: "Nearby Cold Storages & Warehouses",
+      finderSubtitle:
+        "Facilities within {radius} km of {location}",
+      refreshFacilities: "Refresh",
+      searchGoogleMaps: "Search Cold Storages near {city} on Google Maps",
+      directionsBtn: "Directions (Google Maps)",
+      getDirections: "Get Directions",
+      kmAway: "{km} km away",
+      noOverpassResults:
+        "No cold storages were found within {radius} km in map directories. Use the Google Maps button below for full local listings.",
+      yourFarmLocation: "Your Farm Location",
+      recenterLocation: "Recenter on My Location",
+      loadingMap: "Loading interactive map...",
+      facilitiesFound: "{count} facilities within {radius} km",
+      useLiveGps: "Use My Live GPS",
+      gpsLocating: "Detecting GPS...",
+      exactGpsBadge: "Exact GPS",
+      approxLocationBadge: "Approximate City/IP Location",
+      radiusLabel: "Radius:",
+      kmUnit: "km",
+      statusOpenNow: "Open Now",
+      statusClosedNow: "Closed Now",
+      statusTempClosed: "Temporarily Closed",
+      statusCheckHours: "Operational • Check Hours",
+      checkOnGoogleMaps: "Check on Google Maps",
+      searchMoreGoogleMaps: "Search More on Google Maps",
+      gpsPermissionDenied:
+        "Location permission denied. Showing your saved city instead.",
+      gpsUnavailable: "GPS is unavailable in this browser.",
+      catColdStorage: "Cold Storage",
+      catWarehouse: "Warehouse",
+      catAgroHub: "Agro Hub",
+      mandiCompareTitle: "Mandi Comparison & Net Take-Home Profit",
+      mandiCompareSubtitle:
+        "Top mandis in {state} for {crop}, ranked after transport costs.",
+      transportCostLabel: "Est. Transport Cost (₹ / Quintal)",
+      bestMarketBadge: "Best Market to Sell",
+      colMarket: "Mandi / District",
+      colModalRate: "Modal Rate",
+      colGross: "Gross Value",
+      colTransport: "Transport",
+      colNetTakeHome: "Net Take-Home",
+      noMandiMatches:
+        "No matching mandi rates loaded for {crop}. Try another crop or refresh prices.",
+      schemesTitle: "Post-Harvest Government Schemes & e-NAM Guide",
+      schemesSubtitle:
+        "Capital subsidies, low-interest infrastructure loans, and online e-NAM mandi bidding steps.",
+      schemeMidhTitle: "MIDH Cold Storage Subsidy",
+      schemeMidhBadge: "35% – 50% Subsidy",
+      schemeMidhDesc:
+        "Mission for Integrated Development of Horticulture provides credit-linked back-ended subsidies (35% in general areas, 50% in hilly/scheduled areas) for setting up cold storages and pack-houses.",
+      schemeMidhBullets:
+        "Covers pack-houses, pre-cooling units, and cold storage expansion.|Apply through your State Horticulture Mission portal with a bank-appraised DPR.",
+      schemeAifTitle: "Agriculture Infrastructure Fund (AIF)",
+      schemeAifBadge: "3% Interest Subvention",
+      schemeAifDesc:
+        "Medium-to-long-term debt financing for post-harvest management infrastructure including warehouses, silos, sorting units, and cold chains up to ₹2 crore.",
+      schemeAifBullets:
+        "3% per annum interest subvention for up to 7 years plus CGTMSE credit guarantee.|Eligible for individual farmers, FPOs, PACS, and agri-entrepreneurs.",
+      schemePmksyTitle: "PMKSY Integrated Cold Chain",
+      schemePmksyBadge: "Grant-in-Aid",
+      schemePmksyDesc:
+        "Pradhan Mantri Kisan Sampada Yojana supports farm-gate to retail integrated cold chain and value-addition infrastructure to curb post-harvest losses.",
+      schemePmksyBullets:
+        "Supports irradiation, ripening chambers, reefer vans, and IQF/cold rooms.|Up to 35%–50% grant-in-aid on eligible plant and machinery.",
+      schemeEnamTitle: "e-NAM Online Mandi Bidding",
+      schemeEnamBadge: "Pan-India Digital Market",
+      schemeEnamDesc:
+        "National Agriculture Market links APMC mandis on a unified electronic bidding portal for transparent price discovery and direct bank settlement.",
+      schemeEnamSteps:
+        "1. Register at enam.gov.in with Aadhaar, bank passbook & APMC farmer ID.|2. Bring produce to an e-NAM mandi gate for electronic lot entry.|3. Complete lab quality assaying to get a verified grade certificate.|4. Receive live bids from pan-India traders and settle payment via DBT.",
+      cropsPotato: "Potato",
+      cropsOnion: "Onion",
+      cropsTomato: "Tomato",
+      cropsRice: "Rice",
+      cropsWheat: "Wheat",
+      cropsMango: "Mango",
+      cropsCauliflower: "Cauliflower",
+      cropsApple: "Apple",
+    },
   },
   hi: {
     appName: "AgriSmart AI",
@@ -757,10 +985,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       advisor: "फसल सलाहकार",
       chat: "AI कृषि विशेषज्ञ",
       market: "मंडी और लाभ",
+      storage: "कटाई-पश्चात और भंडारण",
       history: "इतिहास और प्रोफ़ाइल",
       mobileHome: "होम",
       mobileScanner: "स्कैनर",
       mobileMandi: "मंडी",
+      mobileStorage: "भंडारण",
       mobileChat: "AI चैट",
       mobileProfile: "प्रोफ़ाइल",
     },
@@ -824,6 +1054,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       askAiDesc: "अंग्रेज़ी, हिन्दी और बांग्ला में वॉयस सहायता",
       marketBtn: "मंडी भाव देखें",
       marketDesc: "7-दिन का ट्रेंड और प्रति एकड़ लाभ कैलकुलेटर",
+      storageBtn: "कटाई-पश्चात और भंडारण",
+      storageDesc: "बेचें या स्टोर करें AI सलाह, कोल्ड स्टोरेज और योजनाएं",
       good: "उत्तम",
       caution: "सावधानी",
       avoid: "टालें",
@@ -1135,6 +1367,124 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       errSignInGeneric: "अभी साइन इन नहीं हो सका। कृपया पुनः प्रयास करें।",
       errSignUpGeneric: "अभी खाता नहीं बन सका। कृपया पुनः प्रयास करें।",
     },
+    storage: {
+      title: "कटाई-पश्चात प्रबंधन एवं कोल्ड स्टोरेज",
+      subtitle:
+        "AI द्वारा बेचने बनाम स्टोर करने की सलाह, नज़दीकी कोल्ड स्टोरेज, मंडी शुद्ध लाभ तुलना और सरकारी योजनाएं।",
+      engineTitle: "अभी बेचें बनाम स्टोर करें AI सलाहकार",
+      engineSubtitle:
+        "तुरंत बिक्री से मिलने वाली आय की तुलना कोल्ड स्टोरेज किराये और वजन घटने के बाद संभावित लाभ से करें।",
+      cropLabel: "कटी हुई फसल",
+      customCropPlaceholder: "या फसल का नाम लिखें...",
+      quantityLabel: "मात्रा (क्विंटल)",
+      currentPriceLabel: "वर्तमान स्थानीय भाव (₹ / क्विंटल)",
+      autoFilledHint: "लाइव मंडी फ़ीड ({market}) से स्वतः भरा गया",
+      storageAccessLabel: "भंडारण सुविधा",
+      accessNone: "कोई नहीं",
+      accessShed: "फार्म शेड",
+      accessCold: "कोल्ड स्टोरेज",
+      analyzeBtn: "बेचें या स्टोर करें सलाह लें",
+      analyzingBtn: "बाजार रुझान और भंडारण लागत का विश्लेषण...",
+      confidenceLabel: "विश्वसनीयता",
+      seasonalTrendLabel: "मौसमी भाव रुझान",
+      perishabilityLabel: "खराब होने का जोखिम",
+      weatherImpactLabel: "मौसम का प्रभाव",
+      profitComparisonTitle: "शुद्ध आय तुलना: अभी बेचें बनाम स्टोर करें",
+      sellNowLabel: "तुरंत बिक्री",
+      sellNowNetLabel: "तुरंत नकद आय",
+      storeLabel: "{period} के बाद",
+      projectedPriceLabel: "अनुमानित भाव",
+      storageCostLabel: "अनुमानित भंडारण किराया",
+      shrinkageLabel: "वजन में कमी",
+      projectedNetLabel: "अनुमानित शुद्ध आय",
+      netGainLabel: "अनुमानित शुद्ध अंतर",
+      idealConditionsTitle: "आदर्श भंडारण परिस्थितियाँ",
+      tempLabel: "तापमान",
+      humidityLabel: "सापेक्ष आर्द्रता",
+      shelfLifeLabel: "अधिकतम सुरक्षित अवधि",
+      storageTipsLabel: "भंडारण और ग्रेडिंग सुझाव",
+      emptyStateTitle: "अपनी उपज का मूल्यांकन करने के लिए तैयार",
+      emptyStateDesc:
+        "AI बिक्री बनाम भंडारण अनुमान पाने के लिए बाईं ओर फसल, मात्रा, स्थानीय भाव और भंडारण विकल्प चुनें।",
+      finderTitle: "नज़दीकी कोल्ड स्टोरेज और गोदाम",
+      finderSubtitle: "{location} के {radius} किमी दायरे में कोल्ड स्टोरेज केंद्र",
+      refreshFacilities: "रीफ़्रेश करें",
+      searchGoogleMaps: "Google Maps पर {city} के पास कोल्ड स्टोरेज खोजें",
+      directionsBtn: "दिशा-निर्देश (Google Maps)",
+      getDirections: "दिशा-निर्देश प्राप्त करें",
+      kmAway: "{km} किमी दूर",
+      noOverpassResults:
+        "{radius} किमी के भीतर कोई कोल्ड स्टोरेज नहीं मिला। पूरी स्थानीय सूची के लिए नीचे Google Maps बटन का उपयोग करें।",
+      yourFarmLocation: "आपका खेत स्थान",
+      recenterLocation: "मेरे स्थान पर केंद्रित करें",
+      loadingMap: "इंटरैक्टिव मानचित्र लोड हो रहा है...",
+      facilitiesFound: "{radius} किमी में {count} केंद्र मिले",
+      useLiveGps: "मेरा लाइव GPS उपयोग करें",
+      gpsLocating: "GPS खोजा जा रहा है...",
+      exactGpsBadge: "सटीक GPS",
+      approxLocationBadge: "अनुमानित शहर/IP स्थान",
+      radiusLabel: "दायरा:",
+      kmUnit: "किमी",
+      statusOpenNow: "अभी खुला है",
+      statusClosedNow: "अभी बंद है",
+      statusTempClosed: "अस्थायी रूप से बंद",
+      statusCheckHours: "चालू • समय जांचें",
+      checkOnGoogleMaps: "Google Maps पर देखें",
+      searchMoreGoogleMaps: "Google Maps पर और खोजें",
+      gpsPermissionDenied:
+        "स्थान अनुमति अस्वीकृत। आपका सहेजा गया शहर दिखाया जा रहा है।",
+      gpsUnavailable: "इस ब्राउज़र में GPS उपलब्ध नहीं है।",
+      catColdStorage: "कोल्ड स्टोरेज",
+      catWarehouse: "गोदाम",
+      catAgroHub: "कृषि केंद्र",
+      mandiCompareTitle: "मंडी तुलना और शुद्ध घर ले जाने वाला लाभ",
+      mandiCompareSubtitle:
+        "{state} में {crop} की शीर्ष मंडियाँ, परिवहन लागत घटाकर रैंक की गईं।",
+      transportCostLabel: "अनुमानित परिवहन लागत (₹ / क्विंटल)",
+      bestMarketBadge: "बिक्री के लिए सर्वश्रेष्ठ मंडी",
+      colMarket: "मंडी / ज़िला",
+      colModalRate: "मॉडल भाव",
+      colGross: "कुल मूल्य",
+      colTransport: "परिवहन",
+      colNetTakeHome: "शुद्ध लाभ",
+      noMandiMatches:
+        "{crop} के लिए मंडी भाव उपलब्ध नहीं हैं। कोई अन्य फसल चुनें या भाव रीफ़्रेश करें।",
+      schemesTitle: "कटाई-पश्चात सरकारी योजनाएं एवं e-NAM गाइड",
+      schemesSubtitle:
+        "पूंजीगत सब्सिडी, कम ब्याज बुनियादी ढांचा ऋण और ऑनलाइन e-NAM बोली चरण।",
+      schemeMidhTitle: "MIDH कोल्ड स्टोरेज सब्सिडी",
+      schemeMidhBadge: "35% – 50% सब्सिडी",
+      schemeMidhDesc:
+        "एकीकृत बागवानी विकास मिशन (MIDH) के तहत कोल्ड स्टोरेज और पैक-हाउस बनाने के लिए सामान्य क्षेत्रों में 35% और पहाड़ी/अनुसूचित क्षेत्रों में 50% तक क्रेडिट-लिंक्ड सब्सिडी मिलती है।",
+      schemeMidhBullets:
+        "पैक-हाउस, प्री-कूलिंग यूनिट और कोल्ड स्टोरेज विस्तार इसमें शामिल हैं।|बैंक-स्वीकृत DPR के साथ राज्य बागवानी मिशन पोर्टल से आवेदन करें।",
+      schemeAifTitle: "कृषि अवसंरचना कोष (AIF)",
+      schemeAifBadge: "3% ब्याज छूट",
+      schemeAifDesc:
+        "गोदाम, साइलो, सॉर्टिंग यूनिट और कोल्ड चेन जैसे कटाई-पश्चात ढांचे के लिए ₹2 करोड़ तक के ऋण पर मध्यम से दीर्घकालिक वित्तीय सहायता।",
+      schemeAifBullets:
+        "7 वर्षों तक 3% वार्षिक ब्याज अनुदान और CGTMSE क्रेडिट गारंटी।|किसान, FPO, PACS और कृषि उद्यमी पात्र हैं।",
+      schemePmksyTitle: "PMKSY एकीकृत कोल्ड चेन",
+      schemePmksyBadge: "अनुदान सहायता",
+      schemePmksyDesc:
+        "प्रधानमंत्री किसान संपदा योजना खेत से बाजार तक एकीकृत कोल्ड चेन और मूल्य संवर्धन के लिए अनुदान देती है ताकि फसल की बर्बादी कम हो।",
+      schemePmksyBullets:
+        "राइपनिंग चैंबर, रीफर वैन, और कोल्ड रूम के लिए सहायता।|पात्र प्लांट और मशीनरी पर 35%–50% तक अनुदान।",
+      schemeEnamTitle: "e-NAM ऑनलाइन मंडी बोली",
+      schemeEnamBadge: "राष्ट्रीय डिजिटल बाजार",
+      schemeEnamDesc:
+        "ई-नाम (e-NAM) देश की APMC मंडियों को एक ऑनलाइन प्लेटफॉर्म से जोड़ता है ताकि पारदर्शी बोली और सीधा बैंक भुगतान मिल सके।",
+      schemeEnamSteps:
+        "1. आधार, बैंक पासबुक और मंडी आईडी से enam.gov.in पर पंजीकरण करें।|2. उपज को e-NAM मंडी गेट पर लाकर इलेक्ट्रॉनिक लॉट एंट्री कराएं।|3. गुणवत्ता जांच (Assaying) कराकर प्रमाणित ग्रेड प्राप्त करें।|4. देशभर के व्यापारियों से लाइव बोली प्राप्त करें और DBT से भुगतान पाएं।",
+      cropsPotato: "आलू (Potato)",
+      cropsOnion: "प्याज़ (Onion)",
+      cropsTomato: "टमाटर (Tomato)",
+      cropsRice: "धान / चावल (Rice)",
+      cropsWheat: "गेहूँ (Wheat)",
+      cropsMango: "आम (Mango)",
+      cropsCauliflower: "फूलगोभी (Cauliflower)",
+      cropsApple: "सेब (Apple)",
+    },
   },
   bn: {
     appName: "AgriSmart AI",
@@ -1145,10 +1495,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       advisor: "ফসল পরামর্শ",
       chat: "AI কৃষিবিদ",
       market: "মান্ডি ও লাভ",
+      storage: "ফসল-পরবর্তী ও হিমঘর",
       history: "ইতিহাস ও প্রোফাইল",
       mobileHome: "হোম",
       mobileScanner: "স্ক্যানার",
       mobileMandi: "মান্ডি",
+      mobileStorage: "হিমঘর",
       mobileChat: "AI চ্যাট",
       mobileProfile: "প্রোফাইল",
     },
@@ -1214,6 +1566,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       askAiDesc: "ইংরেজি, হিন্দি ও বাংলায় ভয়েস সহায়তা",
       marketBtn: "বাজার দর দেখুন",
       marketDesc: "৭-দিনের দামের ট্রেন্ড ও একর প্রতি লাভ হিসাব",
+      storageBtn: "ফসল-পরবর্তী ও হিমঘর",
+      storageDesc: "বিক্রি বনাম সংরক্ষণ AI পরামর্শ, হিমঘর ও সরকারি প্রকল্প",
       good: "ভালো",
       caution: "সতর্কতা",
       avoid: "এড়িয়ে চলুন",
@@ -1524,6 +1878,124 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       errPasswordLength: "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।",
       errSignInGeneric: "এখন সাইন ইন করা যাচ্ছে না। অনুগ্রহ করে আবার চেষ্টা করুন।",
       errSignUpGeneric: "এখন অ্যাকাউন্ট তৈরি করা যাচ্ছে না। অনুগ্রহ করে আবার চেষ্টা করুন।",
+    },
+    storage: {
+      title: "ফসল-পরবর্তী ব্যবস্থাপনা ও হিমঘর",
+      subtitle:
+        "AI বিক্রি বনাম সংরক্ষণ পরামর্শ, কাছাকাছি হিমঘর, মান্ডি নিট লাভ তুলনা এবং সরকারি ভর্তুকি।",
+      engineTitle: "এখনই বিক্রি বনাম সংরক্ষণ AI পরামর্শ",
+      engineSubtitle:
+        "হিমঘর ভাড়া ও ওজন হ্রাস বাদ দিয়ে বর্তমান বিক্রয় আয় ও ভবিষ্যৎ আয়ের তুলনা করুন।",
+      cropLabel: "ফসল নির্বাচন",
+      customCropPlaceholder: "অথবা ফসলের নাম লিখুন...",
+      quantityLabel: "পরিমাণ (কুইন্টাল)",
+      currentPriceLabel: "বর্তমান স্থানীয় দর (₹ / কুইন্টাল)",
+      autoFilledHint: "লাইভ মান্ডি ফিড ({market}) থেকে নেওয়া",
+      storageAccessLabel: "সংরক্ষণ সুবিধা",
+      accessNone: "নেই",
+      accessShed: "খামার শেড",
+      accessCold: "হিমঘর (Cold Storage)",
+      analyzeBtn: "বিক্রি বনাম সংরক্ষণ পরামর্শ নিন",
+      analyzingBtn: "বাজার প্রবণতা ও সংরক্ষণ ব্যয় বিশ্লেষণ চলছে...",
+      confidenceLabel: "নির্ভরযোগ্যতা",
+      seasonalTrendLabel: "মৌসুমি দামের প্রবণতা",
+      perishabilityLabel: "পচনশীলতার ঝুঁকি",
+      weatherImpactLabel: "আবহাওয়ার প্রভাব",
+      profitComparisonTitle: "নিট আয় তুলনা: এখন বিক্রি বনাম সংরক্ষণ",
+      sellNowLabel: "তাৎক্ষণিক বিক্রি",
+      sellNowNetLabel: "তাৎক্ষণিক নগদ আয়",
+      storeLabel: "{period} পর",
+      projectedPriceLabel: "সম্ভাব্য দর",
+      storageCostLabel: "আনুমানিক হিমঘর ভাড়া",
+      shrinkageLabel: "ওজন হ্রাস",
+      projectedNetLabel: "সম্ভাব্য নিট আয়",
+      netGainLabel: "সম্ভাব্য নিট পার্থক্য",
+      idealConditionsTitle: "আদর্শ সংরক্ষণ পরিবেশ",
+      tempLabel: "তাপমাত্রা",
+      humidityLabel: "আপেক্ষিক আর্দ্রতা",
+      shelfLifeLabel: "সর্বোচ্চ নিরাপদ মেয়াদ",
+      storageTipsLabel: "সংরক্ষণ ও গ্রেডিং টিপস",
+      emptyStateTitle: "আপনার ফসল মূল্যায়নের জন্য প্রস্তুত",
+      emptyStateDesc:
+        "AI বিক্রি বনাম সংরক্ষণ পূর্বাভাস পেতে বাম দিকে ফসল, পরিমাণ, স্থানীয় দর ও সংরক্ষণ সুবিধা নির্বাচন করুন।",
+      finderTitle: "কাছাকাছি হিমঘর ও গুদামঘর",
+      finderSubtitle: "{location}-এর {radius} কিমি ব্যাসার্ধে হিমঘর কেন্দ্র",
+      refreshFacilities: "রিফ্রেশ",
+      searchGoogleMaps: "Google Maps-এ {city}-এর কাছে হিমঘর খুঁজুন",
+      directionsBtn: "দিকনির্দেশ (Google Maps)",
+      getDirections: "দিকনির্দেশ পান",
+      kmAway: "{km} কিমি দূরে",
+      noOverpassResults:
+        "{radius} কিমির মধ্যে মানচিত্র ডিরেক্টরিতে কোনো হিমঘর পাওয়া যায়নি। সম্পূর্ণ তালিকার জন্য নিচের Google Maps বোতামটি ব্যবহার করুন।",
+      yourFarmLocation: "আপনার খামারের অবস্থান",
+      recenterLocation: "আমার অবস্থানে কেন্দ্র করুন",
+      loadingMap: "ইন্টারেক্টিভ মানচিত্র লোড হচ্ছে...",
+      facilitiesFound: "{radius} কিমিতে {count}টি কেন্দ্র পাওয়া গেছে",
+      useLiveGps: "আমার লাইভ GPS ব্যবহার করুন",
+      gpsLocating: "GPS খোঁজা হচ্ছে...",
+      exactGpsBadge: "সঠিক GPS",
+      approxLocationBadge: "আনুমানিক শহর/IP অবস্থান",
+      radiusLabel: "ব্যাসার্ধ:",
+      kmUnit: "কিমি",
+      statusOpenNow: "এখন খোলা",
+      statusClosedNow: "এখন বন্ধ",
+      statusTempClosed: "সাময়িকভাবে বন্ধ",
+      statusCheckHours: "চালু • সময় দেখুন",
+      checkOnGoogleMaps: "Google Maps-এ দেখুন",
+      searchMoreGoogleMaps: "Google Maps-এ আরও খুঁজুন",
+      gpsPermissionDenied:
+        "অবস্থানের অনুমতি মেলেনি। সংরক্ষিত শহর দেখানো হচ্ছে।",
+      gpsUnavailable: "এই ব্রাউজারে GPS উপলব্ধ নয়।",
+      catColdStorage: "হিমঘর",
+      catWarehouse: "গুদামঘর",
+      catAgroHub: "কৃষি কেন্দ্র",
+      mandiCompareTitle: "মান্ডি তুলনা ও নিট লাভ ক্যালকুলেটর",
+      mandiCompareSubtitle:
+        "{state}-এ {crop}-এর শীর্ষ মান্ডি, পরিবহন খরচ বাদে র‍্যাঙ্ক করা।",
+      transportCostLabel: "আনুমানিক পরিবহন খরচ (₹ / কুইন্টাল)",
+      bestMarketBadge: "বিক্রির জন্য সেরা মান্ডি",
+      colMarket: "মান্ডি / জেলা",
+      colModalRate: "মডাল দর",
+      colGross: "মোট মূল্য",
+      colTransport: "পরিবহন",
+      colNetTakeHome: "নিট আয়",
+      noMandiMatches:
+        "{crop}-এর জন্য মান্ডি দর পাওয়া যায়নি। অন্য ফসল বেছে নিন বা রিফ্রেশ করুন।",
+      schemesTitle: "ফসল-পরবর্তী সরকারি প্রকল্প ও e-NAM নির্দেশিকা",
+      schemesSubtitle:
+        "মূলধন ভর্তুকি, কম সুদে অবকাঠামো ঋণ এবং অনলাইন e-NAM নিলাম প্রক্রিয়া।",
+      schemeMidhTitle: "MIDH হিমঘর ভর্তুকি",
+      schemeMidhBadge: "৩৫% – ৫০% ভর্তুকি",
+      schemeMidhDesc:
+        "মিশন ফর ইন্টিগ্রেটেড ডেভেলপমেন্ট অব হর্টিকালচার (MIDH)-এর আওতায় হিমঘর ও প্যাক-হাউস নির্মাণে সাধারণ এলাকায় ৩৫% এবং পার্বত্য/বিশেষ এলাকায় ৫০% ভর্তুকি পাওয়া যায়।",
+      schemeMidhBullets:
+        "প্যাক-হাউস, প্রি-কুলিং ইউনিট ও হিমঘর সম্প্রসারণ এর অন্তর্ভুক্ত।|ব্যাংক-অনুমোদিত DPR সহ রাজ্য উদ্যানপালন পোর্টালে আবেদন করুন।",
+      schemeAifTitle: "কৃষি পরিকাঠামো তহবিল (AIF)",
+      schemeAifBadge: "৩% সুদ ছাড়",
+      schemeAifDesc:
+        "গুদাম, সাইলো, বাছাই ইউনিট ও কোল্ড চেইনের মতো ফসল-পরবর্তী অবকাঠামোর জন্য ₹২ কোটি পর্যন্ত ঋণে দীর্ঘমেয়াদি অর্থায়ন সহায়তা।",
+      schemeAifBullets:
+        "৭ বছর পর্যন্ত বার্ষিক ৩% সুদ ভর্তুকি ও CGTMSE ঋণ গ্যারান্টি।|কৃষক, FPO, PACS এবং কৃষি উদ্যোক্তারা আবেদনযোগ্য।",
+      schemePmksyTitle: "PMKSY ইন্টিগ্রেটেড কোল্ড চেইন",
+      schemePmksyBadge: "অনুদান সহায়তা",
+      schemePmksyDesc:
+        "প্রধানমন্ত্রী কিষান সম্পদ যোজনা খামার থেকে বাজার পর্যন্ত সংযুক্ত কোল্ড চেইন ও মূল্য সংযোজন অবকাঠামোয় অনুদান প্রদান করে।",
+      schemePmksyBullets:
+        "রাইপেনিং চেম্বার, রিফার ভ্যান ও কোল্ড রুমের জন্য সহায়তা।|যোগ্য যন্ত্রপাতিতে ৩৫%–৫০% পর্যন্ত অনুদান।",
+      schemeEnamTitle: "e-NAM অনলাইন মান্ডি নিলাম",
+      schemeEnamBadge: "জাতীয় ডিজিটাল বাজার",
+      schemeEnamDesc:
+        "ই-নাম (e-NAM) দেশের APMC মান্ডিগুলোকে একক ডিজিটাল পোর্টালে যুক্ত করে স্বচ্ছ দর ও সরাসরি ব্যাংক পেমেন্ট নিশ্চিত করে।",
+      schemeEnamSteps:
+        "১. আধার, ব্যাংক পাসবুক ও মান্ডি আইডি দিয়ে enam.gov.in-এ নিবন্ধন করুন।|২. ফসল e-NAM মান্ডি গেটে এনে ইলেকট্রনিক লট এন্ট্রি করুন।|৩. ল্যাবে গুণমান পরীক্ষা (Assaying) করে গ্রেড সনদ নিন।|৪. সারা দেশের ক্রেতাদের লাইভ বিড দেখে DBT-র মাধ্যমে টাকা পান।",
+      cropsPotato: "আলু (Potato)",
+      cropsOnion: "পেঁয়াজ (Onion)",
+      cropsTomato: "টমেটো (Tomato)",
+      cropsRice: "ধান / চাল (Rice)",
+      cropsWheat: "গম (Wheat)",
+      cropsMango: "আম (Mango)",
+      cropsCauliflower: "ফুলকপি (Cauliflower)",
+      cropsApple: "আপেল (Apple)",
     },
   },
 };

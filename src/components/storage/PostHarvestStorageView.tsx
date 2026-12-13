@@ -1,0 +1,1349 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import {
+  AlertCircle,
+  ArrowUpRight,
+  Award,
+  Building2,
+  ChevronDown,
+  ChevronUp,
+  CloudSun,
+  Clock,
+  Crosshair,
+  Droplets,
+  ExternalLink,
+  IndianRupee,
+  Landmark,
+  Loader2,
+  MapPin,
+  Navigation,
+  PackageCheck,
+  RefreshCw,
+  Scale,
+  Snowflake,
+  Sparkles,
+  Thermometer,
+  TrendingUp,
+  Truck,
+  Warehouse,
+} from "lucide-react";
+import { BackButton } from "@/components/common/BackButton";
+import {
+  LeafSproutFlourish,
+  WheatStalkFlourish,
+} from "@/components/common/BotanicalAccents";
+import { TranslateResultBanner } from "@/components/common/TranslateResultBanner";
+import { useApp } from "@/context/AppContext";
+import { getFacilityStatusDisplay } from "@/lib/cold-storage-status";
+import { LANGUAGE_LABELS } from "@/lib/i18n";
+import { getTargetLanguageLabel, VERDICT_LABELS } from "@/lib/language";
+import type {
+  ColdStorageFacility,
+  MandiPriceRecord,
+  MandiPricesResponse,
+  MarketAdviceResult,
+  StorageAccessType,
+} from "@/lib/types";
+
+const CROP_PRESETS: { value: string; labelKey: string; defaultPrice: number }[] = [
+  { value: "Potato", labelKey: "storage.cropsPotato", defaultPrice: 1500 },
+  { value: "Onion", labelKey: "storage.cropsOnion", defaultPrice: 2400 },
+  { value: "Tomato", labelKey: "storage.cropsTomato", defaultPrice: 2100 },
+  { value: "Rice", labelKey: "storage.cropsRice", defaultPrice: 3200 },
+  { value: "Wheat", labelKey: "storage.cropsWheat", defaultPrice: 2450 },
+  { value: "Mango", labelKey: "storage.cropsMango", defaultPrice: 4200 },
+  { value: "Cauliflower", labelKey: "storage.cropsCauliflower", defaultPrice: 1800 },
+  { value: "Apple", labelKey: "storage.cropsApple", defaultPrice: 6500 },
+];
+
+const STORAGE_ACCESS_OPTIONS: {
+  value: StorageAccessType;
+  labelKey: string;
+}[] = [
+  { value: "None", labelKey: "storage.accessNone" },
+  { value: "Farm Shed", labelKey: "storage.accessShed" },
+  { value: "Cold Storage", labelKey: "storage.accessCold" },
+];
+
+type SchemeTabId = "midh" | "aif" | "pmksy" | "enam";
+
+const ColdStorageMap = dynamic(() => import("./ColdStorageMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="shimmer-skeleton flex h-[380px] w-full items-center justify-center rounded-2xl border border-emerald-900/10 md:h-[460px]" />
+  ),
+});
+
+export function PostHarvestStorageView() {
+  const { t, language, location, weather, mandiData, showToast, showError } =
+    useApp();
+
+  // Form state for Sell Now vs Store
+  const [selectedCrop, setSelectedCrop] = useState<string>("Potato");
+  const [customCrop, setCustomCrop] = useState<string>("");
+  const [quantityQuintals, setQuantityQuintals] = useState<number>(25);
+  const [currentPrice, setCurrentPrice] = useState<number>(1500);
+  const [priceEditedManually, setPriceEditedManually] = useState<boolean>(false);
+  const [storageAccess, setStorageAccess] =
+    useState<StorageAccessType>("Cold Storage");
+
+  // AI Market Advice state
+  const [adviceLoading, setAdviceLoading] = useState<boolean>(false);
+  const [adviceError, setAdviceError] = useState<string | null>(null);
+  const [adviceResult, setAdviceResult] = useState<MarketAdviceResult | null>(
+    null
+  );
+  const [translatingAdvice, setTranslatingAdvice] = useState<boolean>(false);
+
+  // Nearby Cold Storage state
+  const [facilities, setFacilities] = useState<ColdStorageFacility[]>([]);
+  const [facilitiesLoading, setFacilitiesLoading] = useState<boolean>(false);
+  const [facilitiesError, setFacilitiesError] = useState<string | null>(null);
+  const [searchRadiusKm, setSearchRadiusKm] = useState<number>(75);
+  const [liveGps, setLiveGps] = useState<{
+    lat: number;
+    lon: number;
+    cityHint?: string;
+  } | null>(null);
+  const [gpsLocating, setGpsLocating] = useState<boolean>(false);
+  const [gpsNotice, setGpsNotice] = useState<string | null>(null);
+  const [fallbackMapsUrl, setFallbackMapsUrl] = useState<string | null>(null);
+  const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(
+    null
+  );
+  const facilityCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  // Reset local GPS override when global AppContext location changes
+  const appLocationKey = `${location.lat.toFixed(4)}|${location.lon.toFixed(4)}`;
+  const prevAppLocKeyRef = useRef<string>(appLocationKey);
+  useEffect(() => {
+    if (prevAppLocKeyRef.current !== appLocationKey) {
+      prevAppLocKeyRef.current = appLocationKey;
+      void Promise.resolve().then(() => {
+        setLiveGps(null);
+        setGpsNotice(null);
+      });
+    }
+  }, [appLocationKey]);
+
+  const activeLat = liveGps?.lat ?? location.lat;
+  const activeLon = liveGps?.lon ?? location.lon;
+  const isExactGps = Boolean(liveGps);
+
+  // State Mandi Comparison state
+  const [cropMandiRecords, setCropMandiRecords] = useState<MandiPriceRecord[]>(
+    []
+  );
+  const [mandiCompareLoading, setMandiCompareLoading] =
+    useState<boolean>(false);
+  const [transportCostPerQtl, setTransportCostPerQtl] = useState<number>(110);
+
+  // Schemes collapsible / tabbed state
+  const [schemesOpen, setSchemesOpen] = useState<boolean>(true);
+  const [activeSchemeTab, setActiveSchemeTab] = useState<SchemeTabId>("midh");
+
+  const effectiveCrop = customCrop.trim() || selectedCrop;
+  const activeState = location.state || "West Bengal";
+  const activeCity = location.city || "Siliguri";
+
+  // Match price from global Mandi feed or crop-specific state feed
+  const matchedMandiRecord = useMemo(() => {
+    const q = effectiveCrop.toLowerCase();
+    const fromCropFeed = cropMandiRecords.find((r) =>
+      r.commodity.toLowerCase().includes(q)
+    );
+    if (fromCropFeed) return fromCropFeed;
+
+    const fromGlobal = (mandiData?.records ?? []).find((r) =>
+      r.commodity.toLowerCase().includes(q)
+    );
+    return fromGlobal ?? null;
+  }, [cropMandiRecords, effectiveCrop, mandiData?.records]);
+
+  const displayedPrice =
+    !priceEditedManually && matchedMandiRecord
+      ? matchedMandiRecord.modalPrice
+      : currentPrice;
+
+  // Fetch nearby Cold Storages via Ola Maps / Overpass + Nominatim pipeline
+  const loadColdStorages = useCallback(
+    async (signal?: AbortSignal) => {
+      setFacilitiesLoading(true);
+      setFacilitiesError(null);
+      try {
+        const params = new URLSearchParams({
+          lat: String(activeLat),
+          lon: String(activeLon),
+          radiusKm: String(searchRadiusKm),
+          city: activeCity,
+          state: activeState,
+        });
+        const res = await fetch(`/api/cold-storage?${params.toString()}`, {
+          cache: "no-store",
+          signal,
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          facilities?: ColdStorageFacility[];
+          searchRadiusKm?: number;
+          fallbackMapsUrl?: string;
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(data.error || "Failed to load nearby cold storages.");
+        }
+        setFacilities(Array.isArray(data.facilities) ? data.facilities : []);
+        if (typeof data.fallbackMapsUrl === "string") {
+          setFallbackMapsUrl(data.fallbackMapsUrl);
+        }
+        setSelectedFacilityId(null);
+      } catch (err) {
+        if (
+          (err instanceof DOMException && err.name === "AbortError") ||
+          (err instanceof Error && err.name === "AbortError")
+        ) {
+          return;
+        }
+        setFacilitiesError(
+          err instanceof Error
+            ? err.message
+            : "Unable to query nearby cold storages."
+        );
+      } finally {
+        if (!signal?.aborted) {
+          setFacilitiesLoading(false);
+        }
+      }
+    },
+    [activeCity, activeLat, activeLon, activeState, searchRadiusKm]
+  );
+
+  const handleUseLiveGps = useCallback(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsNotice(t.storage.gpsUnavailable);
+      showError(t.storage.gpsUnavailable);
+      return;
+    }
+
+    setGpsLocating(true);
+    setGpsNotice(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLiveGps({
+          lat: pos.coords.latitude,
+          lon: pos.coords.longitude,
+        });
+        setGpsLocating(false);
+        showToast(t.storage.exactGpsBadge, "success");
+      },
+      () => {
+        setGpsLocating(false);
+        setGpsNotice(t.storage.gpsPermissionDenied);
+        showToast(t.storage.gpsPermissionDenied, "info");
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  }, [showError, showToast, t.storage.exactGpsBadge, t.storage.gpsPermissionDenied, t.storage.gpsUnavailable]);
+
+  const handleSelectFacilityFromMap = useCallback((facilityId: string | null) => {
+    setSelectedFacilityId(facilityId);
+    if (facilityId) {
+      facilityCardRefs.current[facilityId]?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const run = async () => {
+      await Promise.resolve();
+      if (controller.signal.aborted) return;
+      await loadColdStorages(controller.signal);
+    };
+    void run();
+    return () => {
+      controller.abort();
+    };
+  }, [loadColdStorages]);
+
+  // Fetch top 3-5 Mandis in user's state for selected crop
+  const loadCropMandis = useCallback(
+    async (signal?: AbortSignal) => {
+      setMandiCompareLoading(true);
+      try {
+        const params = new URLSearchParams();
+        if (activeState && (location.country || "IN").toUpperCase() === "IN") {
+          params.set("state", activeState);
+        }
+        params.set("commodity", effectiveCrop);
+
+        const res = await fetch(`/api/mandi-prices?${params.toString()}`, {
+          cache: "no-store",
+          signal,
+        });
+        const data = (await res.json().catch(() => ({}))) as MandiPricesResponse;
+        if (res.ok && Array.isArray(data.records)) {
+          const cropLower = effectiveCrop.toLowerCase();
+          const exactMatches = data.records.filter((r) =>
+            r.commodity.toLowerCase().includes(cropLower)
+          );
+          const pool = exactMatches.length > 0 ? exactMatches : data.records;
+          // Deduplicate by market name
+          const uniqueByMarket: MandiPriceRecord[] = [];
+          const seenMarkets = new Set<string>();
+          for (const rec of pool) {
+            const mKey = `${rec.market.toLowerCase()}|${rec.state.toLowerCase()}`;
+            if (!seenMarkets.has(mKey)) {
+              seenMarkets.add(mKey);
+              uniqueByMarket.push(rec);
+            }
+            if (uniqueByMarket.length >= 5) break;
+          }
+          setCropMandiRecords(uniqueByMarket);
+        } else {
+          setCropMandiRecords([]);
+        }
+      } catch (err) {
+        if (
+          (err instanceof DOMException && err.name === "AbortError") ||
+          (err instanceof Error && err.name === "AbortError")
+        ) {
+          return;
+        }
+        setCropMandiRecords([]);
+      } finally {
+        if (!signal?.aborted) {
+          setMandiCompareLoading(false);
+        }
+      }
+    },
+    [activeState, effectiveCrop, location.country]
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const run = async () => {
+      await Promise.resolve();
+      if (controller.signal.aborted) return;
+      await loadCropMandis(controller.signal);
+    };
+    void run();
+    return () => {
+      controller.abort();
+    };
+  }, [loadCropMandis]);
+
+  const rankedMandis = useMemo(() => {
+    const qty = Math.max(1, quantityQuintals || 1);
+    const transport = Math.max(0, transportCostPerQtl || 0);
+    return cropMandiRecords
+      .map((rec) => {
+        const gross = Math.round(rec.modalPrice * qty);
+        const transportTotal = Math.round(transport * qty);
+        const netTakeHome = gross - transportTotal;
+        return {
+          record: rec,
+          gross,
+          transportTotal,
+          netTakeHome,
+        };
+      })
+      .sort((a, b) => b.netTakeHome - a.netTakeHome);
+  }, [cropMandiRecords, quantityQuintals, transportCostPerQtl]);
+
+  const handleSelectCropPreset = (presetValue: string, defaultPrice: number) => {
+    setSelectedCrop(presetValue);
+    setCustomCrop("");
+    setPriceEditedManually(false);
+    setCurrentPrice(defaultPrice);
+  };
+
+  const handleAnalyzeMarket = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setAdviceLoading(true);
+    setAdviceError(null);
+    try {
+      const weatherSummary = weather
+        ? `${weather.condition}, ${weather.currentTemp}°C, ${weather.humidity}% humidity, ${weather.rainRiskPercent}% 24h rain risk`
+        : "Normal seasonal weather";
+
+      const res = await fetch("/api/market-advice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          input: {
+            crop: effectiveCrop,
+            quantityQuintals: Math.max(1, quantityQuintals || 1),
+            currentPricePerQuintal: Math.max(1, displayedPrice || 1000),
+            storageAccess,
+          },
+          locationName:
+            location.label ||
+            [location.city, location.state].filter(Boolean).join(", "),
+          weatherSummary,
+          language: getTargetLanguageLabel(language),
+        }),
+      });
+
+      const data = (await res.json().catch(() => ({}))) as MarketAdviceResult & {
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to generate market advice.");
+      }
+
+      setAdviceResult(data);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Unable to reach Post-Harvest Market Advisor.";
+      setAdviceError(msg);
+      showError(msg);
+    } finally {
+      setAdviceLoading(false);
+    }
+  };
+
+  const handleTranslateAdvice = async () => {
+    if (!adviceResult || translatingAdvice) return;
+    setTranslatingAdvice(true);
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "market-advice",
+          payload: adviceResult,
+          language: getTargetLanguageLabel(language),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as MarketAdviceResult & {
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || "Translation failed.");
+      }
+      setAdviceResult(data);
+      showToast(
+        t("chat.translatedSuccess", { lang: LANGUAGE_LABELS[language].native }),
+        "success"
+      );
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "Translation failed.");
+    } finally {
+      setTranslatingAdvice(false);
+    }
+  };
+
+  const googleMapsSearchUrl =
+    fallbackMapsUrl ||
+    `https://www.google.com/maps/search/${encodeURIComponent(
+      `cold storage near ${activeCity} ${activeState}`
+    )}`;
+
+  const verdictBadgeStyle =
+    adviceResult?.verdict === "Sell Now"
+      ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800"
+      : adviceResult?.verdict === "Hold in Cold Storage"
+        ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800"
+        : "bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800";
+
+  const schemeItems: {
+    id: SchemeTabId;
+    title: string;
+    badge: string;
+    desc: string;
+    bullets: string[];
+  }[] = [
+    {
+      id: "midh",
+      title: t.storage.schemeMidhTitle,
+      badge: t.storage.schemeMidhBadge,
+      desc: t.storage.schemeMidhDesc,
+      bullets: t.storage.schemeMidhBullets.split("|"),
+    },
+    {
+      id: "aif",
+      title: t.storage.schemeAifTitle,
+      badge: t.storage.schemeAifBadge,
+      desc: t.storage.schemeAifDesc,
+      bullets: t.storage.schemeAifBullets.split("|"),
+    },
+    {
+      id: "pmksy",
+      title: t.storage.schemePmksyTitle,
+      badge: t.storage.schemePmksyBadge,
+      desc: t.storage.schemePmksyDesc,
+      bullets: t.storage.schemePmksyBullets.split("|"),
+    },
+    {
+      id: "enam",
+      title: t.storage.schemeEnamTitle,
+      badge: t.storage.schemeEnamBadge,
+      desc: t.storage.schemeEnamDesc,
+      bullets: t.storage.schemeEnamSteps.split("|"),
+    },
+  ];
+
+  const activeScheme =
+    schemeItems.find((s) => s.id === activeSchemeTab) ?? schemeItems[0];
+
+  return (
+    <div className="space-y-6">
+      <BackButton />
+
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold text-[#064E3B] dark:text-emerald-300">
+            {t.storage.title}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            {t.storage.subtitle}
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-900/10 bg-white px-3 py-1 text-xs font-bold text-[#064E3B] shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-emerald-300">
+          <MapPin className="h-3.5 w-3.5 text-[#10B981]" />
+          {location.label || `${activeCity}, ${activeState}`}
+        </span>
+      </div>
+
+      {/* Section 1: Sell Now vs Store AI Recommendation Engine */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <form
+          onSubmit={handleAnalyzeMarket}
+          className="space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] lg:col-span-5"
+        >
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
+              <Sparkles className="h-5 w-5 text-[#D97706]" />
+              {t.storage.engineTitle}
+            </h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              {t.storage.engineSubtitle}
+            </p>
+          </div>
+
+          <div>
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              {t.storage.cropLabel}
+            </span>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {CROP_PRESETS.map((crop) => {
+                const active =
+                  !customCrop.trim() && selectedCrop === crop.value;
+                return (
+                  <button
+                    key={crop.value}
+                    type="button"
+                    onClick={() =>
+                      handleSelectCropPreset(crop.value, crop.defaultPrice)
+                    }
+                    className={`rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${
+                      active
+                        ? "border-[#064E3B] bg-[#064E3B] text-white dark:border-emerald-600 dark:bg-emerald-600"
+                        : "border-emerald-900/15 bg-[#FAFBF7] text-[#064E3B] hover:bg-emerald-50 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-300 dark:hover:bg-[#1B2A24]"
+                    }`}
+                  >
+                    {t(crop.labelKey)}
+                  </button>
+                );
+              })}
+            </div>
+            <input
+              type="text"
+              value={customCrop}
+              onChange={(e) => {
+                setCustomCrop(e.target.value);
+                setPriceEditedManually(false);
+              }}
+              placeholder={t.storage.customCropPlaceholder}
+              className="mt-2.5 w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="storage-qty"
+                className="text-xs font-semibold text-slate-600 dark:text-slate-300"
+              >
+                {t.storage.quantityLabel}
+              </label>
+              <input
+                id="storage-qty"
+                type="number"
+                min={1}
+                max={10000}
+                value={quantityQuintals}
+                onChange={(e) =>
+                  setQuantityQuintals(Math.max(1, Number(e.target.value) || 1))
+                }
+                className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:focus:border-[#10B981]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="storage-price"
+                className="text-xs font-semibold text-slate-600 dark:text-slate-300"
+              >
+                {t.storage.currentPriceLabel}
+              </label>
+              <input
+                id="storage-price"
+                type="number"
+                min={100}
+                step={50}
+                value={displayedPrice}
+                onChange={(e) => {
+                  setPriceEditedManually(true);
+                  setCurrentPrice(Math.max(0, Number(e.target.value) || 0));
+                }}
+                className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:focus:border-[#10B981]"
+              />
+              {!priceEditedManually && matchedMandiRecord && (
+                <p className="mt-1 text-[11px] font-medium text-[#10B981]">
+                  {t("storage.autoFilledHint", {
+                    market: matchedMandiRecord.market,
+                  })}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              {t.storage.storageAccessLabel}
+            </span>
+            <div className="mt-1.5 grid grid-cols-3 gap-2">
+              {STORAGE_ACCESS_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setStorageAccess(opt.value)}
+                  className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
+                    storageAccess === opt.value
+                      ? "border-[#064E3B] bg-[#064E3B] text-white dark:border-emerald-600 dark:bg-emerald-600"
+                      : "border-emerald-900/15 bg-[#FAFBF7] text-slate-700 hover:bg-emerald-50 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-slate-300 dark:hover:bg-[#1B2A24]"
+                  }`}
+                >
+                  {t(opt.labelKey)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {adviceError && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-900 ring-1 ring-red-200 dark:bg-red-950/60 dark:text-red-200 dark:ring-red-800"
+            >
+              <span className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                {adviceError}
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleAnalyzeMarket()}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#064E3B] px-2.5 py-1 text-[11px] font-bold text-white"
+              >
+                <RefreshCw className="h-3 w-3" />
+                {t.common.retry}
+              </button>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={adviceLoading}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] px-4 py-3 text-sm font-bold text-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#043b2d] hover:shadow-[0_10px_24px_-8px_rgba(16,185,129,0.45)] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+          >
+            {adviceLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Scale className="h-4 w-4 text-[#10B981]" />
+            )}
+            {adviceLoading ? t.storage.analyzingBtn : t.storage.analyzeBtn}
+          </button>
+        </form>
+
+        <div className="lg:col-span-7">
+          {adviceLoading ? (
+            <div className="space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-6 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A]">
+              <div className="shimmer-skeleton h-7 w-1/3 rounded-lg" />
+              <div className="shimmer-skeleton h-12 w-full rounded-xl" />
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="shimmer-skeleton h-32 rounded-xl" />
+                <div className="shimmer-skeleton h-32 rounded-xl" />
+              </div>
+              <div className="shimmer-skeleton h-28 w-full rounded-xl" />
+            </div>
+          ) : adviceResult ? (
+            <div className="animate-fade-slide-up space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
+              {(adviceResult.language ?? "en") !== language && (
+                <TranslateResultBanner
+                  sourceLanguage={adviceResult.language ?? "en"}
+                  targetLanguage={language}
+                  translating={translatingAdvice}
+                  onTranslate={() => void handleTranslateAdvice()}
+                  subject="report"
+                />
+              )}
+
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold ${verdictBadgeStyle}`}
+                    >
+                      <PackageCheck className="h-3.5 w-3.5" />
+                      {VERDICT_LABELS[language][adviceResult.verdict] ??
+                        adviceResult.verdict}
+                    </span>
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      {adviceResult.input.crop} •{" "}
+                      {adviceResult.input.quantityQuintals}{" "}
+                      {t.common.quintalShort}
+                    </span>
+                  </div>
+                  <p className="mt-2.5 text-base font-extrabold text-slate-900 dark:text-slate-100">
+                    {adviceResult.headline}
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-emerald-50 px-3 py-1.5 text-right dark:bg-emerald-950/70">
+                  <p className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">
+                    {t.storage.confidenceLabel}
+                  </p>
+                  <p className="text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
+                    {adviceResult.confidence}%
+                  </p>
+                </div>
+              </div>
+
+              {/* Reasoning Cards */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-3.5 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
+                  <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#064E3B] dark:text-emerald-300">
+                    <TrendingUp className="h-3.5 w-3.5 text-[#10B981]" />
+                    {t.storage.seasonalTrendLabel}
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    {adviceResult.reasoning.seasonalTrend}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-3.5 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
+                  <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#D97706] dark:text-amber-300">
+                    <Clock className="h-3.5 w-3.5" />
+                    {t.storage.perishabilityLabel}
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    {adviceResult.reasoning.perishabilityRisk}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-3.5 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
+                  <p className="flex items-center gap-1.5 text-xs font-extrabold text-sky-700 dark:text-sky-300">
+                    <CloudSun className="h-3.5 w-3.5" />
+                    {t.storage.weatherImpactLabel}
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    {adviceResult.reasoning.weatherImpact}
+                  </p>
+                </div>
+              </div>
+
+              {/* Profit Estimator: Sell Now vs Store */}
+              <div className="rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
+                <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
+                  <IndianRupee className="h-3.5 w-3.5 text-[#10B981]" />
+                  {t.storage.profitComparisonTitle}
+                </h3>
+
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl bg-white p-3.5 ring-1 ring-slate-200 dark:bg-[#131E1A] dark:ring-slate-700">
+                    <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                      {t.storage.sellNowLabel}
+                    </p>
+                    <p className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100">
+                      ₹
+                      {adviceResult.profitComparison.sellNowNet.toLocaleString(
+                        "en-IN"
+                      )}
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                      {t.storage.sellNowNetLabel} (₹
+                      {adviceResult.input.currentPricePerQuintal.toLocaleString(
+                        "en-IN"
+                      )}
+                      /{t.common.quintalShort})
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl bg-emerald-50/60 p-3.5 ring-1 ring-emerald-200 dark:bg-emerald-950/35 dark:ring-emerald-800">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-[#064E3B] dark:text-emerald-300">
+                        {t("storage.storeLabel", {
+                          period: adviceResult.profitComparison.storedPeriodLabel,
+                        })}
+                      </p>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                          adviceResult.profitComparison.netDifference >= 0
+                            ? "bg-[#064E3B] text-white dark:bg-emerald-600"
+                            : "bg-red-100 text-[#DC2626] dark:bg-red-950/60 dark:text-red-300"
+                        }`}
+                      >
+                        {adviceResult.profitComparison.netDifference >= 0
+                          ? "+"
+                          : "-"}
+                        ₹
+                        {Math.abs(
+                          adviceResult.profitComparison.netDifference
+                        ).toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-2xl font-extrabold text-[#064E3B] dark:text-emerald-300">
+                      ₹
+                      {adviceResult.profitComparison.projectedStoredNet.toLocaleString(
+                        "en-IN"
+                      )}
+                    </p>
+                    <div className="mt-2 space-y-0.5 text-[11px] text-slate-600 dark:text-slate-300">
+                      <p>
+                        {t.storage.projectedPriceLabel}: ₹
+                        {adviceResult.profitComparison.projectedStoredPricePerQuintal.toLocaleString(
+                          "en-IN"
+                        )}
+                        /{t.common.quintalShort}
+                      </p>
+                      <p>
+                        {t.storage.storageCostLabel}: ₹
+                        {adviceResult.profitComparison.storageCostEstimate.toLocaleString(
+                          "en-IN"
+                        )}{" "}
+                        • {t.storage.shrinkageLabel}:{" "}
+                        {adviceResult.profitComparison.shrinkageLossPercent}%
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Ideal Storage Conditions */}
+              <div className="rounded-xl border border-emerald-900/10 bg-emerald-50/40 p-4 dark:border-emerald-400/15 dark:bg-emerald-950/25">
+                <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
+                  <Snowflake className="h-3.5 w-3.5 text-[#10B981]" />
+                  {t.storage.idealConditionsTitle}
+                </h3>
+                <div className="mt-2.5 grid grid-cols-3 gap-2.5">
+                  <div className="rounded-lg bg-white p-2.5 ring-1 ring-emerald-900/10 dark:bg-[#131E1A] dark:ring-emerald-400/15">
+                    <p className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      <Thermometer className="h-3 w-3 text-[#D97706]" />
+                      {t.storage.tempLabel}
+                    </p>
+                    <p className="mt-0.5 text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                      {adviceResult.storageConditions.temperatureC}
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-white p-2.5 ring-1 ring-emerald-900/10 dark:bg-[#131E1A] dark:ring-emerald-400/15">
+                    <p className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      <Droplets className="h-3 w-3 text-blue-500" />
+                      {t.storage.humidityLabel}
+                    </p>
+                    <p className="mt-0.5 text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                      {adviceResult.storageConditions.relativeHumidityPercent}
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-white p-2.5 ring-1 ring-emerald-900/10 dark:bg-[#131E1A] dark:ring-emerald-400/15">
+                    <p className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      <Clock className="h-3 w-3 text-[#10B981]" />
+                      {t.storage.shelfLifeLabel}
+                    </p>
+                    <p className="mt-0.5 text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                      {adviceResult.storageConditions.maxShelfLife}
+                    </p>
+                  </div>
+                </div>
+                {adviceResult.storageConditions.tips.length > 0 && (
+                  <ul className="mt-3 space-y-1">
+                    {adviceResult.storageConditions.tips.map((tip, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300"
+                      >
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#10B981]" />
+                        <span>{tip}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="relative flex h-full min-h-[340px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed border-emerald-900/20 bg-white/80 p-8 text-center dark:border-emerald-400/20 dark:bg-[#131E1A]/80">
+              <WheatStalkFlourish className="absolute -bottom-3 -right-3 h-32 w-28 text-amber-600 opacity-10 dark:text-amber-400 dark:opacity-10" />
+              <div className="flex h-14 w-14 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-emerald-50 text-[#064E3B] dark:bg-emerald-950/70 dark:text-emerald-300">
+                <Warehouse className="h-7 w-7 text-[#10B981]" />
+              </div>
+              <h3 className="mt-4 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
+                {t.storage.emptyStateTitle}
+              </h3>
+              <p className="mt-1.5 max-w-md text-sm text-slate-500 dark:text-slate-400">
+                {t.storage.emptyStateDesc}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Section 2: Interactive Cold Storage Map & Nearby Facility List */}
+      <section className="relative overflow-hidden rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
+        <LeafSproutFlourish className="absolute -bottom-3 -right-3 h-28 w-28 text-emerald-700 opacity-10 dark:text-emerald-400 dark:opacity-10" />
+        <div className="relative z-10">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
+                  <Snowflake className="h-5 w-5 text-[#10B981]" />
+                  {t.storage.finderTitle}
+                </h2>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                    isExactGps
+                      ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800"
+                      : "bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800"
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      isExactGps ? "animate-pulse bg-[#10B981]" : "bg-sky-500"
+                    }`}
+                  />
+                  {isExactGps
+                    ? t.storage.exactGpsBadge
+                    : t.storage.approxLocationBadge}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                {t("storage.finderSubtitle", {
+                  radius: searchRadiusKm,
+                  location: isExactGps
+                    ? `${activeLat.toFixed(4)}, ${activeLon.toFixed(4)}`
+                    : `${activeCity}, ${activeState}`,
+                })}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Selectable Radius Pill Bar: 50 km | 75 km | 100 km */}
+              <div
+                className="flex items-center rounded-xl border border-emerald-900/15 bg-[#FAFBF7] p-0.5 dark:border-emerald-400/15 dark:bg-[#0D1512]"
+                role="group"
+                aria-label={t.storage.radiusLabel}
+              >
+                <span className="hidden px-2 text-[11px] font-bold text-slate-500 dark:text-slate-400 sm:inline">
+                  {t.storage.radiusLabel}
+                </span>
+                {[50, 75, 100].map((km) => {
+                  const active = searchRadiusKm === km;
+                  return (
+                    <button
+                      key={km}
+                      type="button"
+                      onClick={() => setSearchRadiusKm(km)}
+                      className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                        active
+                          ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-600"
+                          : "text-slate-600 hover:bg-emerald-50 dark:text-slate-300 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      {km} {t.storage.kmUnit}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                disabled={gpsLocating}
+                onClick={handleUseLiveGps}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200 transition hover:bg-emerald-100 disabled:opacity-50 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800 dark:hover:bg-emerald-950"
+              >
+                {gpsLocating ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#10B981]" />
+                ) : (
+                  <Crosshair className="h-3.5 w-3.5 text-[#10B981]" />
+                )}
+                {gpsLocating ? t.storage.gpsLocating : t.storage.useLiveGps}
+              </button>
+
+              {!facilitiesLoading && (
+                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
+                  {t("storage.facilitiesFound", {
+                    count: facilities.length,
+                    radius: searchRadiusKm,
+                  })}
+                </span>
+              )}
+
+              <button
+                type="button"
+                disabled={facilitiesLoading}
+                onClick={() => void loadColdStorages()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-1.5 text-xs font-bold text-[#064E3B] transition hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-300 dark:hover:bg-[#1B2A24]"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${facilitiesLoading ? "animate-spin" : ""}`}
+                />
+                {t.storage.refreshFacilities}
+              </button>
+            </div>
+          </div>
+
+          {gpsNotice && (
+            <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:ring-amber-800">
+              {gpsNotice}
+            </p>
+          )}
+
+          <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-12">
+            {/* Interactive Leaflet Map */}
+            <div className="lg:col-span-7">
+              <ColdStorageMap
+                userLat={activeLat}
+                userLon={activeLon}
+                isExactGps={isExactGps}
+                locationLabel={
+                  isExactGps
+                    ? t.storage.exactGpsBadge
+                    : location.label || `${activeCity}, ${activeState}`
+                }
+                facilities={facilities}
+                selectedFacilityId={selectedFacilityId}
+                onSelectFacility={handleSelectFacilityFromMap}
+              />
+            </div>
+
+            {/* Facility List + Status Badges + Google Maps Fallback */}
+            <div className="flex flex-col gap-3 lg:col-span-5">
+              {facilitiesError && (
+                <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:ring-amber-800">
+                  {facilitiesError}
+                </p>
+              )}
+
+              {facilitiesLoading ? (
+                <div className="space-y-2.5">
+                  <div className="shimmer-skeleton h-20 w-full rounded-xl" />
+                  <div className="shimmer-skeleton h-20 w-full rounded-xl" />
+                  <div className="shimmer-skeleton h-20 w-full rounded-xl" />
+                </div>
+              ) : facilities.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-emerald-900/15 bg-[#FAFBF7] p-5 text-center text-xs leading-relaxed text-slate-500 dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:text-slate-400">
+                  {t("storage.noOverpassResults", { radius: searchRadiusKm })}
+                </p>
+              ) : (
+                <div className="max-h-[340px] space-y-2.5 overflow-y-auto pr-1 md:max-h-[400px]">
+                  {facilities.map((fac) => {
+                    const isSelected = selectedFacilityId === fac.id;
+                    const categoryLabel =
+                      fac.category === "Cold Storage"
+                        ? t.storage.catColdStorage
+                        : fac.category === "Warehouse"
+                          ? t.storage.catWarehouse
+                          : t.storage.catAgroHub;
+                    const statusInfo = getFacilityStatusDisplay(fac, t);
+
+                    return (
+                      <div
+                        key={fac.id}
+                        ref={(el) => {
+                          facilityCardRefs.current[fac.id] = el;
+                        }}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setSelectedFacilityId(fac.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setSelectedFacilityId(fac.id);
+                          }
+                        }}
+                        className={`flex cursor-pointer flex-col justify-between gap-2.5 rounded-xl border p-3.5 transition-all duration-200 ${
+                          isSelected
+                            ? "border-[#D97706] bg-amber-50/50 ring-2 ring-[#D97706]/30 dark:border-amber-500 dark:bg-amber-950/30"
+                            : "border-emerald-900/10 bg-[#FAFBF7] hover:bg-white dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:hover:bg-[#192822]"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
+                              <Building2 className="h-3 w-3 text-[#10B981]" />
+                              {categoryLabel}
+                            </span>
+                            <span
+                              className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${statusInfo.badgeClassName}`}
+                            >
+                              {statusInfo.label}
+                            </span>
+                            <span className="text-[11px] font-bold text-[#D97706] dark:text-amber-400">
+                              {t("storage.kmAway", { km: fac.distanceKm })}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 truncate text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                            {fac.name}
+                          </p>
+                          {fac.address && (
+                            <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                              {fac.address}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          {statusInfo.showCheckHoursLink ? (
+                            <a
+                              href={fac.googleMapsSearchUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 underline-offset-2 hover:underline dark:text-sky-300"
+                            >
+                              {t.storage.checkOnGoogleMaps}
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : (
+                            <span />
+                          )}
+
+                          <a
+                            href={fac.googleMapsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-900/15 bg-white px-3 py-1.5 text-xs font-bold text-[#064E3B] transition hover:bg-emerald-50 dark:border-emerald-400/20 dark:bg-[#131E1A] dark:text-emerald-300 dark:hover:bg-[#1B2A24]"
+                          >
+                            <ArrowUpRight className="h-3.5 w-3.5 text-[#10B981]" />
+                            {t.storage.getDirections}
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <a
+                href={googleMapsSearchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#043b2d] dark:bg-emerald-600 dark:hover:bg-emerald-500 sm:text-sm"
+              >
+                <Navigation className="h-4 w-4 text-[#10B981] dark:text-white" />
+                {facilities.length > 0
+                  ? t.storage.searchMoreGoogleMaps
+                  : t("storage.searchGoogleMaps", { city: activeCity })}
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 3: Mandi Comparison & Net Profit Calculator */}
+      <section className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
+                <Truck className="h-5 w-5 text-[#D97706]" />
+                {t.storage.mandiCompareTitle}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                {t("storage.mandiCompareSubtitle", {
+                  state: activeState,
+                  crop: effectiveCrop,
+                })}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-3 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
+            <label
+              htmlFor="transport-cost-input"
+              className="text-xs font-bold text-slate-700 dark:text-slate-300"
+            >
+              {t.storage.transportCostLabel}
+            </label>
+            <input
+              id="transport-cost-input"
+              type="number"
+              min={0}
+              step={10}
+              value={transportCostPerQtl}
+              onChange={(e) =>
+                setTransportCostPerQtl(Math.max(0, Number(e.target.value) || 0))
+              }
+              className="w-28 rounded-xl border border-emerald-900/15 bg-white px-3 py-1.5 text-right text-sm font-bold text-[#064E3B] focus:border-[#064E3B] focus:outline-none dark:border-emerald-400/20 dark:bg-[#131E1A] dark:text-emerald-300"
+            />
+          </div>
+
+          {mandiCompareLoading ? (
+            <div className="mt-4 space-y-2.5">
+              <div className="shimmer-skeleton h-12 w-full rounded-xl" />
+              <div className="shimmer-skeleton h-12 w-full rounded-xl" />
+              <div className="shimmer-skeleton h-12 w-full rounded-xl" />
+            </div>
+          ) : rankedMandis.length === 0 ? (
+            <p className="mt-4 rounded-xl border border-dashed border-emerald-900/15 bg-[#FAFBF7] p-5 text-center text-xs text-slate-500 dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:text-slate-400">
+              {t("storage.noMandiMatches", { crop: effectiveCrop })}
+            </p>
+          ) : (
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                    <th className="py-2 pr-2">{t.storage.colMarket}</th>
+                    <th className="py-2 pr-2 text-right">
+                      {t.storage.colModalRate}
+                    </th>
+                    <th className="py-2 pr-2 text-right">
+                      {t.storage.colTransport}
+                    </th>
+                    <th className="py-2 text-right">
+                      {t.storage.colNetTakeHome}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {rankedMandis.map((row, idx) => {
+                    const isBest = idx === 0;
+                    return (
+                      <tr
+                        key={row.record.id}
+                        className={
+                          isBest
+                            ? "bg-emerald-50/70 dark:bg-emerald-950/35"
+                            : ""
+                        }
+                      >
+                        <td className="py-3 pr-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-bold text-slate-900 dark:text-slate-100">
+                              {row.record.market}
+                            </span>
+                            {isBest && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#064E3B] px-2 py-0.5 text-[10px] font-bold text-white dark:bg-emerald-600">
+                                <Award className="h-3 w-3 text-amber-300" />
+                                {t.storage.bestMarketBadge}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {row.record.commodity} •{" "}
+                            {row.record.district
+                              ? `${row.record.district}, `
+                              : ""}
+                            {row.record.state}
+                          </p>
+                        </td>
+                        <td className="py-3 pr-2 text-right font-semibold text-slate-700 dark:text-slate-300">
+                          ₹{row.record.modalPrice.toLocaleString("en-IN")}
+                        </td>
+                        <td className="py-3 pr-2 text-right text-xs font-semibold text-[#D97706] dark:text-amber-400">
+                          -₹{row.transportTotal.toLocaleString("en-IN")}
+                        </td>
+                        <td className="py-3 text-right font-extrabold text-[#064E3B] dark:text-emerald-300">
+                          ₹{row.netTakeHome.toLocaleString("en-IN")}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+      </section>
+
+      {/* Section 4: Government Schemes & e-NAM Quick Guide */}
+      <section className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
+        <button
+          type="button"
+          onClick={() => setSchemesOpen((o) => !o)}
+          className="flex w-full items-center justify-between gap-3 text-left"
+        >
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
+              <Landmark className="h-5 w-5 text-[#10B981]" />
+              {t.storage.schemesTitle}
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+              {t.storage.schemesSubtitle}
+            </p>
+          </div>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-[#064E3B] dark:bg-emerald-950/70 dark:text-emerald-300">
+            {schemesOpen ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </span>
+        </button>
+
+        {schemesOpen && (
+          <div className="mt-4">
+            <div className="flex flex-wrap gap-2">
+              {schemeItems.map((scheme) => {
+                const active = scheme.id === activeSchemeTab;
+                return (
+                  <button
+                    key={scheme.id}
+                    type="button"
+                    onClick={() => setActiveSchemeTab(scheme.id)}
+                    className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                      active
+                        ? "border-[#064E3B] bg-[#064E3B] text-white dark:border-emerald-600 dark:bg-emerald-600"
+                        : "border-emerald-900/15 bg-[#FAFBF7] text-[#064E3B] hover:bg-emerald-50 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-300 dark:hover:bg-[#1B2A24]"
+                    }`}
+                  >
+                    <span>{scheme.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-emerald-900/10 bg-[#FAFBF7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/70 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+                  {activeScheme.title}
+                </h3>
+                <span className="rounded-full bg-emerald-100 px-3 py-0.5 text-xs font-extrabold text-[#064E3B] dark:bg-emerald-950/80 dark:text-emerald-300">
+                  {activeScheme.badge}
+                </span>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm">
+                {activeScheme.desc}
+              </p>
+              <ul className="mt-3 space-y-1.5">
+                {activeScheme.bullets.map((bullet, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2 text-xs leading-relaxed text-slate-700 dark:text-slate-200 sm:text-sm"
+                  >
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#10B981]" />
+                    <span>{bullet}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

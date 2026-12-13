@@ -28,6 +28,7 @@ import {
   ThermometerSun,
   TrendingDown,
   TrendingUp,
+  Warehouse,
   Wind,
 } from "lucide-react";
 import {
@@ -687,7 +688,7 @@ export function DashboardView() {
         <h2 className="mb-3 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
           {t.dashboard.quickActionsTitle}
         </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {[
             {
               tab: "scanner" as const,
@@ -716,6 +717,13 @@ export function DashboardView() {
               desc: t.dashboard.marketDesc,
               icon: TrendingUp,
               accent: "bg-emerald-800 text-white dark:bg-emerald-600",
+            },
+            {
+              tab: "storage" as const,
+              title: t.dashboard.storageBtn,
+              desc: t.dashboard.storageDesc,
+              icon: Warehouse,
+              accent: "bg-[#047857] text-white dark:bg-emerald-700",
             },
           ].map((action) => {
             const Icon = action.icon;

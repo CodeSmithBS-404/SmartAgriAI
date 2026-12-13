@@ -6,6 +6,7 @@ export type NavTab =
   | "advisor"
   | "chat"
   | "market"
+  | "storage"
   | "history";
 
 export type SpraySuitability = "Good" | "Caution" | "Avoid";
@@ -219,4 +220,65 @@ export interface FarmProfile {
   primaryCrop: string;
   cropStage: string;
   soilType: SoilType;
+}
+
+export type StorageAccessType = "None" | "Farm Shed" | "Cold Storage";
+
+export type MarketAdviceVerdict =
+  | "Sell Now"
+  | "Hold in Cold Storage"
+  | "Split Sale (Sell 50% / Store 50%)";
+
+export interface MarketAdviceInput {
+  crop: string;
+  quantityQuintals: number;
+  currentPricePerQuintal: number;
+  storageAccess: StorageAccessType;
+}
+
+export interface MarketAdviceResult {
+  id: string;
+  timestamp: string;
+  language?: Language;
+  input: MarketAdviceInput;
+  verdict: MarketAdviceVerdict;
+  confidence: number;
+  headline: string;
+  reasoning: {
+    seasonalTrend: string;
+    perishabilityRisk: string;
+    weatherImpact: string;
+  };
+  profitComparison: {
+    sellNowGross: number;
+    sellNowNet: number;
+    storedPeriodLabel: string;
+    projectedStoredPricePerQuintal: number;
+    storageCostEstimate: number;
+    shrinkageLossPercent: number;
+    projectedStoredNet: number;
+    netDifference: number;
+  };
+  storageConditions: {
+    temperatureC: string;
+    relativeHumidityPercent: string;
+    maxShelfLife: string;
+    tips: string[];
+  };
+}
+
+export interface ColdStorageFacility {
+  id: string;
+  name: string;
+  category: "Cold Storage" | "Warehouse" | "Agro Hub";
+  distanceKm: number;
+  address: string;
+  lat: number;
+  lon: number;
+  googleMapsUrl: string;
+  googleMapsSearchUrl: string;
+  openNow?: boolean | null;
+  businessStatus?: string | null;
+  is24Hours?: boolean;
+  source?: "ola" | "overpass" | "nominatim";
 }

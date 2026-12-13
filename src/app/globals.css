@@ -158,3 +158,13 @@ input[type="range"].agri-slider {
 :root.dark input[type="range"].agri-slider {
   accent-color: #10b981;
 }
+
+/* Leaflet map font & custom SVG divIcon reset */
+.leaflet-container {
+  font-family: inherit;
+}
+
+.smartagri-div-icon {
+  background: transparent;
+  border: none;
+}
