@@ -408,6 +408,8 @@ export interface Translations {
     facilitiesFound: string;
     useLiveGps: string;
     gpsLocating: string;
+    detectingLiveLocation: string;
+    detectingLiveLocationDesc: string;
     exactGpsBadge: string;
     customPinBadge: string;
     approxLocationBadge: string;
@@ -913,6 +915,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       facilitiesFound: "{count} facilities within {radius} km",
       useLiveGps: "Use My Live GPS",
       gpsLocating: "Detecting GPS...",
+      detectingLiveLocation: "Detecting your live location...",
+      detectingLiveLocationDesc:
+        "Acquiring high-accuracy GPS coordinates before loading nearby cold storages.",
       exactGpsBadge: "Exact GPS",
       customPinBadge: "Custom Map Pin",
       approxLocationBadge: "Approximate City/IP Location",
@@ -1425,6 +1430,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       facilitiesFound: "{radius} किमी में {count} केंद्र मिले",
       useLiveGps: "मेरा लाइव GPS उपयोग करें",
       gpsLocating: "GPS खोजा जा रहा है...",
+      detectingLiveLocation: "आपका लाइव स्थान खोजा जा रहा है...",
+      detectingLiveLocationDesc:
+        "नज़दीकी कोल्ड स्टोरेज लोड करने से पहले सटीक GPS निर्देशांक प्राप्त किए जा रहे हैं।",
       exactGpsBadge: "सटीक GPS",
       customPinBadge: "कस्टम मानचित्र पिन",
       approxLocationBadge: "अनुमानित शहर/IP स्थान",
@@ -1939,6 +1947,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       facilitiesFound: "{radius} কিমিতে {count}টি কেন্দ্র পাওয়া গেছে",
       useLiveGps: "আমার লাইভ GPS ব্যবহার করুন",
       gpsLocating: "GPS খোঁজা হচ্ছে...",
+      detectingLiveLocation: "আপনার লাইভ অবস্থান শনাক্ত করা হচ্ছে...",
+      detectingLiveLocationDesc:
+        "কাছাকাছি হিমঘর লোড করার আগে সঠিক GPS স্থানাঙ্ক সংগ্রহ করা হচ্ছে।",
       exactGpsBadge: "সঠিক GPS",
       customPinBadge: "কাস্টম ম্যাপ পিন",
       approxLocationBadge: "আনুমানিক শহর/IP অবস্থান",

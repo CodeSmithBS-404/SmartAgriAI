@@ -108,7 +108,8 @@ export function PostHarvestStorageView() {
     accuracy?: number;
     mode: "gps" | "manual";
   } | null>(null);
-  const [gpsLocating, setGpsLocating] = useState<boolean>(false);
+  const [gpsLocating, setGpsLocating] = useState<boolean>(true);
+  const [gpsResolved, setGpsResolved] = useState<boolean>(false);
   const [gpsNotice, setGpsNotice] = useState<string | null>(null);
   const [fallbackMapsUrl, setFallbackMapsUrl] = useState<string | null>(null);
   const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(
@@ -182,6 +183,8 @@ export function PostHarvestStorageView() {
   // Fetch nearby Cold Storages via Ola Maps / Overpass + Nominatim pipeline
   const loadColdStorages = useCallback(
     async (signal?: AbortSignal) => {
+      setFacilities([]);
+      setSelectedFacilityId(null);
       setFacilitiesLoading(true);
       setFacilitiesError(null);
       try {
@@ -191,6 +194,7 @@ export function PostHarvestStorageView() {
           radiusKm: String(searchRadiusKm),
           city: activeCity,
           state: activeState,
+          _t: String(Date.now()),
         });
         const res = await fetch(`/api/cold-storage?${params.toString()}`, {
           cache: "no-store",
@@ -231,97 +235,129 @@ export function PostHarvestStorageView() {
     [activeCity, activeLat, activeLon, activeState, searchRadiusKm]
   );
 
-  const handleUseLiveGps = useCallback(() => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setGpsNotice(t.storage.gpsUnavailable);
-      showError(t.storage.gpsUnavailable);
-      return;
-    }
-
-    clearActiveGpsWatch();
-    setGpsLocating(true);
-    setGpsNotice(null);
-
-    let bestReading: { lat: number; lon: number; accuracy: number } | null =
-      null;
-    let windowElapsed = false;
-    let settled = false;
-
-    const finalizeWatch = (reading: {
-      lat: number;
-      lon: number;
-      accuracy: number;
-    }) => {
-      if (settled) return;
-      settled = true;
-      clearActiveGpsWatch();
-      setPinOverride({
-        lat: reading.lat,
-        lon: reading.lon,
-        accuracy: reading.accuracy,
-        mode: "gps",
-      });
-      setGpsLocating(false);
-      showToast(
-        `${t.storage.exactGpsBadge} (${reading.lat.toFixed(4)}, ${reading.lon.toFixed(4)} • ±${Math.round(reading.accuracy)}m)`,
-        "success"
-      );
-    };
-
-    watchTimerRef.current = window.setTimeout(() => {
-      windowElapsed = true;
-      if (bestReading) {
-        finalizeWatch(bestReading);
+  const startLiveGpsLock = useCallback(
+    (options?: { silent?: boolean }) => {
+      const silent = Boolean(options?.silent);
+      if (typeof navigator === "undefined" || !navigator.geolocation) {
+        setGpsLocating(false);
+        setGpsResolved(true);
+        setGpsNotice(t.storage.gpsUnavailable);
+        if (!silent) {
+          showError(t.storage.gpsUnavailable);
+        }
+        return;
       }
-    }, 6000);
 
-    watchIdRef.current = navigator.geolocation.watchPosition(
-      (pos) => {
+      clearActiveGpsWatch();
+      setFacilities([]);
+      setSelectedFacilityId(null);
+      setGpsLocating(true);
+      setGpsNotice(null);
+
+      let bestReading: { lat: number; lon: number; accuracy: number } | null =
+        null;
+      let windowElapsed = false;
+      let settled = false;
+
+      const finalizeWatch = (reading: {
+        lat: number;
+        lon: number;
+        accuracy: number;
+      }) => {
         if (settled) return;
-        const acc = Number.isFinite(pos.coords.accuracy)
-          ? pos.coords.accuracy
-          : 9999;
-        const candidate = {
-          lat: pos.coords.latitude,
-          lon: pos.coords.longitude,
-          accuracy: acc,
-        };
-
-        if (!bestReading || acc < bestReading.accuracy) {
-          bestReading = candidate;
-        }
-
-        if (acc <= 100 || windowElapsed) {
-          finalizeWatch(bestReading);
-        }
-      },
-      () => {
-        if (settled) return;
-        if (bestReading) {
-          finalizeWatch(bestReading);
-          return;
-        }
         settled = true;
         clearActiveGpsWatch();
+        setPinOverride({
+          lat: reading.lat,
+          lon: reading.lon,
+          accuracy: reading.accuracy,
+          mode: "gps",
+        });
         setGpsLocating(false);
-        setGpsNotice(t.storage.gpsPermissionDenied);
-        showToast(t.storage.gpsPermissionDenied, "info");
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-    );
-  }, [
-    clearActiveGpsWatch,
-    showError,
-    showToast,
-    t.storage.exactGpsBadge,
-    t.storage.gpsPermissionDenied,
-    t.storage.gpsUnavailable,
-  ]);
+        setGpsResolved(true);
+        if (!silent) {
+          showToast(
+            `${t.storage.exactGpsBadge} (${reading.lat.toFixed(4)}, ${reading.lon.toFixed(4)} • ±${Math.round(reading.accuracy)}m)`,
+            "success"
+          );
+        }
+      };
+
+      watchTimerRef.current = window.setTimeout(() => {
+        windowElapsed = true;
+        if (bestReading) {
+          finalizeWatch(bestReading);
+        }
+      }, 6000);
+
+      watchIdRef.current = navigator.geolocation.watchPosition(
+        (pos) => {
+          if (settled) return;
+          const acc = Number.isFinite(pos.coords.accuracy)
+            ? pos.coords.accuracy
+            : 9999;
+          const candidate = {
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+            accuracy: acc,
+          };
+
+          if (!bestReading || acc < bestReading.accuracy) {
+            bestReading = candidate;
+          }
+
+          if (acc <= 100 || windowElapsed) {
+            finalizeWatch(bestReading);
+          }
+        },
+        () => {
+          if (settled) return;
+          if (bestReading) {
+            finalizeWatch(bestReading);
+            return;
+          }
+          settled = true;
+          clearActiveGpsWatch();
+          setGpsLocating(false);
+          setGpsResolved(true);
+          setGpsNotice(t.storage.gpsPermissionDenied);
+          if (!silent) {
+            showToast(t.storage.gpsPermissionDenied, "info");
+          }
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    },
+    [
+      clearActiveGpsWatch,
+      showError,
+      showToast,
+      t.storage.exactGpsBadge,
+      t.storage.gpsPermissionDenied,
+      t.storage.gpsUnavailable,
+    ]
+  );
+
+  // Auto-acquire live GPS immediately on mount (before querying cold storages)
+  const autoGpsStartedRef = useRef(false);
+  useEffect(() => {
+    if (autoGpsStartedRef.current) return;
+    autoGpsStartedRef.current = true;
+    const timer = window.setTimeout(() => {
+      startLiveGpsLock({ silent: true });
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [startLiveGpsLock]);
 
   const handleMoveUserLocation = useCallback(
     (lat: number, lon: number) => {
       clearActiveGpsWatch();
+      setFacilities([]);
+      setSelectedFacilityId(null);
       setGpsLocating(false);
+      setGpsResolved(true);
       setGpsNotice(null);
       setPinOverride({ lat, lon, mode: "manual" });
     },
@@ -339,6 +375,7 @@ export function PostHarvestStorageView() {
   }, []);
 
   useEffect(() => {
+    if (!gpsResolved) return;
     const controller = new AbortController();
     const run = async () => {
       await Promise.resolve();
@@ -349,7 +386,7 @@ export function PostHarvestStorageView() {
     return () => {
       controller.abort();
     };
-  }, [loadColdStorages]);
+  }, [gpsResolved, loadColdStorages]);
 
   // Fetch top 3-5 Mandis in user's state for selected crop
   const loadCropMandis = useCallback(
@@ -995,46 +1032,56 @@ export function PostHarvestStorageView() {
                   <Snowflake className="h-5 w-5 text-[#10B981]" />
                   {t.storage.finderTitle}
                 </h2>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                    activePinMode === "gps"
-                      ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800"
-                      : activePinMode === "manual"
-                        ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800"
-                        : "bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800"
-                  }`}
-                >
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      activePinMode === "gps"
-                        ? "animate-pulse bg-[#10B981]"
+                {gpsResolved ? (
+                  <>
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        activePinMode === "gps"
+                          ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800"
+                          : activePinMode === "manual"
+                            ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800"
+                            : "bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800"
+                      }`}
+                    >
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          activePinMode === "gps"
+                            ? "animate-pulse bg-[#10B981]"
+                            : activePinMode === "manual"
+                              ? "bg-[#D97706]"
+                              : "bg-sky-500"
+                        }`}
+                      />
+                      {activePinMode === "gps"
+                        ? t.storage.exactGpsBadge
                         : activePinMode === "manual"
-                          ? "bg-[#D97706]"
-                          : "bg-sky-500"
-                    }`}
-                  />
-                  {activePinMode === "gps"
-                    ? t.storage.exactGpsBadge
-                    : activePinMode === "manual"
-                      ? t.storage.customPinBadge
-                      : t.storage.approxLocationBadge}
-                </span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                  {activeLat.toFixed(4)}, {activeLon.toFixed(4)}
-                  {typeof activeAccuracy === "number"
-                    ? ` • ±${Math.round(activeAccuracy)}m`
-                    : ""}
-                </span>
+                          ? t.storage.customPinBadge
+                          : t.storage.approxLocationBadge}
+                    </span>
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      {activeLat.toFixed(4)}, {activeLon.toFixed(4)}
+                      {typeof activeAccuracy === "number"
+                        ? ` • ±${Math.round(activeAccuracy)}m`
+                        : ""}
+                    </span>
+                  </>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
+                    <Loader2 className="h-3 w-3 animate-spin text-[#10B981]" />
+                    {t.storage.detectingLiveLocation}
+                  </span>
+                )}
               </div>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                {t("storage.finderSubtitle", {
-                  radius: searchRadiusKm,
-                  location:
-                    activePinMode === "app"
-                      ? `${activeCity}, ${activeState}`
-                      : `${activeLat.toFixed(4)}, ${activeLon.toFixed(4)}`,
-                })}{" "}
-                • {t.storage.dragOrTapHint}
+                {!gpsResolved
+                  ? t.storage.detectingLiveLocationDesc
+                  : `${t("storage.finderSubtitle", {
+                      radius: searchRadiusKm,
+                      location:
+                        activePinMode === "app"
+                          ? `${activeCity}, ${activeState}`
+                          : `${activeLat.toFixed(4)}, ${activeLon.toFixed(4)}`,
+                    })} • ${t.storage.dragOrTapHint}`}
               </p>
             </div>
 
@@ -1070,7 +1117,7 @@ export function PostHarvestStorageView() {
               <button
                 type="button"
                 disabled={gpsLocating}
-                onClick={handleUseLiveGps}
+                onClick={() => startLiveGpsLock({ silent: false })}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200 transition hover:bg-emerald-100 disabled:opacity-50 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800 dark:hover:bg-emerald-950"
               >
                 {gpsLocating ? (
@@ -1081,7 +1128,7 @@ export function PostHarvestStorageView() {
                 {gpsLocating ? t.storage.gpsLocating : t.storage.useLiveGps}
               </button>
 
-              {!facilitiesLoading && (
+              {gpsResolved && !facilitiesLoading && (
                 <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
                   {t("storage.facilitiesFound", {
                     count: facilities.length,
@@ -1092,7 +1139,7 @@ export function PostHarvestStorageView() {
 
               <button
                 type="button"
-                disabled={facilitiesLoading}
+                disabled={!gpsResolved || facilitiesLoading}
                 onClick={() => void loadColdStorages()}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-1.5 text-xs font-bold text-[#064E3B] transition hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-300 dark:hover:bg-[#1B2A24]"
               >
@@ -1111,23 +1158,37 @@ export function PostHarvestStorageView() {
           )}
 
           <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-12">
-            {/* Interactive Leaflet Map */}
+            {/* Interactive Leaflet Map (waits for initial live GPS lock or fallback) */}
             <div className="lg:col-span-7">
-              <ColdStorageMap
-                userLat={activeLat}
-                userLon={activeLon}
-                pinMode={activePinMode}
-                accuracyMeters={activeAccuracy}
-                locationLabel={
-                  activePinMode === "app"
-                    ? location.label || `${activeCity}, ${activeState}`
-                    : `${activeCity}, ${activeState}`
-                }
-                facilities={facilities}
-                selectedFacilityId={selectedFacilityId}
-                onSelectFacility={handleSelectFacilityFromMap}
-                onMoveUserLocation={handleMoveUserLocation}
-              />
+              {!gpsResolved ? (
+                <div className="flex h-[380px] w-full flex-col items-center justify-center rounded-2xl border border-emerald-900/15 bg-[#FAFBF7] p-6 text-center dark:border-emerald-400/20 dark:bg-[#0D1512] md:h-[460px]">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
+                    <Loader2 className="h-6 w-6 animate-spin text-[#10B981]" />
+                  </div>
+                  <p className="mt-3 text-sm font-extrabold text-[#064E3B] dark:text-emerald-300">
+                    {t.storage.detectingLiveLocation}
+                  </p>
+                  <p className="mt-1 max-w-xs text-xs text-slate-500 dark:text-slate-400">
+                    {t.storage.detectingLiveLocationDesc}
+                  </p>
+                </div>
+              ) : (
+                <ColdStorageMap
+                  userLat={activeLat}
+                  userLon={activeLon}
+                  pinMode={activePinMode}
+                  accuracyMeters={activeAccuracy}
+                  locationLabel={
+                    activePinMode === "app"
+                      ? location.label || `${activeCity}, ${activeState}`
+                      : `${activeCity}, ${activeState}`
+                  }
+                  facilities={facilities}
+                  selectedFacilityId={selectedFacilityId}
+                  onSelectFacility={handleSelectFacilityFromMap}
+                  onMoveUserLocation={handleMoveUserLocation}
+                />
+              )}
             </div>
 
             {/* Facility List + Status Badges + Google Maps Fallback */}
@@ -1138,7 +1199,7 @@ export function PostHarvestStorageView() {
                 </p>
               )}
 
-              {facilitiesLoading ? (
+              {!gpsResolved || facilitiesLoading ? (
                 <div className="space-y-2.5">
                   <div className="shimmer-skeleton h-20 w-full rounded-xl" />
                   <div className="shimmer-skeleton h-20 w-full rounded-xl" />

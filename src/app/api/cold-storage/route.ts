@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { ColdStorageFacility } from "@/lib/types";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+};
+
 interface OlaPlaceItem {
   place_id?: string;
   name?: string;
@@ -447,12 +454,15 @@ export async function GET(request: NextRequest) {
       searchRadiusKm
     );
     if (olaFacilities.length > 0) {
-      return NextResponse.json({
-        facilities: olaFacilities.slice(0, 20),
-        searchRadiusKm,
-        fallbackMapsUrl,
-        source: "ola",
-      });
+      return NextResponse.json(
+        {
+          facilities: olaFacilities.slice(0, 20),
+          searchRadiusKm,
+          fallbackMapsUrl,
+          source: "ola",
+        },
+        { headers: NO_STORE_HEADERS }
+      );
     }
   }
 
@@ -472,10 +482,13 @@ export async function GET(request: NextRequest) {
     20
   );
 
-  return NextResponse.json({
-    facilities,
-    searchRadiusKm,
-    fallbackMapsUrl,
-    source: facilities.length > 0 ? "osm" : "unavailable",
-  });
+  return NextResponse.json(
+    {
+      facilities,
+      searchRadiusKm,
+      fallbackMapsUrl,
+      source: facilities.length > 0 ? "osm" : "unavailable",
+    },
+    { headers: NO_STORE_HEADERS }
+  );
 }
