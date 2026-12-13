@@ -4,14 +4,9 @@ import {
   GeminiBusyError,
   generateWithGeminiFallback,
 } from "@/lib/gemini";
+import { buildCriticalLanguageRule, resolveLanguage } from "@/lib/language";
 import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
-import type { ChatMessage, Language } from "@/lib/types";
-
-const LANG_NAMES: Record<Language, string> = {
-  en: "English",
-  hi: "Hindi",
-  bn: "Bengali",
-};
+import type { ChatMessage } from "@/lib/types";
 
 export async function POST(request: NextRequest) {
   const { errorResponse } = await requireAuthenticatedUser();
@@ -31,7 +26,7 @@ export async function POST(request: NextRequest) {
   let body: {
     message?: string;
     history?: Pick<ChatMessage, "role" | "content">[];
-    language?: Language;
+    language?: string;
     locationName?: string;
     farmContext?: string;
   } = {};
@@ -47,9 +42,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Message cannot be empty." }, { status: 400 });
   }
 
-  const language: Language =
-    body.language === "hi" || body.language === "bn" ? body.language : "en";
+  const { targetLanguage } = resolveLanguage(body.language);
   const locationName = body.locationName || "India";
+  const languageRule = buildCriticalLanguageRule(targetLanguage, {
+    fields: "headings, bullet points, table headers/cells, dosages, timings, and agronomic advice",
+  });
 
   try {
     const historyTranscript = (body.history ?? [])
@@ -57,17 +54,22 @@ export async function POST(request: NextRequest) {
       .map((m) => `${m.role === "user" ? "Farmer" : "Agronomist"}: ${m.content}`)
       .join("\n");
 
-    const systemPrompt = `You are AgriSmart AI, a practical, empathetic, science-backed agronomist helping farmers in ${locationName}.
+    const systemPrompt = `${languageRule}
+
+You are AgriSmart AI, a practical, empathetic, science-backed agronomist helping farmers in ${locationName}.
 ${body.farmContext ? `Farm context: ${body.farmContext}` : ""}
-Always reply in ${LANG_NAMES[language]}.
+Even if earlier messages in the conversation history or farm context are in another language, you MUST write your entire response strictly in ${targetLanguage}.
 Format your answer cleanly using Markdown (concise headings, bullet points, bold key dosages/timings, and tables where helpful). Include organic and safe integrated pest/crop advice where relevant.`;
 
     const fullPrompt = historyTranscript
-      ? `${systemPrompt}\n\nRecent conversation:\n${historyTranscript}\n\nFarmer: ${message}`
-      : `${systemPrompt}\n\nFarmer: ${message}`;
+      ? `${systemPrompt}\n\nRecent conversation:\n${historyTranscript}\n\nFarmer: ${message}\n\n${languageRule}`
+      : `${systemPrompt}\n\nFarmer: ${message}\n\n${languageRule}`;
 
     const { response } = await generateWithGeminiFallback(apiKey, {
       contents: fullPrompt,
+      config: {
+        systemInstruction: systemPrompt,
+      },
     });
 
     const reply = response.text?.trim();

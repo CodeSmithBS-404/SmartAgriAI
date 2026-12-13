@@ -4,14 +4,13 @@ import {
   GeminiBusyError,
   generateWithGeminiFallback,
 } from "@/lib/gemini";
+import {
+  buildCriticalLanguageRule,
+  resolveLanguage,
+  stripJsonFences,
+} from "@/lib/language";
 import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
-import type { CropAdvisorResult, Language, SoilAdvisorInput } from "@/lib/types";
-
-const LANG_NAMES: Record<Language, string> = {
-  en: "English",
-  hi: "Hindi",
-  bn: "Bengali",
-};
+import type { CropAdvisorResult, SoilAdvisorInput } from "@/lib/types";
 
 export async function POST(request: NextRequest) {
   const { errorResponse } = await requireAuthenticatedUser();
@@ -28,7 +27,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let body: { input?: SoilAdvisorInput; language?: Language; locationName?: string } = {};
+  let body: { input?: SoilAdvisorInput; language?: string; locationName?: string } = {};
   try {
     body = await request.json();
   } catch {
@@ -40,11 +39,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing soil input parameters." }, { status: 400 });
   }
 
-  const language: Language =
-    body.language === "hi" || body.language === "bn" ? body.language : "en";
+  const { code: language, targetLanguage } = resolveLanguage(body.language);
+  const languageRule = buildCriticalLanguageRule(targetLanguage, {
+    fields:
+      "summary, recommendations[].crop, expectedYieldPerAcre, estimatedNetProfitPerAcre, reason, fertilizerSchedule[].stage, timing, fertilizer, dosage, purpose, and soilAmendments",
+    enumNote:
+      'Keep ONLY the JSON property keys and the "waterRequirement" enum ("Low" | "Moderate" | "High") in English so the frontend UI does not break.',
+  });
 
   try {
-    const prompt = `You are a precision agronomist. Given these farm soil & climate metrics:
+    const prompt = `${languageRule}
+
+You are a precision agronomist. Given these farm soil & climate metrics:
 - Nitrogen (N): ${input.nitrogen} kg/ha
 - Phosphorus (P): ${input.phosphorus} kg/ha
 - Potassium (K): ${input.potassium} kg/ha
@@ -58,37 +64,42 @@ export async function POST(request: NextRequest) {
 Return strictly valid JSON (no markdown) matching:
 {
   "soilHealthScore": number (0-100),
-  "summary": "string (1-2 sentences)",
+  "summary": "string (1-2 sentences in ${targetLanguage})",
   "recommendations": [
     {
-      "crop": "string",
+      "crop": "string (crop name in ${targetLanguage})",
       "matchPercent": number (60-99),
-      "expectedYieldPerAcre": "string",
+      "expectedYieldPerAcre": "string (quantity and unit in ${targetLanguage})",
       "waterRequirement": "Low" | "Moderate" | "High",
       "estimatedRoiPercent": number,
-      "estimatedNetProfitPerAcre": "string (in ₹)",
-      "reason": "string"
+      "estimatedNetProfitPerAcre": "string (in ₹, unit/label in ${targetLanguage})",
+      "reason": "string (agronomic explanation in ${targetLanguage})"
     }
   ],
   "fertilizerSchedule": [
     {
-      "stage": "string",
-      "timing": "string",
-      "fertilizer": "string",
-      "dosage": "string",
-      "purpose": "string"
+      "stage": "string (growth stage in ${targetLanguage})",
+      "timing": "string (timing in ${targetLanguage})",
+      "fertilizer": "string (fertilizer name in ${targetLanguage})",
+      "dosage": "string (dosage in ${targetLanguage})",
+      "purpose": "string (purpose in ${targetLanguage})"
     }
   ],
-  "soilAmendments": ["string"]
+  "soilAmendments": ["string (soil amendment advice in ${targetLanguage})"]
 }
-Provide exactly 3 crops in "recommendations" and 3 steps in "fertilizerSchedule". Write all explanatory text in ${LANG_NAMES[language]}.`;
+Provide exactly 3 crops in "recommendations" and 3 steps in "fertilizerSchedule".
+
+${languageRule}`;
 
     const { response } = await generateWithGeminiFallback(apiKey, {
       contents: prompt,
-      config: { responseMimeType: "application/json" },
+      config: {
+        systemInstruction: languageRule,
+        responseMimeType: "application/json",
+      },
     });
 
-    const raw = response.text?.trim() || "";
+    const raw = stripJsonFences(response.text || "");
     if (!raw) {
       return NextResponse.json(
         { error: "AI returned an empty crop advice response. Please retry." },
@@ -96,10 +107,22 @@ Provide exactly 3 crops in "recommendations" and 3 steps in "fertilizerSchedule"
       );
     }
 
-    const parsed = JSON.parse(raw) as Omit<
+    let parsed: Omit<
       CropAdvisorResult,
       "id" | "timestamp" | "input" | "nutrientComparison"
     >;
+    try {
+      parsed = JSON.parse(raw) as Omit<
+        CropAdvisorResult,
+        "id" | "timestamp" | "input" | "nutrientComparison"
+      >;
+    } catch {
+      console.warn("[crop-advice] Unparseable Gemini text:", raw.slice(0, 180));
+      return NextResponse.json(
+        { error: "AI returned an unreadable crop advice response. Please retry." },
+        { status: 502 }
+      );
+    }
 
     if (!Array.isArray(parsed.recommendations) || parsed.recommendations.length === 0) {
       return NextResponse.json(
@@ -111,6 +134,7 @@ Provide exactly 3 crops in "recommendations" and 3 steps in "fertilizerSchedule"
     const result: CropAdvisorResult = {
       id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
+      language,
       input,
       soilHealthScore: Math.min(100, Math.max(0, Math.round(parsed.soilHealthScore ?? 75))),
       summary: parsed.summary || "",

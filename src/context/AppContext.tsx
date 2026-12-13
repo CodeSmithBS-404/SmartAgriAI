@@ -13,6 +13,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { isPublicAuthPath } from "@/lib/auth-constants";
 import { TRANSLATIONS, type Translations } from "@/lib/i18n";
+import { getTargetLanguageLabel } from "@/lib/language";
 import {
   ALL_INDIA_STATES_AND_UTS,
   normalizeIndianStateName,
@@ -1349,6 +1350,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   }, [selectLocation, showToast]);
 
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = language;
+    }
+  }, [language]);
+
   const setLanguage = useCallback(
     (lang: Language) => {
       setLanguageState(lang);
@@ -1453,7 +1460,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           body: JSON.stringify({
             message: messageText,
             history: historySnapshot,
-            language,
+            language: getTargetLanguageLabel(language),
             locationName:
               location.label ||
               [location.city, location.state].filter(Boolean).join(", "),
@@ -1594,11 +1601,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const askFollowUpInChat = useCallback(
     (report: DiagnosisReport) => {
-      const prompt = `My ${report.cropName} leaf scan detected "${report.diseaseName}" (${report.confidence}% confidence, ${report.severity} severity). What immediate organic & weather-safe steps should I take this week?`;
+      const prompt =
+        language === "hi"
+          ? `मेरी ${report.cropName} की पत्ती की जांच में "${report.diseaseName}" (${report.confidence}% विश्वसनीयता) मिला है। इस सप्ताह मुझे तुरंत कौन-से जैविक और मौसम-सुरक्षित कदम उठाने चाहिए?`
+          : language === "bn"
+            ? `আমার ${report.cropName} পাতার পরীক্ষায় "${report.diseaseName}" (${report.confidence}% নির্ভরযোগ্যতা) শনাক্ত হয়েছে। এই সপ্তাহে আমার কোন জৈব ও আবহাওয়া-নিরাপদ পদক্ষেপ নেওয়া উচিত?`
+            : `My ${report.cropName} leaf scan detected "${report.diseaseName}" (${report.confidence}% confidence, ${report.severity} severity). What immediate organic & weather-safe steps should I take this week?`;
       setActiveTab("chat");
       void sendChatMessage(prompt, `${report.cropName} • ${report.diseaseName}`);
     },
-    [sendChatMessage, setActiveTab]
+    [language, sendChatMessage, setActiveTab]
   );
 
   const signOut = useCallback(

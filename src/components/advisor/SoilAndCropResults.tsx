@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   Bar,
   BarChart,
@@ -11,12 +11,62 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Award, CalendarClock, Droplets, Sprout, TrendingUp } from "lucide-react";
+import {
+  Award,
+  CalendarClock,
+  Droplets,
+  Sprout,
+  TrendingUp,
+} from "lucide-react";
+import { TranslateResultBanner } from "@/components/common/TranslateResultBanner";
 import { useApp } from "@/context/AppContext";
+import { LANGUAGE_LABELS } from "@/lib/i18n";
+import { getTargetLanguageLabel, WATER_REQ_LABELS } from "@/lib/language";
 import type { CropAdvisorResult } from "@/lib/types";
 
-export function SoilAndCropResults({ result }: { result: CropAdvisorResult }) {
-  const { t } = useApp();
+export function SoilAndCropResults({
+  result,
+  onTranslated,
+}: {
+  result: CropAdvisorResult;
+  onTranslated?: (translated: CropAdvisorResult) => void;
+}) {
+  const { t, language, showToast, showError } = useApp();
+  const [translating, setTranslating] = useState(false);
+
+  const resultLanguage = result.language ?? "en";
+  const needsTranslation = Boolean(onTranslated && resultLanguage !== language);
+
+  const handleTranslate = async () => {
+    if (!onTranslated || translating) return;
+    setTranslating(true);
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "crop-advice",
+          payload: result,
+          language: getTargetLanguageLabel(language),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as CropAdvisorResult & {
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || "Translation failed.");
+      }
+      onTranslated(data);
+      showToast(
+        `Translated to ${LANGUAGE_LABELS[language].native}`,
+        "success"
+      );
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "Translation failed.");
+    } finally {
+      setTranslating(false);
+    }
+  };
 
   const chartData = result.nutrientComparison.map((item) => ({
     name: item.nutrient.split(" ")[0],
@@ -26,6 +76,15 @@ export function SoilAndCropResults({ result }: { result: CropAdvisorResult }) {
 
   return (
     <div className="space-y-5">
+      {needsTranslation && (
+        <TranslateResultBanner
+          sourceLanguage={resultLanguage}
+          targetLanguage={language}
+          translating={translating}
+          onTranslate={() => void handleTranslate()}
+          subject="plan"
+        />
+      )}
       <div className="rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-xs dark:border-emerald-400/15 dark:bg-[#131E1A]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -132,7 +191,8 @@ export function SoilAndCropResults({ result }: { result: CropAdvisorResult }) {
                     {t.advisor.waterReq}
                   </span>
                   <span className="font-bold text-[#16241B] dark:text-slate-100">
-                    {rec.waterRequirement}
+                    {WATER_REQ_LABELS[language][rec.waterRequirement] ??
+                      rec.waterRequirement}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">

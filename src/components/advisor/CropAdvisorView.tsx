@@ -12,6 +12,7 @@ import {
 import { BackButton } from "@/components/common/BackButton";
 import { WheatStalkFlourish } from "@/components/common/BotanicalAccents";
 import { useApp } from "@/context/AppContext";
+import { getTargetLanguageLabel } from "@/lib/language";
 import type {
   CropAdvisorResult,
   CropSeason,
@@ -117,7 +118,7 @@ export function CropAdvisorView() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           input: targetInput,
-          language,
+          language: getTargetLanguageLabel(language),
           locationName: regionLabel || "India",
         }),
       });
@@ -369,7 +370,10 @@ export function CropAdvisorView() {
               </div>
             </div>
           ) : latestCropPlan ? (
-            <SoilAndCropResults result={latestCropPlan} />
+            <SoilAndCropResults
+              result={latestCropPlan}
+              onTranslated={(translated) => setLatestCropPlan(translated)}
+            />
           ) : (
             <div className="relative flex h-full min-h-[380px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed border-emerald-900/20 bg-white/80 p-8 text-center dark:border-emerald-400/20 dark:bg-[#131E1A]/80">
               <WheatStalkFlourish className="absolute -bottom-3 -right-3 h-32 w-28 text-amber-600 opacity-10 dark:text-amber-400 dark:opacity-10" />

@@ -218,7 +218,12 @@ export async function GET(request: NextRequest) {
       : currentData.name;
 
     let alertTitle = "Field Operations Advisory";
-    let alertMsg = `Favorable spraying & irrigation conditions in ${locDisplay} (${currentTemp}°C, ${currentWindKmh} km/h wind).`;
+    let alertMsg =
+      language === "hi"
+        ? `${locDisplay} में छिड़काव और सिंचाई के लिए अनुकूल मौसम (${currentTemp}°C, हवा ${currentWindKmh} किमी/घंटा)।`
+        : language === "bn"
+          ? `${locDisplay}-এ স্প্রে ও সেচের জন্য অনুকূল আবহাওয়া (${currentTemp}°C, বাতাস ${currentWindKmh} কিমি/ঘণ্টা)।`
+          : `Favorable spraying & irrigation conditions in ${locDisplay} (${currentTemp}°C, ${currentWindKmh} km/h wind).`;
     let severity: "info" | "warning" | "danger" = "info";
 
     if (rainRisk24h >= 55) {

@@ -4,13 +4,55 @@ import {
   GeminiBusyError,
   generateWithGeminiFallback,
 } from "@/lib/gemini";
+import {
+  buildCriticalLanguageRule,
+  resolveLanguage,
+  stripJsonFences,
+} from "@/lib/language";
 import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
 import type { ConditionType, DiagnosisReport, Language } from "@/lib/types";
 
-const LANG_NAMES: Record<Language, string> = {
-  en: "English",
-  hi: "Hindi",
-  bn: "Bengali",
+const LEAF_FALLBACKS: Record<
+  Language,
+  {
+    nonPlantObject: string;
+    nonPlantMessage: (obj: string) => string;
+    cropName: string;
+    healthyDiagnosis: string;
+    defaultDiagnosis: string;
+    chemCaution: string;
+  }
+> = {
+  en: {
+    nonPlantObject: "a non-plant object",
+    nonPlantMessage: (obj) =>
+      `This looks like ${obj}, not a plant leaf. Please upload a clear photo of a crop leaf for diagnosis.`,
+    cropName: "Crop Leaf",
+    healthyDiagnosis: "Healthy Plant",
+    defaultDiagnosis: "Leaf Condition",
+    chemCaution:
+      "Follow label dosage instructions, wear protective gloves/mask, and avoid spraying before rain.",
+  },
+  hi: {
+    nonPlantObject: "गैर-पौधा वस्तु",
+    nonPlantMessage: (obj) =>
+      `यह ${obj} जैसा दिखता है, किसी फसल की पत्ती नहीं। कृपया रोग जांच के लिए फसल की पत्ती की स्पष्ट फोटो अपलोड करें।`,
+    cropName: "फसल की पत्ती",
+    healthyDiagnosis: "स्वस्थ पौधा",
+    defaultDiagnosis: "पत्ती की स्थिति",
+    chemCaution:
+      "लेबल पर दिए गए निर्देशों और मात्रा का पालन करें, दस्ताने/मास्क पहनें, और बारिश से पहले छिड़काव न करें।",
+  },
+  bn: {
+    nonPlantObject: "অ-উদ্ভিদ বস্তু",
+    nonPlantMessage: (obj) =>
+      `এটি ${obj}-এর মতো দেখাচ্ছে, কোনো ফসলের পাতা নয়। রোগ নির্ণয়ের জন্য অনুগ্রহ করে ফসলের পাতার পরিষ্কার ছবি আপলোড করুন।`,
+    cropName: "ফসলের পাতা",
+    healthyDiagnosis: "সুস্থ গাছ",
+    defaultDiagnosis: "পাতার অবস্থা",
+    chemCaution:
+      "লেবেলের মাত্রা ও নির্দেশিকা মেনে চলুন, গ্লাভস ও মাস্ক পরুন এবং বৃষ্টির আগে স্প্রে করবেন না।",
+  },
 };
 
 const VALID_CONDITIONS: ConditionType[] = [
@@ -40,17 +82,6 @@ interface RawGeminiLeafPayload {
   prevention_tips?: string[];
 }
 
-function stripJsonFences(raw: string): string {
-  const trimmed = raw.trim();
-  if (trimmed.startsWith("```")) {
-    return trimmed
-      .replace(/^```(?:json)?\s*/i, "")
-      .replace(/\s*```$/, "")
-      .trim();
-  }
-  return trimmed;
-}
-
 export async function POST(request: NextRequest) {
   const { errorResponse } = await requireAuthenticatedUser();
   if (errorResponse) return errorResponse;
@@ -70,7 +101,7 @@ export async function POST(request: NextRequest) {
     imageDataUrl?: string;
     rasterBase64?: string;
     mimeType?: string;
-    language?: Language;
+    language?: string;
   } = {};
 
   try {
@@ -86,41 +117,49 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const language: Language =
-    body.language === "hi" || body.language === "bn" ? body.language : "en";
+  const { code: language, targetLanguage } = resolveLanguage(body.language);
+  const fallbacks = LEAF_FALLBACKS[language];
+  const languageRule = buildCriticalLanguageRule(targetLanguage, {
+    fields:
+      "detected_object, non_plant_message, crop_name, diagnosis, summary, visual_symptoms, organic_treatment, chemical_treatment.steps, chemical_treatment.caution, and prevention_tips",
+    enumNote:
+      'Keep ONLY the JSON property keys and the two fixed enum values ("condition_type" and "severity") in English so the frontend UI does not break.',
+  });
 
   try {
-    const prompt = `You are a senior plant pathologist and precision agronomist. Perform a multi-stage visual inspection of this uploaded image.
+    const prompt = `${languageRule}
+
+You are a senior plant pathologist and precision agronomist. Perform a multi-stage visual inspection of this uploaded image.
 
 Stage 1 — Object & Plant Validation:
-First determine what is actually shown in the photo. If it is NOT a plant, crop leaf, stem, fruit, soil, or agricultural pest (for example, if it is a person's face, selfie, hand, keyboard, desk, vehicle, document, or random object), return valid JSON with:
+First determine what is actually shown in the photo. If it is NOT a plant, crop leaf, stem, fruit, soil, or agricultural pest (for example, a person's face, hand, desk, vehicle, or document), return valid JSON with:
 - "is_plant": false
-- "detected_object": "<what it is, e.g., a person's face>"
-- "non_plant_message": "This looks like <detected_object>, not a plant leaf. Please upload a clear photo of a crop leaf for diagnosis." (written in ${LANG_NAMES[language]})
+- "detected_object": "<name of the non-plant object, written in ${targetLanguage}>"
+- "non_plant_message": "<clear 1-2 sentence message explaining what was detected and asking the user to upload a clear crop leaf photo, written strictly in ${targetLanguage}>"
 - Set "crop_name": "", "condition_type": "Healthy", "diagnosis": "", "confidence_score": 0, "severity": "Low", "summary": "", "visual_symptoms": [], "organic_treatment": [], "chemical_treatment": {"steps": [], "caution": ""}, "prevention_tips": [].
 
 Stage 2 — Deep Agronomic Identification (when "is_plant" is true):
 Inspect spots, lesions, chlorosis, fungal mycelium, pest damage, or abiotic burn carefully and return strict JSON (no markdown fences) matching this exact schema:
 {
   "is_plant": boolean,
-  "detected_object": "string (object name if is_plant is false, otherwise empty string)",
+  "detected_object": "string (empty string if is_plant is true)",
   "non_plant_message": "string (empty string if is_plant is true)",
-  "crop_name": "Common Name (Scientific name), e.g. Tomato (Solanum lycopersicum)",
+  "crop_name": "string (common crop name in ${targetLanguage}, optionally followed by scientific name in parentheses)",
   "condition_type": "Healthy" | "Fungal/Bacterial/Viral Disease" | "Pest Infestation" | "Nutrient Deficiency" | "Environmental/Abiotic Stress",
-  "diagnosis": "Exact name of the disease, pest, or nutrient deficiency, or Healthy Plant",
+  "diagnosis": "string (exact disease, pest, deficiency, or healthy plant name in ${targetLanguage})",
   "confidence_score": number (0 to 100),
   "severity": "Low" | "Moderate" | "Critical",
-  "summary": "1-2 concise diagnostic sentences",
-  "visual_symptoms": ["2-3 specific visual cues observed on the leaf"],
-  "organic_treatment": ["2-3 practical organic or home-remedy steps"],
+  "summary": "string (1-2 concise diagnostic sentences in ${targetLanguage})",
+  "visual_symptoms": ["2-3 specific visual cues observed on the leaf, written in ${targetLanguage}"],
+  "organic_treatment": ["2-3 practical organic or home-remedy steps, written in ${targetLanguage}"],
   "chemical_treatment": {
-    "steps": ["1-2 specific active ingredients / fungicides / pesticides with safe application guidance"],
-    "caution": "Safety, PPE, rain-window, and pre-harvest interval advice"
+    "steps": ["1-2 specific active ingredients / fungicides / pesticides with safe application guidance, written in ${targetLanguage}"],
+    "caution": "string (safety, PPE, rain-window, and pre-harvest interval advice in ${targetLanguage})"
   },
-  "prevention_tips": ["2-3 actionable steps to prevent spread to nearby crops"]
+  "prevention_tips": ["2-3 actionable steps to prevent spread to nearby crops, written in ${targetLanguage}"]
 }
 
-Write all human-readable descriptions, diagnoses, symptoms, and treatments in ${LANG_NAMES[language]}. Keep "condition_type" and "severity" strictly to the allowed English enum strings above.`;
+${languageRule}`;
 
     const { response } = await generateWithGeminiFallback(apiKey, {
       contents: [
@@ -138,6 +177,7 @@ Write all human-readable descriptions, diagnoses, symptoms, and treatments in ${
         },
       ],
       config: {
+        systemInstruction: languageRule,
         responseMimeType: "application/json",
       },
     });
@@ -162,10 +202,11 @@ Write all human-readable descriptions, diagnoses, symptoms, and treatments in ${
     }
 
     const isPlant = parsed.is_plant !== false;
-    const detectedObject = parsed.detected_object?.trim() || "a non-plant object";
+    const detectedObject =
+      parsed.detected_object?.trim() || fallbacks.nonPlantObject;
     const nonPlantMessage =
       parsed.non_plant_message?.trim() ||
-      `This looks like ${detectedObject}, not a plant leaf. Please upload a clear photo of a crop leaf for diagnosis.`;
+      fallbacks.nonPlantMessage(detectedObject);
 
     const matchedCondition = VALID_CONDITIONS.find(
       (c) => c.toLowerCase() === (parsed.condition_type || "").toLowerCase()
@@ -174,8 +215,7 @@ Write all human-readable descriptions, diagnoses, symptoms, and treatments in ${
     const isHealthy = conditionType === "Healthy";
 
     let chemSteps: string[] = [];
-    let chemCaution =
-      "Follow label dosage instructions, wear protective gloves/mask, and avoid spraying before rain.";
+    let chemCaution = fallbacks.chemCaution;
     if (typeof parsed.chemical_treatment === "string") {
       chemSteps = [parsed.chemical_treatment];
     } else if (Array.isArray(parsed.chemical_treatment)) {
@@ -201,13 +241,16 @@ Write all human-readable descriptions, diagnoses, symptoms, and treatments in ${
     const report: DiagnosisReport = {
       id: crypto.randomUUID(),
       timestamp: new Date().toISOString(),
+      language,
       imageDataUrl: body.imageDataUrl || "",
       isPlant,
       detectedObject: isPlant ? undefined : detectedObject,
       nonPlantMessage: isPlant ? undefined : nonPlantMessage,
-      cropName: parsed.crop_name || "Crop Leaf",
+      cropName: parsed.crop_name || fallbacks.cropName,
       conditionType,
-      diseaseName: parsed.diagnosis || (isHealthy ? "Healthy Plant" : "Leaf Condition"),
+      diseaseName:
+        parsed.diagnosis ||
+        (isHealthy ? fallbacks.healthyDiagnosis : fallbacks.defaultDiagnosis),
       confidence: Math.min(
         99,
         Math.max(1, Math.round(parsed.confidence_score ?? 85))

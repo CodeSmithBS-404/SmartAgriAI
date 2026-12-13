@@ -14,6 +14,7 @@ import {
 import { BackButton } from "@/components/common/BackButton";
 import { LeafSproutFlourish } from "@/components/common/BotanicalAccents";
 import { useApp } from "@/context/AppContext";
+import { getTargetLanguageLabel } from "@/lib/language";
 import { SAMPLE_LEAF_PRESETS, type SampleLeafPreset } from "@/lib/sample-leaves";
 import type { DiagnosisReport } from "@/lib/types";
 import { DiagnosisReportCard } from "./DiagnosisReportCard";
@@ -131,7 +132,7 @@ export function LeafScannerView() {
           imageDataUrl: compressed.jpegDataUrl,
           rasterBase64: compressed.base64,
           mimeType: "image/jpeg",
-          language,
+          language: getTargetLanguageLabel(language),
         }),
       });
 
@@ -389,6 +390,10 @@ export function LeafScannerView() {
             <DiagnosisReportCard
               report={report}
               onTryAnotherPhoto={handleTryAnotherPhoto}
+              onTranslated={(translated) => {
+                setReport(translated);
+                setInspectedScan(translated);
+              }}
             />
           ) : (
             <div className="relative flex h-full min-h-[380px] flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-emerald-900/15 bg-white/80 p-8 text-center dark:border-emerald-400/20 dark:bg-[#131E1A]/80">

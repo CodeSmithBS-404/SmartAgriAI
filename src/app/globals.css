@@ -29,13 +29,34 @@ html,
 body {
   background-color: var(--bg-canvas);
   color: #0f172a;
-  font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family:
+    var(--font-jakarta),
+    "Plus Jakarta Sans",
+    "Inter",
+    var(--font-noto-devanagari),
+    var(--font-noto-bengali),
+    "Noto Sans Devanagari",
+    "Noto Sans Bengali",
+    "Nirmala UI",
+    "Kohinoor Devanagari",
+    "Kohinoor Bangla",
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition:
     background-color 300ms ease,
     color 300ms ease,
     border-color 300ms ease;
+}
+
+/* Give Indic scripts extra vertical breathing room so top/bottom matras never clip */
+:lang(hi),
+:lang(bn) {
+  line-height: 1.65;
+  text-rendering: optimizeLegibility;
 }
 
 :root.dark html,

@@ -1,0 +1,250 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  formatGeminiErrorMessage,
+  GeminiBusyError,
+  generateWithGeminiFallback,
+} from "@/lib/gemini";
+import {
+  buildCriticalLanguageRule,
+  resolveLanguage,
+  stripJsonFences,
+} from "@/lib/language";
+import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
+import type { CropAdvisorResult, DiagnosisReport } from "@/lib/types";
+
+interface TranslateLeafPayload {
+  detectedObject?: string;
+  nonPlantMessage?: string;
+  cropName?: string;
+  diseaseName?: string;
+  summary?: string;
+  symptoms?: string[];
+  organicTreatment?: string[];
+  chemicalTreatment?: {
+    steps?: string[];
+    caution?: string;
+  };
+  preventionSteps?: string[];
+}
+
+interface TranslateCropPayload {
+  summary?: string;
+  recommendations?: Array<{
+    crop?: string;
+    expectedYieldPerAcre?: string;
+    estimatedNetProfitPerAcre?: string;
+    reason?: string;
+  }>;
+  fertilizerSchedule?: Array<{
+    stage?: string;
+    timing?: string;
+    fertilizer?: string;
+    dosage?: string;
+    purpose?: string;
+  }>;
+  soilAmendments?: string[];
+}
+
+export async function POST(request: NextRequest) {
+  const { errorResponse } = await requireAuthenticatedUser();
+  if (errorResponse) return errorResponse;
+
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    return NextResponse.json(
+      { error: "GEMINI_API_KEY is missing. Add it to .env.local to translate results." },
+      { status: 500 }
+    );
+  }
+
+  let body: {
+    kind?: "leaf-report" | "crop-advice";
+    payload?: DiagnosisReport | CropAdvisorResult;
+    language?: string;
+  } = {};
+
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
+  }
+
+  if (!body.kind || !body.payload) {
+    return NextResponse.json(
+      { error: "Missing translation payload or kind." },
+      { status: 400 }
+    );
+  }
+
+  const { code: language, targetLanguage } = resolveLanguage(body.language);
+
+  try {
+    if (body.kind === "leaf-report") {
+      const report = body.payload as DiagnosisReport;
+      const sourceTextFields: TranslateLeafPayload = {
+        detectedObject: report.detectedObject ?? "",
+        nonPlantMessage: report.nonPlantMessage ?? "",
+        cropName: report.cropName,
+        diseaseName: report.diseaseName,
+        summary: report.summary,
+        symptoms: report.symptoms,
+        organicTreatment: report.organicTreatment,
+        chemicalTreatment: report.chemicalTreatment,
+        preventionSteps: report.preventionSteps,
+      };
+
+      const languageRule = buildCriticalLanguageRule(targetLanguage, {
+        fields: "every string value and array item in the JSON object",
+        enumNote: "Keep all JSON property keys exactly identical in English.",
+      });
+
+      const prompt = `${languageRule}
+
+Translate every human-readable agricultural string value in this JSON object into ${targetLanguage}, keeping the exact same JSON structure and array lengths. Do not omit or merge items.
+
+Source JSON:
+${JSON.stringify(sourceTextFields)}
+
+${languageRule}`;
+
+      const { response } = await generateWithGeminiFallback(apiKey, {
+        contents: prompt,
+        config: {
+          systemInstruction: languageRule,
+          responseMimeType: "application/json",
+        },
+      });
+
+      const raw = stripJsonFences(response.text || "");
+      const translated = JSON.parse(raw) as TranslateLeafPayload;
+
+      const updated: DiagnosisReport = {
+        ...report,
+        language,
+        detectedObject: report.isPlant
+          ? undefined
+          : translated.detectedObject || report.detectedObject,
+        nonPlantMessage: report.isPlant
+          ? undefined
+          : translated.nonPlantMessage || report.nonPlantMessage,
+        cropName: translated.cropName || report.cropName,
+        diseaseName: translated.diseaseName || report.diseaseName,
+        summary: translated.summary ?? report.summary,
+        symptoms: Array.isArray(translated.symptoms)
+          ? translated.symptoms
+          : report.symptoms,
+        organicTreatment: Array.isArray(translated.organicTreatment)
+          ? translated.organicTreatment
+          : report.organicTreatment,
+        chemicalTreatment: {
+          steps: Array.isArray(translated.chemicalTreatment?.steps)
+            ? translated.chemicalTreatment.steps
+            : report.chemicalTreatment.steps,
+          caution:
+            translated.chemicalTreatment?.caution ||
+            report.chemicalTreatment.caution,
+        },
+        preventionSteps: Array.isArray(translated.preventionSteps)
+          ? translated.preventionSteps
+          : report.preventionSteps,
+      };
+
+      return NextResponse.json(updated);
+    }
+
+    if (body.kind === "crop-advice") {
+      const plan = body.payload as CropAdvisorResult;
+      const sourceTextFields: TranslateCropPayload = {
+        summary: plan.summary,
+        recommendations: plan.recommendations.map((rec) => ({
+          crop: rec.crop,
+          expectedYieldPerAcre: rec.expectedYieldPerAcre,
+          estimatedNetProfitPerAcre: rec.estimatedNetProfitPerAcre,
+          reason: rec.reason,
+        })),
+        fertilizerSchedule: plan.fertilizerSchedule.map((step) => ({
+          stage: step.stage,
+          timing: step.timing,
+          fertilizer: step.fertilizer,
+          dosage: step.dosage,
+          purpose: step.purpose,
+        })),
+        soilAmendments: plan.soilAmendments,
+      };
+
+      const languageRule = buildCriticalLanguageRule(targetLanguage, {
+        fields: "every string value and array item in the JSON object",
+        enumNote: "Keep all JSON property keys exactly identical in English.",
+      });
+
+      const prompt = `${languageRule}
+
+Translate every human-readable agricultural string value in this JSON object into ${targetLanguage}, keeping the exact same JSON structure and array lengths. Keep ₹ currency numbers accurate.
+
+Source JSON:
+${JSON.stringify(sourceTextFields)}
+
+${languageRule}`;
+
+      const { response } = await generateWithGeminiFallback(apiKey, {
+        contents: prompt,
+        config: {
+          systemInstruction: languageRule,
+          responseMimeType: "application/json",
+        },
+      });
+
+      const raw = stripJsonFences(response.text || "");
+      const translated = JSON.parse(raw) as TranslateCropPayload;
+
+      const updated: CropAdvisorResult = {
+        ...plan,
+        language,
+        summary: translated.summary ?? plan.summary,
+        recommendations: plan.recommendations.map((rec, idx) => {
+          const tr = translated.recommendations?.[idx];
+          return {
+            ...rec,
+            crop: tr?.crop || rec.crop,
+            expectedYieldPerAcre:
+              tr?.expectedYieldPerAcre || rec.expectedYieldPerAcre,
+            estimatedNetProfitPerAcre:
+              tr?.estimatedNetProfitPerAcre || rec.estimatedNetProfitPerAcre,
+            reason: tr?.reason || rec.reason,
+          };
+        }),
+        fertilizerSchedule: plan.fertilizerSchedule.map((step, idx) => {
+          const tr = translated.fertilizerSchedule?.[idx];
+          return {
+            stage: tr?.stage || step.stage,
+            timing: tr?.timing || step.timing,
+            fertilizer: tr?.fertilizer || step.fertilizer,
+            dosage: tr?.dosage || step.dosage,
+            purpose: tr?.purpose || step.purpose,
+          };
+        }),
+        soilAmendments: Array.isArray(translated.soilAmendments)
+          ? translated.soilAmendments
+          : plan.soilAmendments,
+      };
+
+      return NextResponse.json(updated);
+    }
+
+    return NextResponse.json(
+      { error: "Unsupported translation kind." },
+      { status: 400 }
+    );
+  } catch (err) {
+    if (err instanceof GeminiBusyError) {
+      return NextResponse.json(
+        { error: err.message, code: err.code },
+        { status: 503 }
+      );
+    }
+    return NextResponse.json(
+      { error: formatGeminiErrorMessage(err) },
+      { status: 502 }
+    );
+  }
+}

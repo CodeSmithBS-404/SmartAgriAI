@@ -19,25 +19,81 @@ import {
   ShieldCheck,
   Sprout,
 } from "lucide-react";
+import { TranslateResultBanner } from "@/components/common/TranslateResultBanner";
 import { useApp } from "@/context/AppContext";
+import { LANGUAGE_LABELS } from "@/lib/i18n";
+import {
+  CONDITION_LABELS,
+  getTargetLanguageLabel,
+  SEVERITY_LABELS,
+} from "@/lib/language";
 import type { DiagnosisReport } from "@/lib/types";
 
 export function DiagnosisReportCard({
   report,
   onTryAnotherPhoto,
+  onTranslated,
 }: {
   report: DiagnosisReport;
   onTryAnotherPhoto?: () => void;
+  onTranslated?: (translated: DiagnosisReport) => void;
 }) {
-  const { t, saveScan, savedScans, askFollowUpInChat, showToast } = useApp();
+  const { t, language, saveScan, savedScans, askFollowUpInChat, showToast, showError } =
+    useApp();
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [translating, setTranslating] = useState(false);
+
+  const reportLanguage = report.language ?? "en";
+  const needsTranslation = Boolean(onTranslated && reportLanguage !== language);
+
+  const handleTranslate = async () => {
+    if (!onTranslated || translating) return;
+    setTranslating(true);
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "leaf-report",
+          payload: report,
+          language: getTargetLanguageLabel(language),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as DiagnosisReport & {
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || "Translation failed.");
+      }
+      onTranslated(data);
+      showToast(
+        `Translated to ${LANGUAGE_LABELS[language].native}`,
+        "success"
+      );
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "Translation failed.");
+    } finally {
+      setTranslating(false);
+    }
+  };
+
+  const translateBanner = needsTranslation ? (
+    <TranslateResultBanner
+      sourceLanguage={reportLanguage}
+      targetLanguage={language}
+      translating={translating}
+      onTranslate={() => void handleTranslate()}
+      subject="report"
+    />
+  ) : null;
 
   // Non-plant object detected (Stage 1 validation)
   if (report.isPlant === false) {
     const objectLabel = report.detectedObject || "a non-plant object";
     return (
       <div className="rounded-2xl bg-amber-50 p-6 shadow-sm ring-1 ring-amber-200 dark:bg-amber-950/50 dark:ring-amber-800">
+        {translateBanner}
         <div className="flex items-start gap-3.5">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#D97706] text-white shadow-xs">
             <AlertTriangle className="h-6 w-6" />
@@ -129,8 +185,14 @@ export function DiagnosisReportCard({
           ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200"
           : "bg-slate-100 text-slate-800 ring-1 ring-slate-200";
 
+  const conditionLabel =
+    CONDITION_LABELS[language][report.conditionType] ?? report.conditionType;
+  const severityLabel =
+    SEVERITY_LABELS[language][report.severity] ?? report.severity;
+
   return (
     <div className="animate-fade-slide-up rounded-2xl border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-emerald-400/15 dark:bg-[#131E1A] sm:p-6">
+      {translateBanner}
       {/* Header: Crop Name, Condition Type Badge, Diagnosis & Severity */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
         <div className="min-w-0 flex-1">
@@ -142,7 +204,7 @@ export function DiagnosisReportCard({
             <span
               className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${conditionStyles}`}
             >
-              {report.conditionType}
+              {conditionLabel}
             </span>
           </div>
           <h3 className="mt-2.5 text-xl font-extrabold text-slate-900 dark:text-slate-100">
@@ -160,7 +222,7 @@ export function DiagnosisReportCard({
             ) : (
               <AlertOctagon className="h-3.5 w-3.5" />
             )}
-            {t.scanner.severity}: {report.severity}
+            {t.scanner.severity}: {severityLabel}
           </span>
           <span className="text-[11px] font-semibold text-slate-400">
             Gemini Vision AI
@@ -188,7 +250,7 @@ export function DiagnosisReportCard({
       <div className="mt-5 rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
         <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
           <Eye className="h-3.5 w-3.5 text-[#10B981]" />
-          What AI Spotted
+          {t.scanner.symptomsTitle}
         </h4>
         <ul className="mt-2.5 space-y-1.5">
           {report.symptoms.map((sym, i) => (
@@ -208,7 +270,7 @@ export function DiagnosisReportCard({
         <div className="rounded-xl bg-emerald-50/50 p-4 ring-1 ring-emerald-200/80 dark:bg-emerald-950/35 dark:ring-emerald-800/70">
           <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
             <Leaf className="h-4 w-4 text-[#10B981]" />
-            Organic Remedy
+            {t.scanner.organicTab}
           </h4>
           <ul className="mt-3 space-y-2">
             {report.organicTreatment.map((step, idx) => (
@@ -228,7 +290,7 @@ export function DiagnosisReportCard({
         <div className="rounded-xl bg-amber-50/50 p-4 ring-1 ring-amber-200/80 dark:bg-amber-950/35 dark:ring-amber-800/70">
           <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#D97706] dark:text-amber-300">
             <FlaskConical className="h-4 w-4 text-[#D97706]" />
-            Chemical Treatment
+            {t.scanner.chemicalTab}
           </h4>
           <ul className="mt-3 space-y-2">
             {report.chemicalTreatment.steps.map((step, idx) => (
@@ -254,7 +316,7 @@ export function DiagnosisReportCard({
       <div className="mt-4 rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/60">
         <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
           <ShieldCheck className="h-4 w-4 text-[#10B981]" />
-          Prevention Tips
+          {t.scanner.preventionTab}
         </h4>
         <ul className="mt-2.5 space-y-2">
           {report.preventionSteps.map((step, idx) => (

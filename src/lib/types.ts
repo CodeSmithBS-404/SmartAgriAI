@@ -64,6 +64,7 @@ export interface TreatmentPlan {
 export interface DiagnosisReport {
   id: string;
   timestamp: string;
+  language?: Language;
   imageDataUrl: string;
   isPlant: boolean;
   detectedObject?: string;
@@ -125,6 +126,7 @@ export interface FertilizerScheduleStep {
 export interface CropAdvisorResult {
   id: string;
   timestamp: string;
+  language?: Language;
   input: SoilAdvisorInput;
   soilHealthScore: number;
   summary: string;
