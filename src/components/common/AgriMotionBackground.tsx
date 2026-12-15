@@ -26,23 +26,24 @@ const STALK_ANCHOR_STYLE: React.CSSProperties = {
   transformOrigin: "50% 100%",
 };
 
-// Multi-layered tapered field grass blades leaning gently left -> right across 1440px horizon
+// Multi-layered tapered field grass blades leaning gently left -> right across 1440px horizon.
+// Roots start at y = 50 (6px buried below viewBox bottom y = 44 inside the static solid ground band).
 const GRASS_BACK_BLADES = Array.from({ length: 72 }, (_, i) => {
   const x = i * 20;
-  const h = 18 + ((i * 7) % 16);
+  const h = 24 + ((i * 7) % 16);
   const lean = 7 + ((i * 3) % 6);
-  return `M${x} 44 Q ${x + lean * 0.4} ${44 - h * 0.55}, ${x + lean} ${
-    44 - h
-  } Q ${x + lean * 0.7 + 4} ${44 - h * 0.5}, ${x + 7} 44 Z`;
+  return `M${x} 50 Q ${x + lean * 0.4} ${50 - h * 0.55}, ${x + lean} ${
+    50 - h
+  } Q ${x + lean * 0.7 + 4} ${50 - h * 0.5}, ${x + 7} 50 Z`;
 }).join(" ");
 
 const GRASS_FRONT_BLADES = Array.from({ length: 80 }, (_, i) => {
   const x = i * 18 + 6;
-  const h = 14 + ((i * 11) % 18);
+  const h = 20 + ((i * 11) % 18);
   const lean = 8 + ((i * 5) % 6);
-  return `M${x} 44 Q ${x + lean * 0.45} ${44 - h * 0.55}, ${x + lean} ${
-    44 - h
-  } Q ${x + lean * 0.75 + 3.5} ${44 - h * 0.45}, ${x + 6} 44 Z`;
+  return `M${x} 50 Q ${x + lean * 0.45} ${50 - h * 0.55}, ${x + lean} ${
+    50 - h
+  } Q ${x + lean * 0.75 + 3.5} ${50 - h * 0.45}, ${x + 6} 50 Z`;
 }).join(" ");
 
 export const AgriMotionBackground = React.memo(function AgriMotionBackground({
@@ -82,16 +83,16 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
             opacity="0.6"
           />
         </svg>
-        {/* Lightweight static low-grass accent on mobile/tablet (< lg) */}
+        {/* Lightweight static low-grass + solid static ground on mobile/tablet (< lg) */}
         <svg
           viewBox="0 0 1440 44"
           preserveAspectRatio="none"
           fill="none"
-          className="absolute bottom-0 left-0 right-0 h-7 w-full text-[#059669] opacity-[0.18] dark:text-[#34D399] dark:opacity-[0.12]"
+          className="absolute bottom-0 left-0 right-0 z-[1] h-8 w-full text-[#059669] opacity-[0.18] dark:text-[#34D399] dark:opacity-[0.12]"
         >
-          <path d="M0 44 H1440 V38 Q 720 34, 0 38 Z" fill="currentColor" opacity="0.4" />
           <path d={GRASS_FRONT_BLADES} fill="currentColor" />
         </svg>
+        <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-[2] h-[14px] border-b-[3px] border-emerald-950/25 bg-gradient-to-t from-emerald-900/25 via-emerald-800/15 to-transparent dark:border-emerald-400/20 dark:from-emerald-950/60 dark:via-emerald-900/25 dark:to-transparent" />
       </div>
 
       {/* Desktop (lg+): Unified left-to-right wind, connected crops & cylindrical rolling hay bale */}
@@ -207,9 +208,9 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
           </div>
         ))}
 
-        {/* 4. Full-Width Track: 3D Angled Cylindrical Rolling Hay Bale (~84x68) rolling along the grass strip */}
-        <div className="pointer-events-none absolute bottom-3.5 left-0 right-0 h-28 overflow-hidden">
-          <div className="animate-hay-travel absolute bottom-1.5 left-0 opacity-[0.42] dark:opacity-[0.26]">
+        {/* 4. Full-Width Track: 3D Angled Cylindrical Rolling Hay Bale resting cleanly on static ground band */}
+        <div className="pointer-events-none absolute bottom-[6px] left-0 right-0 z-[3] h-28 overflow-hidden">
+          <div className="animate-hay-travel absolute bottom-0 left-0 opacity-[0.42] dark:opacity-[0.26]">
             {/* Grounded non-rotating contact shadow */}
             <div className="relative flex flex-col items-end">
               <div className="animate-hay-bounce flex items-center">
@@ -337,13 +338,13 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
           </div>
         </div>
 
-        {/* 5. Bottom-Left Crop Cluster (Paddy + Wheat + Pulses — ALL leaning cleanly left -> right, 100% connected paths) */}
+        {/* 5. Bottom-Left Crop Cluster (Paddy + Wheat + Pulses — rooted at y=568 inside static ground) */}
         <svg
           viewBox="-60 -80 420 640"
           overflow="visible"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="absolute bottom-0 left-0 h-[540px] w-[320px] opacity-[0.26] dark:opacity-[0.17]"
+          className="absolute bottom-0 left-0 z-[1] h-[540px] w-[320px] opacity-[0.26] dark:opacity-[0.17]"
         >
           {/* Left Stalk 1: Tall Arching Rice/Paddy (stem + leaves + drooping panicle all connected) */}
           <g
@@ -351,7 +352,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
             style={STALK_ANCHOR_STYLE}
           >
             <path
-              d="M42 560 C 48 440, 68 300, 114 165 Q 150 92, 212 106"
+              d="M42 568 C 48 440, 68 300, 114 165 Q 150 92, 212 106"
               stroke="currentColor"
               strokeWidth="2.5"
               strokeLinecap="round"
@@ -394,7 +395,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
             style={STALK_ANCHOR_STYLE}
           >
             <path
-              d="M116 560 C 124 445, 142 330, 168 205 L 184 134"
+              d="M116 568 C 124 445, 142 330, 168 205 L 184 134"
               stroke="#059669"
               className="dark:stroke-[#34D399]"
               strokeWidth="2.2"
@@ -457,7 +458,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
             style={STALK_ANCHOR_STYLE}
           >
             <path
-              d="M186 560 C 192 468, 208 380, 232 292 Q 254 234, 296 236"
+              d="M186 568 C 192 468, 208 380, 232 292 Q 254 234, 296 236"
               stroke="currentColor"
               strokeWidth="2"
               strokeLinecap="round"
@@ -487,7 +488,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
             style={STALK_ANCHOR_STYLE}
           >
             <path
-              d="M16 560 C 22 490, 34 422, 56 350"
+              d="M16 568 C 22 490, 34 422, 56 350"
               stroke="currentColor"
               strokeWidth="1.8"
               strokeLinecap="round"
@@ -517,13 +518,13 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
           </g>
         </svg>
 
-        {/* 6. Bottom-Right Crop Cluster (SAME Left -> Right Wind Lean, Zero Inward Mirroring, 100% Connected Paths) */}
+        {/* 6. Bottom-Right Crop Cluster (rooted at y=568 inside static ground, SAME Left -> Right Wind Lean) */}
         <svg
           viewBox="-60 -80 420 640"
           overflow="visible"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="absolute bottom-0 right-0 h-[540px] w-[320px] opacity-[0.26] dark:opacity-[0.17]"
+          className="absolute bottom-0 right-0 z-[1] h-[540px] w-[320px] opacity-[0.26] dark:opacity-[0.17]"
         >
           {/* Upper-Right Rotating Precision Compass Accent */}
           <g transform="translate(230, -170)" className="text-[#0F766E] dark:text-[#2DD4BF]">
@@ -564,7 +565,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
             style={STALK_ANCHOR_STYLE}
           >
             <path
-              d="M172 560 C 180 445, 200 320, 234 188 L 254 114"
+              d="M172 568 C 180 445, 200 320, 234 188 L 254 114"
               stroke="#059669"
               className="dark:stroke-[#34D399]"
               strokeWidth="2.4"
@@ -626,7 +627,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
             style={STALK_ANCHOR_STYLE}
           >
             <path
-              d="M104 560 C 110 465, 128 365, 162 258 Q 192 194, 248 202"
+              d="M104 568 C 110 465, 128 365, 162 258 Q 192 194, 248 202"
               stroke="currentColor"
               strokeWidth="2.3"
               strokeLinecap="round"
@@ -668,7 +669,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
             style={STALK_ANCHOR_STYLE}
           >
             <path
-              d="M254 560 C 260 490, 272 420, 290 348 L 304 288"
+              d="M254 568 C 260 490, 272 420, 290 348 L 304 288"
               stroke="#0F766E"
               className="dark:stroke-[#2DD4BF]"
               strokeWidth="2"
@@ -713,7 +714,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
             style={STALK_ANCHOR_STYLE}
           >
             <path
-              d="M46 560 C 52 500, 62 442, 82 374"
+              d="M46 568 C 52 500, 62 442, 82 374"
               stroke="currentColor"
               strokeWidth="1.8"
               strokeLinecap="round"
@@ -743,38 +744,33 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
           </g>
         </svg>
 
-        {/* 7. Full-Width Low-Height Field Grass Horizon Strip (2 overlapping swaying depth layers) */}
+        {/* 7. Root-Locked Tip-Swaying Grass Horizon (skewX anchored 50% 100%, buried inside static solid ground) */}
         <svg
           viewBox="0 0 1440 44"
           overflow="visible"
           preserveAspectRatio="none"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="pointer-events-none absolute bottom-0 left-0 right-0 h-10 w-full"
+          className="pointer-events-none absolute bottom-0 left-0 right-0 z-[1] h-10 w-full"
         >
-          {/* Soft continuous turf base */}
-          <rect
-            x="0"
-            y="38"
-            width="1440"
-            height="6"
-            className="fill-[#059669] opacity-[0.18] dark:fill-[#34D399] dark:opacity-[0.12]"
-          />
-          {/* Back grass layer */}
+          {/* Back grass layer (only upper tips bend smoothly) */}
           <g
-            className="animate-grass-sway-b text-[#0F766E] opacity-[0.22] dark:text-[#2DD4BF] dark:opacity-[0.14]"
+            className="grass-back text-[#0F766E] opacity-[0.22] dark:text-[#2DD4BF] dark:opacity-[0.14]"
             style={STALK_ANCHOR_STYLE}
           >
             <path d={GRASS_BACK_BLADES} fill="currentColor" />
           </g>
-          {/* Front grass layer */}
+          {/* Front grass layer (only upper tips bend smoothly) */}
           <g
-            className="animate-grass-sway-a text-[#059669] opacity-[0.30] dark:text-[#34D399] dark:opacity-[0.20]"
+            className="grass-front text-[#059669] opacity-[0.30] dark:text-[#34D399] dark:opacity-[0.20]"
             style={STALK_ANCHOR_STYLE}
           >
             <path d={GRASS_FRONT_BLADES} fill="currentColor" />
           </g>
         </svg>
+
+        {/* 8. 100% Static, Rock-Solid Ground Horizon (zero wobble, rotation, or shift; roots buried underneath) */}
+        <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-[2] h-[14px] border-b-[3px] border-emerald-950/30 bg-gradient-to-t from-emerald-900/25 via-emerald-800/15 to-transparent dark:border-emerald-400/25 dark:from-emerald-950/60 dark:via-emerald-900/25 dark:to-transparent" />
       </div>
     </div>
   );

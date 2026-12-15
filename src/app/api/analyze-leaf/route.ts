@@ -109,11 +109,13 @@ export async function POST(request: NextRequest) {
 
   let body: {
     imageDataUrl?: string;
+    thumbnailDataUrl?: string;
     rasterBase64?: string;
     mimeType?: string;
     language?: string;
     cropHint?: string;
     affectedPart?: string;
+    clarityStatus?: "good" | "lowLight" | "blurry";
   } = {};
 
   try {
@@ -261,6 +263,7 @@ ${languageRule}`;
     const scanId = createSafeUUID();
     const timestamp = new Date().toISOString();
     let persistedImageUrl = body.imageDataUrl || "";
+    let persistedThumbUrl = body.thumbnailDataUrl || persistedImageUrl;
     let cloudinaryPublicId: string | undefined;
     let savedToHistory = false;
     let saveError: string | undefined;
@@ -273,23 +276,37 @@ ${languageRule}`;
       const cloudRes = await uploadLeafScanWithMeta(uploadSource, scanId);
       if (cloudRes) {
         persistedImageUrl = cloudRes.secureUrl;
+        persistedThumbUrl = cloudRes.thumbnailUrl;
         cloudinaryPublicId = cloudRes.publicId;
       }
     }
 
-    const report: DiagnosisReport & { saveError?: string } = {
+    const resolvedCropName = parsed.crop_name || fallbacks.cropName;
+    const resolvedDiseaseName =
+      parsed.diagnosis ||
+      (isHealthy ? fallbacks.healthyDiagnosis : fallbacks.defaultDiagnosis);
+
+    const report: DiagnosisReport & {
+      saveError?: string;
+      record?: DiagnosisReport;
+    } = {
       id: scanId,
       timestamp,
+      updatedAt: timestamp,
+      title: `${resolvedCropName} — ${resolvedDiseaseName}`.slice(0, 80),
       language,
       imageDataUrl: persistedImageUrl,
+      thumbnailUrl: persistedThumbUrl,
+      cloudinaryPublicId,
+      clarityStatus: body.clarityStatus,
+      affectedPart: affectedPart || "leaf",
+      pinned: false,
       isPlant,
       detectedObject: isPlant ? undefined : detectedObject,
       nonPlantMessage: isPlant ? undefined : nonPlantMessage,
-      cropName: parsed.crop_name || fallbacks.cropName,
+      cropName: resolvedCropName,
       conditionType,
-      diseaseName:
-        parsed.diagnosis ||
-        (isHealthy ? fallbacks.healthyDiagnosis : fallbacks.defaultDiagnosis),
+      diseaseName: resolvedDiseaseName,
       confidence: Math.min(
         99,
         Math.max(1, Math.round(parsed.confidence_score ?? 85))
@@ -313,7 +330,7 @@ ${languageRule}`;
     };
 
     if (isPlant) {
-      const rowPayload = {
+      const corePayload = {
         id: report.id,
         user_id: user.id,
         crop_name: report.cropName,
@@ -324,42 +341,78 @@ ${languageRule}`;
         summary: report.summary,
         symptoms: report.symptoms,
         treatment_plan: {
+          title: report.title,
           conditionType: report.conditionType,
           organicTreatment: report.organicTreatment,
           chemicalTreatment: report.chemicalTreatment,
           preventionSteps: report.preventionSteps,
           language,
           cloudinaryPublicId,
-          cropHint: body.cropHint || undefined,
-          affectedPart: body.affectedPart || undefined,
+          thumbnailUrl: persistedThumbUrl.startsWith("https://")
+            ? persistedThumbUrl
+            : undefined,
+          clarityStatus: body.clarityStatus || undefined,
+          cropHint: cropHint || undefined,
+          affectedPart: affectedPart || "leaf",
+          pinned: false,
         },
         image_data_url: persistedImageUrl,
         created_at: report.timestamp,
       };
 
-      const { error: dbError } = await supabase
+      const extendedPayload = {
+        ...corePayload,
+        title: report.title,
+        affected_part: report.affectedPart || "leaf",
+        thumbnail_url: persistedThumbUrl,
+        cloudinary_public_id: cloudinaryPublicId || null,
+        clarity_status: body.clarityStatus || null,
+        pinned: false,
+        language,
+        updated_at: report.timestamp,
+      };
+
+      let { error: dbError } = await supabase
         .from("scan_history")
-        .upsert(rowPayload);
+        .upsert(extendedPayload);
+
+      if (
+        dbError &&
+        (dbError.code === "42703" ||
+          dbError.code === "PGRST204" ||
+          (dbError.message || "").toLowerCase().includes("column"))
+      ) {
+        console.warn("[analyze-leaf] Extended columns unavailable, falling back to core scan_history columns:", {
+          code: dbError.code,
+          message: dbError.message,
+        });
+        const retryCore = await supabase
+          .from("scan_history")
+          .upsert(corePayload);
+        dbError = retryCore.error;
+      }
 
       if (dbError) {
-        console.error("[analyze-leaf] Primary scan_history upsert failed:", {
+        console.error("[analyze-leaf] scan_history upsert failed:", {
           userId: user.id,
           scanId: report.id,
           code: dbError.code,
           message: dbError.message,
         });
-        // Retry without oversized inline base64 data URI if primary insert hit payload/timeout limits
+        // Retry with smaller thumbnail/empty image_data_url if DB hit payload limit on inline base64
         if (persistedImageUrl.startsWith("data:")) {
-          const { error: retryErr } = await supabase
-            .from("scan_history")
-            .upsert({
-              ...rowPayload,
-              image_data_url: "",
-            });
-          if (!retryErr) {
+          const compactImg =
+            persistedThumbUrl && persistedThumbUrl.length < 75000
+              ? persistedThumbUrl
+              : "";
+          const retrySmall = await supabase.from("scan_history").upsert({
+            ...corePayload,
+            image_data_url: compactImg,
+          });
+          if (!retrySmall.error) {
             savedToHistory = true;
           } else {
-            saveError = `${retryErr.message} (${retryErr.code ?? "db_error"})`;
+            saveError = `${retrySmall.error.message} (${retrySmall.error.code ?? "db_error"})`;
           }
         } else {
           saveError = `${dbError.message} (${dbError.code ?? "db_error"})`;
@@ -370,10 +423,15 @@ ${languageRule}`;
     }
 
     report.savedToHistory = savedToHistory;
+    report.savedToCloud = savedToHistory;
     if (saveError) {
       report.saveError = saveError;
+      report.cloudError = saveError;
     }
-    return NextResponse.json(report);
+    return NextResponse.json({
+      ...report,
+      record: report,
+    });
   } catch (err) {
     if (err instanceof GeminiBusyError) {
       return NextResponse.json(

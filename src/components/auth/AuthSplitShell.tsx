@@ -47,17 +47,14 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative flex min-h-[100dvh] max-w-full items-center justify-center overflow-x-hidden bg-[#EAF3ED] px-4 py-6 text-slate-900 dark:bg-[#070B0E] dark:text-slate-50 sm:px-6 lg:py-10">
-        {/* Single Calm Atmospheric Backdrop (no erratic/clipped overlays) */}
+      <div className="relative flex min-h-[100dvh] max-w-full flex-col items-center justify-center overflow-x-hidden bg-[#EAF3ED] px-4 py-6 text-slate-900 dark:bg-[#070B0E] dark:text-slate-50 sm:px-6 lg:py-10">
+        {/* Single Calm Atmospheric Backdrop (zero jittery blobs) */}
         <div
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 overflow-hidden"
         >
-          <div className="animate-auth-breathe absolute -left-24 -top-24 h-[420px] w-[420px] rounded-full bg-emerald-400/20 blur-3xl dark:bg-emerald-500/12" />
-          <div
-            className="animate-auth-breathe absolute -bottom-28 -right-24 h-[460px] w-[460px] rounded-full bg-teal-300/20 blur-3xl dark:bg-teal-500/12"
-            style={{ animationDelay: "3.5s" }}
-          />
+          <div className="absolute -left-24 -top-24 h-[420px] w-[420px] rounded-full bg-emerald-400/18 blur-3xl dark:bg-emerald-500/10" />
+          <div className="absolute -bottom-28 -right-24 h-[460px] w-[460px] rounded-full bg-teal-300/18 blur-3xl dark:bg-teal-500/10" />
           <svg
             viewBox="0 0 1440 600"
             fill="none"
@@ -77,11 +74,53 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
           </svg>
         </div>
 
-        <div className="relative z-10 grid w-full max-w-5xl items-stretch gap-5 md:grid-cols-12">
-          {/* Desktop Botanical Showcase (hidden on mobile < md) */}
-          <aside className="relative hidden flex-col justify-between overflow-hidden rounded-3xl border border-emerald-300/25 bg-gradient-to-br from-[#064E3B] via-[#0B5D47] to-[#06362A] p-8 text-white shadow-2xl dark:border-white/10 dark:from-[#0A2F25] dark:via-[#08221D] dark:to-[#071112] md:col-span-6 md:flex lg:p-9">
-            {/* Unclipped bottom-anchored swaying paddy art */}
+        {/* Clean Top-Right Language + Light/Dark Theme Pill Bar */}
+        <div className="relative z-10 mb-4 flex w-full max-w-5xl items-center justify-between gap-3 sm:justify-end">
+          <div className="flex min-w-0 items-center gap-2 sm:hidden">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-gradient-to-br from-[#064E3B] to-[#10B981] text-white shadow-xs">
+              <Sprout className="h-4 w-4" />
+            </div>
+            <span className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-50">
+              {t.appName}
+            </span>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 rounded-full border border-emerald-950/10 bg-white/85 p-1 shadow-sm backdrop-blur-md dark:border-white/[0.12] dark:bg-[#111820]/90">
+            <LanguageSwitcher compactMobile toastOnSwitch={false} />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={
+                theme === "dark"
+                  ? t.common.switchToLight
+                  : t.common.switchToDark
+              }
+              className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-slate-200/80 bg-[var(--input-bg)] text-slate-700 transition-colors duration-200 hover:bg-emerald-50 active:scale-[0.96] dark:border-white/[0.15] dark:text-amber-300 dark:hover:bg-white/10"
+            >
+              <Sun
+                className={`absolute h-4 w-4 transition-transform duration-300 ${
+                  theme === "dark"
+                    ? "rotate-0 scale-100 opacity-100"
+                    : "-rotate-90 scale-50 opacity-0"
+                }`}
+              />
+              <Moon
+                className={`absolute h-4 w-4 transition-transform duration-300 ${
+                  theme === "dark"
+                    ? "rotate-90 scale-50 opacity-0"
+                    : "rotate-0 scale-100 opacity-100"
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+
+        <div className="relative z-10 flex w-full max-w-5xl flex-col items-stretch gap-5 rounded-[32px] lg:flex-row">
+          {/* Left Brand Panel (48% desktop) */}
+          <aside className="relative hidden flex-col justify-between overflow-hidden rounded-[28px] border border-emerald-300/25 bg-gradient-to-br from-[#064E3B] via-[#0B5D47] to-[#06362A] p-8 text-white shadow-2xl dark:border-white/10 dark:from-[#0A2F25] dark:via-[#08221D] dark:to-[#071112] lg:flex lg:w-[48%] lg:p-9">
+            {/* Root-locked swaying paddy art + static solid bottom ground horizon */}
             <HeroPaddyCluster className="pointer-events-none absolute bottom-0 right-4 z-0 h-44 w-64 text-emerald-200/30 [overflow:visible]" />
+            <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-[1] h-3 border-b-[3px] border-emerald-300/30 bg-gradient-to-t from-emerald-950/60 to-transparent" />
 
             <div className="relative z-10">
               <div className="flex items-center gap-3">
@@ -131,75 +170,33 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
             </div>
           </aside>
 
-          {/* Elevated Auth Card */}
-          <div className="relative min-w-0 rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-2xl backdrop-blur-xl dark:border-white/[0.12] dark:bg-[#111820]/95 sm:p-8 md:col-span-6 lg:p-9">
-            {/* Top Utility Bar: Mobile Brand Header + Corner Language & Theme Toggles */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2.5 md:hidden">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-gradient-to-br from-[#064E3B] to-[#10B981] text-white shadow-xs">
+          {/* Right Auth Panel (52% desktop) */}
+          <div className="relative w-full min-w-0 rounded-[28px] border border-slate-200/80 bg-white/95 p-7 shadow-2xl dark:border-white/12 dark:bg-[#111820]/95 sm:p-10 lg:w-[52%]">
+            {/* Brand Header inside Auth Card */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-gradient-to-br from-[#064E3B] to-[#10B981] text-white shadow-xs sm:flex lg:hidden">
                   <Sprout className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <h1 className="truncate text-base font-extrabold text-slate-900 dark:text-slate-50">
-                    {t.appName}
-                  </h1>
-                  <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                     {tagline}
                   </p>
                 </div>
               </div>
-
-              <div className="hidden min-w-0 md:block">
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                  {tagline}
-                </p>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2">
-                <LanguageSwitcher
-                  compactMobile
-                  tallTouch
-                  toastOnSwitch={false}
-                />
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  aria-label={
-                    theme === "dark"
-                      ? t.common.switchToLight
-                      : t.common.switchToDark
-                  }
-                  className="relative inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-slate-200/90 bg-[var(--input-bg)] text-slate-700 transition-colors duration-200 hover:bg-emerald-50 active:scale-[0.96] dark:border-white/[0.15] dark:text-amber-300 dark:hover:bg-white/10"
-                >
-                  <Sun
-                    className={`absolute h-4 w-4 transition-transform duration-300 ${
-                      theme === "dark"
-                        ? "rotate-0 scale-100 opacity-100"
-                        : "-rotate-90 scale-50 opacity-0"
-                    }`}
-                  />
-                  <Moon
-                    className={`absolute h-4 w-4 transition-transform duration-300 ${
-                      theme === "dark"
-                        ? "rotate-90 scale-50 opacity-0"
-                        : "rotate-0 scale-100 opacity-100"
-                    }`}
-                  />
-                </button>
-              </div>
             </div>
 
-            {/* Sliding Sign In / Create Account Pill Toggle */}
+            {/* Sliding Sign In / Create Account Capsule Toggle (rounded-full) */}
             <div
               role="tablist"
               aria-label="Authentication mode"
-              className="mt-5 grid grid-cols-2 rounded-2xl border border-slate-200/80 bg-slate-100/80 p-1 dark:border-white/[0.10] dark:bg-[#1A2430]"
+              className="mt-4 grid grid-cols-2 rounded-full border border-slate-200/80 bg-slate-100/90 p-1 dark:border-white/[0.12] dark:bg-[#1A2430]"
             >
               <Link
                 href="/login"
                 role="tab"
                 aria-selected={!isSignup}
-                className={`relative flex min-h-[40px] items-center justify-center rounded-xl px-3 py-2 text-xs font-bold transition-colors duration-200 sm:text-sm ${
+                className={`relative flex min-h-[42px] items-center justify-center rounded-full px-3 py-2 text-xs font-bold transition-colors duration-200 sm:text-sm ${
                   !isSignup
                     ? "text-white"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
@@ -209,17 +206,17 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
                   <motion.span
                     layoutId="auth-mode-pill"
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#064E3B] to-teal-700 shadow-sm dark:from-emerald-600 dark:to-teal-600"
+                    className="absolute inset-0 rounded-full bg-gradient-to-r from-[#064E3B] to-teal-700 shadow-sm dark:from-emerald-600 dark:to-teal-600"
                   />
                 )}
-                <span className="relative z-10">{t.auth.signInBtn}</span>
+                <span className="relative z-10">{t.auth.tabSignIn}</span>
               </Link>
 
               <Link
                 href="/signup"
                 role="tab"
                 aria-selected={isSignup}
-                className={`relative flex min-h-[40px] items-center justify-center rounded-xl px-3 py-2 text-xs font-bold transition-colors duration-200 sm:text-sm ${
+                className={`relative flex min-h-[42px] items-center justify-center rounded-full px-3 py-2 text-xs font-bold transition-colors duration-200 sm:text-sm ${
                   isSignup
                     ? "text-white"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
@@ -229,10 +226,10 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
                   <motion.span
                     layoutId="auth-mode-pill"
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#064E3B] to-teal-700 shadow-sm dark:from-emerald-600 dark:to-teal-600"
+                    className="absolute inset-0 rounded-full bg-gradient-to-r from-[#064E3B] to-teal-700 shadow-sm dark:from-emerald-600 dark:to-teal-600"
                   />
                 )}
-                <span className="relative z-10">{t.auth.createAccountBtn}</span>
+                <span className="relative z-10">{t.auth.tabCreateAccount}</span>
               </Link>
             </div>
 

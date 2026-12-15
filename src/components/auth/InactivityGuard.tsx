@@ -1,30 +1,44 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { Clock, LogOut, ShieldAlert } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import {
-  INACTIVITY_LIMIT_MS,
-  INACTIVITY_WARNING_MS,
-  isPublicAuthPath,
-} from "@/lib/auth-constants";
+import { INACTIVITY_WARNING_MS, isPublicAuthPath } from "@/lib/auth-constants";
+import { getSessionLimits } from "@/lib/session-activity";
 
-export { INACTIVITY_LIMIT_MS, INACTIVITY_WARNING_MS };
+const ACTIVITY_THROTTLE_MS = 60 * 1000; // Persist activity max once per 60s
+const CHECK_INTERVAL_MS = 15 * 1000;
 
-const ACTIVITY_THROTTLE_MS = 1000;
-const CHECK_INTERVAL_MS = 15 * 1000; // Single lightweight 15-second check
+const emptySubscribe = () => () => {};
+function useIsClient(): boolean {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+}
 
 export function InactivityGuard() {
+  const isClient = useIsClient();
   const pathname = usePathname();
   const {
     t,
     authUser,
     authLoading,
+    sessionMeta,
     signOut,
     recordUserActivity,
     lastActivityAtRef,
   } = useApp();
+
   const [showWarning, setShowWarning] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState<number>(60);
 
@@ -32,17 +46,19 @@ export function InactivityGuard() {
   const loggedOutRef = useRef<boolean>(false);
   const authUserRef = useRef(authUser);
   const pathnameRef = useRef(pathname);
+  const sessionMetaRef = useRef(sessionMeta);
 
   useEffect(() => {
     authUserRef.current = authUser;
     pathnameRef.current = pathname;
-  }, [authUser, pathname]);
+    sessionMetaRef.current = sessionMeta;
+  }, [authUser, pathname, sessionMeta]);
 
   const shouldGuard =
     !authLoading && Boolean(authUser) && !isPublicAuthPath(pathname);
 
   const resetActivityTimer = useCallback(() => {
-    recordUserActivity();
+    recordUserActivity(true);
     warningActiveRef.current = false;
     loggedOutRef.current = false;
     setShowWarning(false);
@@ -57,32 +73,37 @@ export function InactivityGuard() {
       return;
     }
 
-    recordUserActivity();
+    recordUserActivity(false);
     warningActiveRef.current = false;
     loggedOutRef.current = false;
 
     const handleUserActivity = () => {
       if (warningActiveRef.current || loggedOutRef.current) return;
-
       const now = Date.now();
       if (now - lastActivityAtRef.current >= ACTIVITY_THROTTLE_MS) {
-        recordUserActivity();
+        recordUserActivity(false);
+      } else {
+        lastActivityAtRef.current = now;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        handleUserActivity();
       }
     };
 
     const activityEvents: (keyof WindowEventMap)[] = [
-      "mousemove",
+      "pointerdown",
       "keydown",
-      "click",
       "scroll",
-      "touchstart",
     ];
 
     for (const evt of activityEvents) {
       window.addEventListener(evt, handleUserActivity, { passive: true });
     }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
-    // Single lightweight 15-second interval using Date.now() timestamp comparison
     const intervalId = window.setInterval(() => {
       if (
         loggedOutRef.current ||
@@ -92,14 +113,23 @@ export function InactivityGuard() {
         return;
       }
 
-      const elapsed = Date.now() - lastActivityAtRef.current;
-      const remainingMs = INACTIVITY_LIMIT_MS - elapsed;
+      const meta = sessionMetaRef.current;
+      const { idleLimitMs, maxAgeMs } = getSessionLimits(
+        meta?.rememberMe ?? true
+      );
+      const now = Date.now();
+      const idleElapsed = now - lastActivityAtRef.current;
+      const ageElapsed = meta ? now - meta.loginAt : 0;
+
+      const remainingIdleMs = idleLimitMs - idleElapsed;
+      const remainingAgeMs = maxAgeMs - ageElapsed;
+      const remainingMs = Math.min(remainingIdleMs, remainingAgeMs);
 
       if (remainingMs <= 0) {
         loggedOutRef.current = true;
         warningActiveRef.current = false;
         setShowWarning(false);
-        void signOut("inactive");
+        void signOut("session_expired");
         return;
       }
 
@@ -118,22 +148,22 @@ export function InactivityGuard() {
       for (const evt of activityEvents) {
         window.removeEventListener(evt, handleUserActivity);
       }
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [lastActivityAtRef, recordUserActivity, shouldGuard, signOut]);
 
-  // Only render modal container in the DOM when showWarning === true for logged-in users
-  if (!shouldGuard || !showWarning) {
+  if (!isClient || !shouldGuard || !showWarning) {
     return null;
   }
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="inactivity-warning-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 px-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-md rounded-3xl border border-emerald-950/15 bg-white/90 p-6 shadow-2xl backdrop-blur-2xl dark:border-white/15 dark:bg-slate-900/85 dark:ring-1 dark:ring-inset dark:ring-white/10">
+      <div className="animate-glass-modal w-full max-w-md rounded-[28px] border border-emerald-950/15 bg-white/95 p-6 shadow-2xl dark:border-white/15 dark:bg-[#111820]/95">
         <div className="flex items-start gap-3.5">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-[#D97706] dark:bg-amber-950/60 dark:text-amber-400">
             <ShieldAlert className="h-6 w-6" />
@@ -161,8 +191,8 @@ export function InactivityGuard() {
         <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
           <button
             type="button"
-            onClick={() => void signOut()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:text-sm"
+            onClick={() => void signOut("local")}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10 sm:text-sm"
           >
             <LogOut className="h-4 w-4" />
             {t.inactivity.signOutNow}
@@ -170,12 +200,13 @@ export function InactivityGuard() {
           <button
             type="button"
             onClick={resetActivityTimer}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#064E3B] px-5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#043b2d] dark:bg-emerald-600 dark:hover:bg-emerald-500 sm:text-sm"
+            className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-2xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#043b2d] dark:bg-emerald-600 dark:hover:bg-emerald-500 sm:text-sm"
           >
             {t.inactivity.stayLoggedIn}
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -33,6 +33,22 @@ import {
 } from "@/lib/india-states";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import {
+  clearUserIndexedDbData,
+  loadLocalChatSessions,
+  loadLocalLeafScans,
+  saveLocalChatSessions,
+  saveLocalLeafScans,
+} from "@/lib/localStore";
+import {
+  clearSessionActivityFromBrowser,
+  detectDeviceSummary,
+  isSessionExpired,
+  LOGOUT_BROADCAST_KEY,
+  readSessionActivityFromBrowser,
+  type SessionActivityMeta,
+  writeSessionActivityToBrowser,
+} from "@/lib/session-activity";
 import { createSafeUUID } from "@/lib/uuid";
 import type {
   ActiveCropState,
@@ -273,7 +289,9 @@ interface ProfileRow {
 interface ScanHistoryRow {
   id: string;
   user_id: string;
+  title?: string | null;
   crop_name: string;
+  affected_part?: string | null;
   disease_detected: string;
   confidence: number;
   severity: "Low" | "Moderate" | "Critical";
@@ -282,7 +300,13 @@ interface ScanHistoryRow {
   symptoms: string[];
   treatment_plan: TreatmentPlan;
   image_data_url: string;
+  thumbnail_url?: string | null;
+  cloudinary_public_id?: string | null;
+  clarity_status?: string | null;
+  pinned?: boolean | null;
+  language?: Language | null;
   created_at: string;
+  updated_at?: string | null;
 }
 
 interface ChatMessageRow {
@@ -315,14 +339,21 @@ interface AppContextValue {
   authUser: AuthUser | null;
   displayName: string;
   setInitialAuthUser: (user: AuthUser) => void;
+  sessionMeta: SessionActivityMeta | null;
   lastActivityAtRef: React.MutableRefObject<number>;
-  recordUserActivity: () => void;
+  recordUserActivity: (forcePersist?: boolean) => void;
+  isSigningOut: boolean;
+  signOutModalOpen: boolean;
+  openSignOutModal: () => void;
+  closeSignOutModal: () => void;
   toast: ToastNotification | null;
   toastError: string | null;
   showToast: (message: string, type?: ToastNotification["type"]) => void;
   showError: (message: string) => void;
   clearError: () => void;
-  signOut: (reason?: "inactive") => Promise<void>;
+  signOut: (
+    reasonOrScope?: "inactive" | "session_expired" | "local" | "global"
+  ) => Promise<void>;
   // Single source of truth for global location
   location: GlobalLocation;
   locationReady: boolean;
@@ -351,7 +382,13 @@ interface AppContextValue {
   refreshScans: (force?: boolean) => Promise<void>;
   recordCompletedScan: (report: DiagnosisReport) => void;
   saveScan: (report: DiagnosisReport) => Promise<boolean>;
+  renameScan: (id: string, newTitle: string) => void;
+  togglePinScan: (id: string) => void;
   deleteScan: (id: string) => Promise<void>;
+  clearAllScans: () => Promise<void>;
+  // Unified Storage Sync Status
+  storageSyncStatus: "synced" | "local_only" | "syncing";
+  storageSyncError: string | null;
   // Mandi Market
   mandiData: MandiPricesResponse | null;
   mandiLoading: boolean;
@@ -440,18 +477,40 @@ function mapScanRow(row: ScanHistoryRow): DiagnosisReport {
     organicTreatment: [],
     chemicalTreatment: { steps: [], caution: "" },
     preventionSteps: [],
-  }) as TreatmentPlan & { conditionType?: DiagnosisReport["conditionType"] };
+  }) as TreatmentPlan & {
+    title?: string;
+    conditionType?: DiagnosisReport["conditionType"];
+    language?: Language;
+    cloudinaryPublicId?: string;
+    thumbnailUrl?: string;
+    clarityStatus?: DiagnosisReport["clarityStatus"];
+    affectedPart?: string;
+    pinned?: boolean;
+  };
+  const resolvedImage = row.image_data_url || row.thumbnail_url || plan.thumbnailUrl || "";
+  const resolvedThumb = row.thumbnail_url || plan.thumbnailUrl || resolvedImage;
   return {
     id: row.id,
     timestamp: row.created_at,
-    imageDataUrl: row.image_data_url || "",
+    updatedAt: row.updated_at || row.created_at,
+    title: row.title || plan.title || `${row.crop_name} — ${row.disease_detected}`,
+    language: row.language || plan.language || "en",
+    imageDataUrl: resolvedImage,
+    thumbnailUrl: resolvedThumb,
+    cloudinaryPublicId:
+      row.cloudinary_public_id || plan.cloudinaryPublicId || undefined,
+    clarityStatus:
+      (row.clarity_status as DiagnosisReport["clarityStatus"]) ||
+      plan.clarityStatus,
+    affectedPart: row.affected_part || plan.affectedPart || "leaf",
+    pinned: Boolean(row.pinned ?? plan.pinned),
     isPlant: true,
     cropName: row.crop_name,
     conditionType:
       plan.conditionType ??
       (row.is_healthy ? "Healthy" : "Fungal/Bacterial/Viral Disease"),
     diseaseName: row.disease_detected,
-    confidence: row.confidence,
+    confidence: Number(row.confidence) || 0,
     severity: row.severity,
     isHealthy: row.is_healthy,
     summary: row.summary,
@@ -481,37 +540,21 @@ const LOCAL_SESSIONS_PREFIX = "agrismart_chat_sessions_v1_";
 const GLOBAL_CHAT_SESSIONS_KEY = "smartagri_chat_sessions";
 const LOCAL_CHAT_TRANS_KEY = "agrismart_chat_translations_v1";
 
-function readLocalScans(userId?: string | null): DiagnosisReport[] {
-  if (!userId) return [];
-  try {
-    const raw = localStorage.getItem(`${LOCAL_SCANS_PREFIX}${userId}`);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as DiagnosisReport[];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
 function writeLocalScans(userId: string | undefined | null, scans: DiagnosisReport[]) {
   if (!userId) return;
-  try {
-    // Cap mirror to latest 30 entries and skip overly large un-uploaded data URIs if storage is tight
-    localStorage.setItem(
-      `${LOCAL_SCANS_PREFIX}${userId}`,
-      JSON.stringify(scans.slice(0, 30))
-    );
-  } catch {
-    try {
-      const compact = scans.slice(0, 20).map((s) => ({
-        ...s,
-        imageDataUrl: s.imageDataUrl.startsWith("data:") ? "" : s.imageDataUrl,
-      }));
-      localStorage.setItem(`${LOCAL_SCANS_PREFIX}${userId}`, JSON.stringify(compact));
-    } catch {
-      // Ignore quota exceeded errors
-    }
-  }
+  void saveLocalLeafScans(userId, scans);
+}
+
+function sortScans(scans: DiagnosisReport[]): DiagnosisReport[] {
+  return [...scans]
+    .sort((a, b) => {
+      const pinDiff = Number(Boolean(b.pinned)) - Number(Boolean(a.pinned));
+      if (pinDiff !== 0) return pinDiff;
+      const bTs = Date.parse(b.updatedAt || b.timestamp);
+      const aTs = Date.parse(a.updatedAt || a.timestamp);
+      return bTs - aTs;
+    })
+    .slice(0, 40);
 }
 
 function mergeScans(
@@ -524,15 +567,33 @@ function mergeScans(
   }
   for (const item of remote) {
     const existing = map.get(item.id);
-    map.set(item.id, {
-      ...existing,
-      ...item,
-      imageDataUrl: item.imageDataUrl || existing?.imageDataUrl || "",
-    });
+    const existingTs = existing
+      ? Date.parse(existing.updatedAt || existing.timestamp)
+      : 0;
+    const incomingTs = Date.parse(item.updatedAt || item.timestamp);
+    if (!existing || incomingTs >= existingTs) {
+      map.set(item.id, {
+        ...existing,
+        ...item,
+        imageDataUrl:
+          item.imageDataUrl ||
+          existing?.imageDataUrl ||
+          item.thumbnailUrl ||
+          existing?.thumbnailUrl ||
+          "",
+        thumbnailUrl:
+          item.thumbnailUrl ||
+          existing?.thumbnailUrl ||
+          item.imageDataUrl ||
+          existing?.imageDataUrl ||
+          "",
+        pinned: Boolean(
+          item.pinned || (existing?.pinned && existingTs >= incomingTs)
+        ),
+      });
+    }
   }
-  return Array.from(map.values())
-    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
-    .slice(0, 40);
+  return sortScans(Array.from(map.values()));
 }
 
 function sortSessions(sessions: ChatSession[]): ChatSession[] {
@@ -575,14 +636,11 @@ function writeLocalSessions(
   const sorted = sortSessions(sessions);
   try {
     localStorage.setItem(GLOBAL_CHAT_SESSIONS_KEY, JSON.stringify(sorted));
-    if (userId) {
-      localStorage.setItem(
-        `${LOCAL_SESSIONS_PREFIX}${userId}`,
-        JSON.stringify(sorted)
-      );
-    }
   } catch {
-    // Ignore storage errors
+    // Ignore quota errors
+  }
+  if (userId) {
+    void saveLocalChatSessions(userId, sorted);
   }
 }
 
@@ -774,12 +832,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   const authUserRef = useRef<AuthUser | null>(null);
+  const [sessionMeta, setSessionMeta] = useState<SessionActivityMeta | null>(null);
+  const sessionMetaRef = useRef<SessionActivityMeta | null>(null);
+  const lastPersistedActivityRef = useRef<number>(0);
   const lastActivityAtRef = useRef<number>(0);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const isSigningOutRef = useRef(false);
+  const [signOutModalOpen, setSignOutModalOpen] = useState(false);
   const [toast, setToast] = useState<ToastNotification | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
-  const recordUserActivity = useCallback(() => {
-    lastActivityAtRef.current = Date.now();
+  const openSignOutModal = useCallback(() => setSignOutModalOpen(true), []);
+  const closeSignOutModal = useCallback(() => setSignOutModalOpen(false), []);
+
+  const recordUserActivity = useCallback((forcePersist = false) => {
+    const now = Date.now();
+    lastActivityAtRef.current = now;
+    const current = sessionMetaRef.current;
+    if (!current) return;
+    if (forcePersist || now - lastPersistedActivityRef.current >= 60 * 1000) {
+      lastPersistedActivityRef.current = now;
+      const updated: SessionActivityMeta = {
+        ...current,
+        lastActivityAt: now,
+      };
+      sessionMetaRef.current = updated;
+      setSessionMeta(updated);
+      writeSessionActivityToBrowser(updated);
+    }
   }, []);
 
   useEffect(() => {
@@ -810,8 +890,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Scans state
   const [savedScans, setSavedScans] = useState<DiagnosisReport[]>([]);
+  const savedScansRef = useRef<DiagnosisReport[]>([]);
+  const hasHydratedScansRef = useRef<boolean>(false);
   const [scansLoading, setScansLoading] = useState(false);
   const [scansError, setScansError] = useState<string | null>(null);
+  const [storageSyncStatus, setStorageSyncStatus] = useState<
+    "synced" | "local_only" | "syncing"
+  >("synced");
+  const [storageSyncError, setStorageSyncError] = useState<string | null>(null);
 
   // Weather state
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
@@ -1033,6 +1119,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             saveActiveCropToLocalStorage(derived);
           }
           const localLang = readLanguageFromLocalStorage();
+          const resolvedUiLang = userChangedLangRef.current
+            ? undefined
+            : localLang ?? mapped.preferredLanguage;
           if (userChangedLangRef.current) {
             // Preserve active session choice made before profile finished loading
           } else if (localLang) {
@@ -1040,6 +1129,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           } else {
             setLanguageState(mapped.preferredLanguage);
             saveLanguageToLocalStorage(mapped.preferredLanguage);
+          }
+          if (!readChatLanguageFromLocalStorage() && resolvedUiLang) {
+            chatLanguageRef.current = resolvedUiLang;
+            setChatLanguageState(resolvedUiLang);
           }
           profileFetchedAtRef.current = Date.now();
           return mapped;
@@ -1119,6 +1212,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         chatFetchedAtRef.current = null;
         hasHydratedChatSessionsRef.current = false;
         chatSessionsRef.current = [];
+        hasHydratedScansRef.current = false;
+        savedScansRef.current = [];
         profileRef.current = DEFAULT_PROFILE;
         authUserRef.current = null;
         setAuthUser(null);
@@ -1129,6 +1224,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setLatestCropPlan(null);
         setInspectedScan(null);
         setAuthLoading(false);
+        if (
+          event === "SIGNED_OUT" &&
+          !isSigningOutRef.current &&
+          !isPublicAuthPath(pathnameRef.current)
+        ) {
+          clearSessionActivityFromBrowser();
+          try {
+            localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now()));
+          } catch {
+            // Ignore
+          }
+          window.location.replace("/login?loggedOut=1");
+        }
         return;
       }
 
@@ -1457,33 +1565,59 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (force = false, signal?: AbortSignal) => {
       const userId = authUserRef.current?.id;
       if (!userId) return;
-      const localMirrored = readLocalScans(userId);
-      if (localMirrored.length > 0) {
-        setSavedScans((prev) => mergeScans(prev, localMirrored));
+      const localMirrored = await loadLocalLeafScans(userId);
+      if (signal?.aborted) return;
+
+      if (localMirrored.length > 0 || !hasHydratedScansRef.current) {
+        const seeded = mergeScans(savedScansRef.current, localMirrored);
+        savedScansRef.current = seeded;
+        hasHydratedScansRef.current = true;
+        setSavedScans(seeded);
       }
       if (!force && isFresh(scansFetchedAtRef.current)) return;
 
       setScansLoading(true);
       setScansError(null);
+      setStorageSyncStatus("syncing");
       try {
         const res = await fetch("/api/scans", { cache: "no-store", signal });
         const json = (await res.json().catch(() => ({}))) as {
           scans?: ScanHistoryRow[];
+          savedToCloud?: boolean;
+          cloudError?: string;
+          tableMissing?: boolean;
           error?: string;
         };
         if (!res.ok) {
           throw new Error(json.error || "Failed to load scan history.");
         }
         const remote = (json.scans ?? []).map(mapScanRow);
-        const merged = mergeScans(remote, readLocalScans(userId));
+        const latestLocal = await loadLocalLeafScans(userId);
+        if (signal?.aborted) return;
+        const merged = mergeScans(
+          remote,
+          mergeScans(savedScansRef.current, latestLocal)
+        );
+        hasHydratedScansRef.current = true;
+        savedScansRef.current = merged;
         setSavedScans(merged);
         writeLocalScans(userId, merged);
         scansFetchedAtRef.current = Date.now();
+
+        if (json.tableMissing || json.savedToCloud === false) {
+          setStorageSyncStatus("local_only");
+          setStorageSyncError(json.cloudError || "Supabase table missing");
+        } else {
+          setStorageSyncStatus("synced");
+          setStorageSyncError(null);
+        }
       } catch (err) {
         if (isAbortError(err)) return;
         const msg =
           err instanceof Error ? err.message : "Failed to load scan history.";
         setScansError(msg);
+        setStorageSyncStatus("local_only");
+        setStorageSyncError(msg);
         if (localMirrored.length === 0) {
           showError(`Scan history load failed: ${msg}`);
         }
@@ -1498,9 +1632,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (force = false, signal?: AbortSignal) => {
       const userId = authUserRef.current?.id;
       if (!userId) return;
-      const localSessions = readLocalSessions(userId);
-      if (localSessions.length > 0 || !hasHydratedChatSessionsRef.current) {
-        const seeded = mergeSessions(chatSessionsRef.current, localSessions);
+      const idbSessions = await loadLocalChatSessions(userId);
+      if (signal?.aborted) return;
+      const lsSessions = readLocalSessions(userId);
+      const combinedLocal = mergeSessions(idbSessions, lsSessions);
+
+      if (combinedLocal.length > 0 || !hasHydratedChatSessionsRef.current) {
+        const seeded = mergeSessions(chatSessionsRef.current, combinedLocal);
         chatSessionsRef.current = seeded;
         hasHydratedChatSessionsRef.current = true;
         setChatSessions(seeded);
@@ -1509,6 +1647,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       setChatLoading(true);
       setChatLoadError(null);
+      setStorageSyncStatus("syncing");
       try {
         const res = await fetch("/api/agronomist/history", {
           cache: "no-store",
@@ -1516,6 +1655,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         });
         const json = (await res.json().catch(() => ({}))) as {
           sessions?: ChatSession[];
+          savedToCloud?: boolean;
+          cloudError?: string;
           tableMissing?: boolean;
           error?: string;
         };
@@ -1524,12 +1665,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
         const merged = mergeSessions(
           json.sessions ?? [],
-          mergeSessions(chatSessionsRef.current, readLocalSessions(userId))
+          mergeSessions(chatSessionsRef.current, combinedLocal)
         );
         hasHydratedChatSessionsRef.current = true;
         chatSessionsRef.current = merged;
         setChatSessions(merged);
         writeLocalSessions(userId, merged);
+
+        if (json.tableMissing || json.savedToCloud === false) {
+          setStorageSyncStatus("local_only");
+          setStorageSyncError(json.cloudError || "Supabase table missing");
+        } else {
+          setStorageSyncStatus("synced");
+          setStorageSyncError(null);
+        }
 
         // Fallback to legacy single-stream chat_messages if no sessions yet
         if (merged.length === 0) {
@@ -1553,7 +1702,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const msg =
           err instanceof Error ? err.message : "Failed to load chat history.";
         setChatLoadError(msg);
-        if (localSessions.length === 0) {
+        setStorageSyncStatus("local_only");
+        setStorageSyncError(msg);
+        if (combinedLocal.length === 0) {
           showError(`Chat history load failed: ${msg}`);
         }
       } finally {
@@ -1563,15 +1714,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [showError]
   );
 
-  // Hydrate saved chat history as soon as authUser is ready (even before opening Agri Copilot)
+  // Hydrate saved chat & leaf scan histories as soon as authUser is ready
   useEffect(() => {
     if (!authUserId) return;
     const controller = new AbortController();
-    void loadChatHistory(false, controller.signal);
+    void Promise.all([
+      loadChatHistory(false, controller.signal),
+      loadScans(false, controller.signal),
+    ]);
     return () => {
       controller.abort();
     };
-  }, [authUserId, loadChatHistory]);
+  }, [authUserId, loadChatHistory, loadScans]);
   useEffect(() => {
     if (!authUser) return;
     const controller = new AbortController();
@@ -1867,14 +2021,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const recordCompletedScan = useCallback((report: DiagnosisReport) => {
     const userId = authUserRef.current?.id;
-    setSavedScans((prev) => {
-      const next = [report, ...prev.filter((item) => item.id !== report.id)].slice(
-        0,
-        40
-      );
-      writeLocalScans(userId, next);
-      return next;
-    });
+    const normalized: DiagnosisReport = {
+      ...report,
+      updatedAt: report.updatedAt || report.timestamp || new Date().toISOString(),
+      title:
+        report.title ||
+        `${report.cropName} — ${report.diseaseName}`.slice(0, 80),
+      thumbnailUrl: report.thumbnailUrl || report.imageDataUrl || "",
+    };
+    const next = sortScans([
+      normalized,
+      ...savedScansRef.current.filter((item) => item.id !== normalized.id),
+    ]);
+    hasHydratedScansRef.current = true;
+    savedScansRef.current = next;
+    setSavedScans(next);
+    writeLocalScans(userId, next);
     scansFetchedAtRef.current = Date.now();
   }, []);
 
@@ -1883,12 +2045,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const userId = authUserRef.current?.id ?? authUser?.id;
       if (!userId) return false;
 
-      // Immediately persist in state + localStorage mirror so scan is never lost
+      // Immediately persist in state + IndexedDB mirror so scan is never lost
       recordCompletedScan(report);
 
       try {
         const ok = await ensureAuthSession();
         if (!ok) {
+          setStorageSyncStatus("local_only");
           return false;
         }
 
@@ -1899,45 +2062,116 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         });
         const data = (await res.json().catch(() => ({}))) as {
           scan?: ScanHistoryRow;
+          savedToCloud?: boolean;
+          cloudError?: string;
           error?: string;
         };
 
-        if (!res.ok) {
-          console.warn("[saveScan] Cloud upsert returned non-OK:", data.error);
+        if (!res.ok || data.savedToCloud === false) {
+          const reason = data.cloudError || data.error || "Cloud sync failed";
+          console.warn("[saveScan] Cloud upsert returned non-OK:", reason);
+          setStorageSyncStatus("local_only");
+          setStorageSyncError(reason);
           return false;
         }
 
         const savedItem = data.scan ? mapScanRow(data.scan) : report;
-        recordCompletedScan(savedItem);
+        recordCompletedScan({
+          ...savedItem,
+          imageDataUrl: savedItem.imageDataUrl || report.imageDataUrl,
+          thumbnailUrl: savedItem.thumbnailUrl || report.thumbnailUrl,
+        });
+        setStorageSyncStatus("synced");
+        setStorageSyncError(null);
         return true;
       } catch (err) {
-        console.warn("[saveScan] Cloud upsert exception:", err);
+        const msg = err instanceof Error ? err.message : "Cloud sync exception";
+        console.warn("[saveScan] Cloud upsert exception:", msg);
+        setStorageSyncStatus("local_only");
+        setStorageSyncError(msg);
         return false;
       }
     },
     [authUser, ensureAuthSession, recordCompletedScan]
   );
 
+  const renameScan = useCallback((id: string, newTitle: string) => {
+    const cleanTitle = newTitle.trim().slice(0, 80);
+    if (!cleanTitle) return;
+    const userId = authUserRef.current?.id;
+    const target = savedScansRef.current.find((s) => s.id === id);
+    if (!target) return;
+
+    const nowIso = new Date().toISOString();
+    const updated: DiagnosisReport = {
+      ...target,
+      title: cleanTitle,
+      updatedAt: nowIso,
+    };
+    const next = sortScans(
+      savedScansRef.current.map((s) => (s.id === id ? updated : s))
+    );
+    hasHydratedScansRef.current = true;
+    savedScansRef.current = next;
+    setSavedScans(next);
+    writeLocalScans(userId, next);
+
+    if (userId) {
+      void fetch(`/api/scans/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: cleanTitle }),
+      }).catch(() => {});
+    }
+  }, []);
+
+  const togglePinScan = useCallback((id: string) => {
+    const userId = authUserRef.current?.id;
+    const target = savedScansRef.current.find((s) => s.id === id);
+    if (!target) return;
+
+    const nextPinned = !Boolean(target.pinned);
+    const nowIso = new Date().toISOString();
+    const updated: DiagnosisReport = {
+      ...target,
+      pinned: nextPinned,
+      updatedAt: nowIso,
+    };
+    const next = sortScans(
+      savedScansRef.current.map((s) => (s.id === id ? updated : s))
+    );
+    hasHydratedScansRef.current = true;
+    savedScansRef.current = next;
+    setSavedScans(next);
+    writeLocalScans(userId, next);
+
+    if (userId) {
+      void fetch(`/api/scans/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pinned: nextPinned }),
+      }).catch(() => {});
+    }
+  }, []);
+
   const deleteScan = useCallback(
     async (id: string) => {
       const userId = authUserRef.current?.id ?? authUser?.id;
       if (!userId) return;
 
-      // Remove immediately from UI + localStorage mirror
-      setSavedScans((prev) => {
-        const next = prev.filter((item) => item.id !== id);
-        writeLocalScans(userId, next);
-        return next;
-      });
+      const next = savedScansRef.current.filter((item) => item.id !== id);
+      hasHydratedScansRef.current = true;
+      savedScansRef.current = next;
+      setSavedScans(next);
+      writeLocalScans(userId, next);
 
       const tr = createTranslator(language);
       showToast(tr.scanner.scanDeletedToast, "info");
 
       try {
-        const res = await fetch(
-          `/api/scans?id=${encodeURIComponent(id)}`,
-          { method: "DELETE" }
-        );
+        const res = await fetch(`/api/scans/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        });
         if (!res.ok) {
           const data = (await res.json().catch(() => ({}))) as { error?: string };
           console.warn("[deleteScan] Cloud delete non-OK:", data.error);
@@ -1948,6 +2182,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [authUser, language, showToast]
   );
+
+  const clearAllScans = useCallback(async () => {
+    const userId = authUserRef.current?.id ?? authUser?.id;
+    if (!userId) return;
+
+    hasHydratedScansRef.current = true;
+    savedScansRef.current = [];
+    setSavedScans([]);
+    writeLocalScans(userId, []);
+
+    try {
+      await fetch("/api/scans?all=1", { method: "DELETE" });
+    } catch {
+      // Ignore network errors
+    }
+  }, [authUser]);
 
   useEffect(() => {
     try {
@@ -2002,7 +2252,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(updated),
-        }).catch(() => {});
+        })
+          .then(async (r) => {
+            const j = (await r.json().catch(() => ({}))) as {
+              savedToCloud?: boolean;
+              cloudError?: string;
+            };
+            if (!r.ok || j.savedToCloud === false) {
+              setStorageSyncStatus("local_only");
+              setStorageSyncError(j.cloudError || "Cloud sync pending");
+            } else {
+              setStorageSyncStatus("synced");
+              setStorageSyncError(null);
+            }
+          })
+          .catch(() => {
+            setStorageSyncStatus("local_only");
+          });
       }
     },
     []
@@ -2371,12 +2637,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signOut = useCallback(
-    async (reason?: "inactive") => {
+    async (
+      reasonOrScope?: "inactive" | "session_expired" | "local" | "global"
+    ) => {
+      if (isSigningOutRef.current) return;
       if (!authUserRef.current && isPublicAuthPath(pathnameRef.current)) {
         return;
       }
+      isSigningOutRef.current = true;
+      setIsSigningOut(true);
+      setSignOutModalOpen(false);
 
-      // Immediately clear client state so logout feels instant even if session is stale
+      const scope: "local" | "global" =
+        reasonOrScope === "global" ? "global" : "local";
+      const isExpired =
+        reasonOrScope === "inactive" || reasonOrScope === "session_expired";
+      const userIdToClear = authUserRef.current?.id;
+
+      // Clear client state immediately so UI never flashes stale data
       authConfirmedRef.current = null;
       locationInitializedForUserRef.current = null;
       profileFetchedAtRef.current = null;
@@ -2384,13 +2662,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       chatFetchedAtRef.current = null;
       mandiFetchedAtRef.current = null;
       authUserRef.current = null;
+      sessionMetaRef.current = null;
       profileRef.current = DEFAULT_PROFILE;
       tabHistoryRef.current = [];
       activeTabRef.current = "dashboard";
 
       setAuthUser(null);
+      setSessionMeta(null);
       setAuthLoading(false);
       setFarmProfile(DEFAULT_PROFILE);
+      hasHydratedScansRef.current = false;
+      savedScansRef.current = [];
       setSavedScans([]);
       hasHydratedChatSessionsRef.current = false;
       chatSessionsRef.current = [];
@@ -2400,13 +2682,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setChatDraftState("");
       setChatHiddenBeforeIso(null);
       setChatTranslations({ en: {}, hi: {}, bn: {} });
-      try {
-        sessionStorage.removeItem("agrismart_chat_draft_v1");
-        sessionStorage.removeItem("agrismart_chat_cutoff_v1");
-        localStorage.removeItem(GLOBAL_CHAT_SESSIONS_KEY);
-      } catch {
-        // Ignore
-      }
       setWeather(null);
       setMandiData(null);
       setLatestCropPlan(null);
@@ -2414,27 +2689,63 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setActiveTabState("dashboard");
       setHasAppTabHistory(false);
 
+      // Clear user/session keys while preserving theme & UI language
+      clearSessionActivityFromBrowser();
+      void clearUserIndexedDbData(userIdToClear);
       try {
+        localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now()));
         localStorage.removeItem(LOCATION_STORAGE_KEY);
+        localStorage.removeItem(ACTIVE_CROP_STORAGE_KEY);
+        localStorage.removeItem(GLOBAL_CHAT_SESSIONS_KEY);
+        localStorage.removeItem(LOCAL_CHAT_TRANS_KEY);
+        localStorage.removeItem(CHAT_LANGUAGE_STORAGE_KEY);
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const k = localStorage.key(i);
+          if (
+            k &&
+            (k.startsWith(LOCAL_SCANS_PREFIX) ||
+              k.startsWith(LOCAL_SESSIONS_PREFIX) ||
+              k.startsWith("sb-"))
+          ) {
+            localStorage.removeItem(k);
+          }
+        }
+        sessionStorage.removeItem("agrismart_chat_draft_v1");
+        sessionStorage.removeItem("agrismart_chat_cutoff_v1");
       } catch {
         // Ignore storage errors
+      }
+
+      try {
+        await Promise.race([
+          fetch("/api/auth/logout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ scope }),
+            cache: "no-store",
+          }),
+          new Promise<void>((resolve) => setTimeout(resolve, 3000)),
+        ]);
+      } catch {
+        // Ignore network errors while completing local signout
       }
 
       try {
         if (isSupabaseConfigured()) {
           const supabase = createClient();
           await Promise.race([
-            supabase.auth.signOut(),
+            supabase.auth.signOut({ scope }),
             new Promise<void>((resolve) => setTimeout(resolve, 2000)),
           ]);
         }
       } catch {
-        // Ignore signOut errors when clearing stale session
+        // Ignore client signOut errors after server cookie clear
       } finally {
-        const target =
-          reason === "inactive" ? "/login?reason=inactive" : "/login";
+        const target = isExpired
+          ? "/login?reason=session_expired"
+          : "/login?loggedOut=1";
         if (typeof window !== "undefined") {
-          window.location.href = target;
+          window.location.replace(target);
         } else {
           router.replace(target);
         }
@@ -2442,6 +2753,43 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [router]
   );
+
+  // Hydrate & enforce session activity metadata + cross-tab logout listener
+  useEffect(() => {
+    if (!authUserId || isPublicAuthPath(pathnameRef.current)) return;
+
+    void Promise.resolve().then(() => {
+      const existing = readSessionActivityFromBrowser();
+      if (existing && isSessionExpired(existing)) {
+        void signOut("session_expired");
+        return;
+      }
+      const now = Date.now();
+      const hydrated: SessionActivityMeta = existing ?? {
+        loginAt: now,
+        lastActivityAt: now,
+        rememberMe: true,
+        deviceLabel: detectDeviceSummary(),
+      };
+      sessionMetaRef.current = hydrated;
+      lastPersistedActivityRef.current = hydrated.lastActivityAt;
+      lastActivityAtRef.current = hydrated.lastActivityAt;
+      setSessionMeta(hydrated);
+      writeSessionActivityToBrowser(hydrated);
+    });
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === LOGOUT_BROADCAST_KEY && e.newValue && !isSigningOutRef.current) {
+        if (!isPublicAuthPath(pathnameRef.current)) {
+          window.location.replace("/login?loggedOut=1");
+        }
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [authUserId, signOut]);
 
   const refreshProfile = useCallback(
     async (force = true) => {
@@ -2488,8 +2836,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         authUser,
         displayName,
         setInitialAuthUser,
+        sessionMeta,
         lastActivityAtRef,
         recordUserActivity,
+        isSigningOut,
+        signOutModalOpen,
+        openSignOutModal,
+        closeSignOutModal,
         toast,
         toastError: toast?.type === "error" ? toast.message : null,
         showToast,
@@ -2519,7 +2872,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         refreshScans,
         recordCompletedScan,
         saveScan,
+        renameScan,
+        togglePinScan,
         deleteScan,
+        clearAllScans,
+        storageSyncStatus,
+        storageSyncError,
         mandiData,
         mandiLoading,
         mandiError,

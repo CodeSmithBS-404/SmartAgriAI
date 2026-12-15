@@ -1,5 +1,5 @@
-export const INACTIVITY_LIMIT_MS = 15 * 60 * 1000; // 15 minutes
-export const INACTIVITY_WARNING_MS = 60 * 1000; // Warn 60 seconds before logout
+export const INACTIVITY_LIMIT_MS = 2 * 60 * 60 * 1000; // 2 hours standard idle timeout
+export const INACTIVITY_WARNING_MS = 60 * 1000; // Warn 60 seconds before expiry
 
 export const PUBLIC_AUTH_PREFIXES = [
   "/login",

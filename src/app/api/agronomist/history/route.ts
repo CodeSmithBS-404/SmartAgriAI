@@ -24,11 +24,13 @@ function isMissingTableError(code?: string, message?: string): boolean {
   );
 }
 
-function isMissingPinnedColumnError(code?: string, message?: string): boolean {
+function isMissingColumnError(code?: string, message?: string): boolean {
   const msg = (message || "").toLowerCase();
   return (
-    (code === "42703" || code === "PGRST204" || msg.includes("column")) &&
-    msg.includes("pinned")
+    code === "42703" ||
+    code === "PGRST204" ||
+    msg.includes("column") ||
+    msg.includes("schema cache")
   );
 }
 
@@ -63,13 +65,22 @@ export async function GET() {
 
   if (error) {
     if (isMissingTableError(error.code, error.message)) {
-      return NextResponse.json({ sessions: [], tableMissing: true });
+      return NextResponse.json({
+        sessions: [],
+        tableMissing: true,
+        savedToCloud: false,
+        cloudError: error.message,
+      });
     }
     console.error("[chat_sessions:GET] Supabase error:", error);
-    return NextResponse.json({ error: error.message }, { status: 403 });
+    return NextResponse.json(
+      { error: error.message, savedToCloud: false, cloudError: error.message },
+      { status: 403 }
+    );
   }
 
   return NextResponse.json({
+    savedToCloud: true,
     sessions: ((data ?? []) as ChatSessionRow[]).map(mapRowToSession),
   });
 }
@@ -98,11 +109,10 @@ async function upsertSession(request: NextRequest) {
   const pinned = Boolean(body.pinned);
   const nowIso = new Date().toISOString();
 
-  const basePayload = {
+  const corePayload = {
     id,
     user_id: user.id,
     title,
-    language,
     messages,
     created_at: body.createdAt || nowIso,
     updated_at: body.updatedAt || nowIso,
@@ -111,46 +121,84 @@ async function upsertSession(request: NextRequest) {
   let { data, error } = await supabase
     .from("chat_sessions")
     .upsert({
-      ...basePayload,
+      ...corePayload,
+      language,
       pinned,
     })
     .select()
     .single();
 
-  if (error && isMissingPinnedColumnError(error.code, error.message)) {
-    const retry = await supabase
+  if (error && isMissingColumnError(error.code, error.message)) {
+    console.warn("[chat_sessions:UPSERT] Optional column missing, retrying without pinned:", {
+      code: error.code,
+      message: error.message,
+    });
+    const retryWithLang = await supabase
       .from("chat_sessions")
-      .upsert(basePayload)
+      .upsert({
+        ...corePayload,
+        language,
+      })
       .select()
       .single();
-    data = retry.data;
-    error = retry.error;
+    data = retryWithLang.data;
+    error = retryWithLang.error;
+
+    if (error && isMissingColumnError(error.code, error.message)) {
+      console.warn("[chat_sessions:UPSERT] Retrying with core columns only:", {
+        code: error.code,
+        message: error.message,
+      });
+      const retryCore = await supabase
+        .from("chat_sessions")
+        .upsert(corePayload)
+        .select()
+        .single();
+      data = retryCore.data;
+      error = retryCore.error;
+    }
   }
+
+  const localSession: ChatSession = {
+    id,
+    title,
+    language,
+    messages,
+    pinned,
+    createdAt: body.createdAt || nowIso,
+    updatedAt: body.updatedAt || nowIso,
+  };
 
   if (error) {
     if (isMissingTableError(error.code, error.message)) {
       return NextResponse.json({
         saved: false,
+        savedToCloud: false,
         tableMissing: true,
-        session: {
-          id,
-          title,
-          language,
-          messages,
-          pinned,
-          createdAt: body.createdAt || nowIso,
-          updatedAt: body.updatedAt || nowIso,
-        },
+        cloudError: error.message,
+        record: localSession,
+        session: localSession,
       });
     }
     console.error("[chat_sessions:UPSERT] Supabase error:", error);
-    return NextResponse.json({ error: error.message }, { status: 403 });
+    return NextResponse.json(
+      {
+        error: error.message,
+        savedToCloud: false,
+        cloudError: error.message,
+        record: localSession,
+      },
+      { status: 403 }
+    );
   }
 
   const mapped = mapRowToSession(data as ChatSessionRow);
+  const finalSession = { ...mapped, pinned: mapped.pinned || pinned };
   return NextResponse.json({
     saved: true,
-    session: { ...mapped, pinned: mapped.pinned || pinned },
+    savedToCloud: true,
+    record: finalSession,
+    session: finalSession,
   });
 }
 

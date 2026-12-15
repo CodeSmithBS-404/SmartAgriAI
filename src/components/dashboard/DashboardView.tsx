@@ -363,7 +363,7 @@ export function DashboardView() {
             {weatherLoading && !weather ? (
               <div className="h-14 w-48 animate-pulse rounded-2xl border border-white/20 bg-white/15" />
             ) : weather ? (
-              <div className="flex items-center gap-3.5 rounded-2xl border border-white/20 bg-white/15 px-4 py-2.5 backdrop-blur-md">
+              <div className="flex items-center gap-3.5 rounded-2xl border border-white/20 bg-white/15 px-4 py-2.5 md:backdrop-blur-md">
                 <ThermometerSun className="h-8 w-8 text-[#FBBF24]" />
                 <div>
                   <p className="text-2xl font-extrabold leading-none">
@@ -375,7 +375,7 @@ export function DashboardView() {
                 </div>
               </div>
             ) : (
-              <div className="rounded-2xl border border-white/20 bg-white/15 px-4 py-2.5 text-xs text-emerald-100 backdrop-blur-md">
+              <div className="rounded-2xl border border-white/20 bg-white/15 px-4 py-2.5 text-xs text-emerald-100 md:backdrop-blur-md">
                 {t.dashboard.weatherUnavailable}
               </div>
             )}
@@ -384,7 +384,7 @@ export function DashboardView() {
               type="button"
               onClick={detectCurrentLocation}
               disabled={gpsDetecting || weatherLoading}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-md transition-all duration-300 hover:bg-white/25 active:scale-[0.97] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-4 py-2.5 text-xs font-bold text-white transition-[transform,background-color] duration-200 ease-out hover:bg-white/25 active:scale-[0.97] disabled:opacity-60 md:backdrop-blur-md"
             >
               {gpsDetecting ? (
                 <Loader2 className="h-4 w-4 animate-spin text-[#10B981]" />
@@ -399,7 +399,7 @@ export function DashboardView() {
               onClick={() => void refreshWeather()}
               disabled={weatherLoading}
               aria-label={t.common.sync}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-md transition-all duration-300 hover:bg-white/25 active:scale-[0.97] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-4 py-2.5 text-xs font-bold text-white transition-[transform,background-color] duration-200 ease-out hover:bg-white/25 active:scale-[0.97] disabled:opacity-60 md:backdrop-blur-md"
             >
               <RefreshCw
                 className={`h-4 w-4 ${weatherLoading ? "animate-spin" : ""}`}

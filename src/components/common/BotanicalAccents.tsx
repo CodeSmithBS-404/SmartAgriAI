@@ -98,7 +98,7 @@ export function HeroPaddyCluster({ className = "" }: { className?: string }) {
       {/* Left Golden Wheat Stalk */}
       <g className="animate-botanical-sway-b">
         <path
-          d="M72 160 C70 118, 66 78, 56 34"
+          d="M72 168 C70 118, 66 78, 56 34"
           stroke="currentColor"
           strokeWidth="2.2"
           strokeLinecap="round"
@@ -115,7 +115,7 @@ export function HeroPaddyCluster({ className = "" }: { className?: string }) {
       {/* Center Tall Swaying Paddy Panicle */}
       <g className="animate-botanical-sway-a">
         <path
-          d="M128 160 C128 112, 132 68, 144 22"
+          d="M128 168 C128 112, 132 68, 144 22"
           stroke="currentColor"
           strokeWidth="2.4"
           strokeLinecap="round"
@@ -137,7 +137,7 @@ export function HeroPaddyCluster({ className = "" }: { className?: string }) {
       {/* Right Slender Wheat & Leaf Blade */}
       <g className="animate-botanical-sway-c">
         <path
-          d="M192 160 C196 120, 204 86, 214 52"
+          d="M192 168 C196 120, 204 86, 214 52"
           stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"

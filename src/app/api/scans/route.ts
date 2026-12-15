@@ -1,226 +1,282 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createClient } from "@/lib/supabase/server";
+import { deleteFromCloudinary } from "@/lib/cloudinary";
+import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
+import type { DiagnosisReport } from "@/lib/types";
 import { createSafeUUID } from "@/lib/uuid";
 
+function isMissingColumnError(code?: string, message?: string): boolean {
+  const msg = (message || "").toLowerCase();
+  return (
+    code === "42703" ||
+    code === "PGRST204" ||
+    msg.includes("column") ||
+    msg.includes("schema cache")
+  );
+}
+
+function isMissingTableError(code?: string, message?: string): boolean {
+  const msg = (message || "").toLowerCase();
+  return (
+    code === "42P01" ||
+    code === "PGRST205" ||
+    msg.includes("does not exist") ||
+    msg.includes("could not find the table")
+  );
+}
+
 export async function GET() {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json(
-      { error: "Supabase environment variables are missing." },
-      { status: 500 }
+  const { user, supabase, errorResponse } = await requireAuthenticatedUser();
+  if (errorResponse || !user || !supabase) {
+    return (
+      errorResponse ??
+      NextResponse.json(
+        { error: "Authentication required to load scan history." },
+        { status: 401 }
+      )
     );
   }
-
-  const supabase = await createClient();
-  const [
-    {
-      data: { user },
-      error: userError,
-    },
-    {
-      data: { session },
-    },
-  ] = await supabase.auth.getSession().then(async (sessionRes) => {
-    const userRes = await supabase.auth.getUser();
-    return [userRes, sessionRes] as const;
-  });
-
-  if (userError || !user) {
-    console.error("[scan_history:GET] Auth verification failed:", {
-      userId: null,
-      hasSession: Boolean(session),
-      authRole: "anon",
-      userError: userError?.message ?? "No authenticated user",
-    });
-    return NextResponse.json(
-      { error: "Authentication required to load scan history." },
-      { status: 401 }
-    );
-  }
-
-  console.info("[scan_history:GET] Querying scan_history:", {
-    userId: user.id,
-    userRole: user.role,
-    hasSessionToken: Boolean(session?.access_token),
-  });
 
   const { data, error } = await supabase
     .from("scan_history")
     .select("*")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
-    .limit(30);
+    .limit(40);
 
   if (error) {
+    if (isMissingTableError(error.code, error.message)) {
+      return NextResponse.json({
+        scans: [],
+        savedToCloud: false,
+        tableMissing: true,
+        cloudError: error.message,
+      });
+    }
     console.error("[scan_history:GET] Supabase query error:", {
       userId: user.id,
-      hasSession: Boolean(session),
-      authRole: session?.access_token ? "authenticated" : "anon",
       code: error.code,
       message: error.message,
-      details: error.details,
-      hint: error.hint,
     });
     return NextResponse.json(
       {
         error: `${error.message} (code: ${error.code ?? "unknown"})`,
-        code: error.code,
-        details: error.details,
+        savedToCloud: false,
+        cloudError: error.message,
       },
       { status: 403 }
     );
   }
 
-  return NextResponse.json({ scans: data ?? [] });
+  return NextResponse.json({ scans: data ?? [], savedToCloud: true });
 }
 
 export async function POST(request: NextRequest) {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json(
-      { error: "Supabase environment variables are missing." },
-      { status: 500 }
+  const { user, supabase, errorResponse } = await requireAuthenticatedUser();
+  if (errorResponse || !user || !supabase) {
+    return (
+      errorResponse ??
+      NextResponse.json(
+        { error: "Authentication required to save scan." },
+        { status: 401 }
+      )
     );
   }
 
-  const supabase = await createClient();
-  const [
-    {
-      data: { user },
-      error: userError,
-    },
-    {
-      data: { session },
-    },
-  ] = await Promise.all([supabase.auth.getUser(), supabase.auth.getSession()]);
-
-  if (userError || !user) {
-    console.error("[scan_history:POST] Auth verification failed:", {
-      userId: null,
-      hasSession: Boolean(session),
-      authRole: "anon",
-      userError: userError?.message ?? "No authenticated user",
-    });
-    return NextResponse.json(
-      { error: "Authentication required to save scan." },
-      { status: 401 }
-    );
-  }
-
-  let body: {
-    id?: string;
-    cropName?: string;
-    conditionType?: string;
-    diseaseName?: string;
-    confidence?: number;
-    severity?: "Low" | "Moderate" | "Critical";
-    isHealthy?: boolean;
-    summary?: string;
-    symptoms?: string[];
-    organicTreatment?: string[];
-    chemicalTreatment?: { steps: string[]; caution: string };
-    preventionSteps?: string[];
-    imageDataUrl?: string;
-    timestamp?: string;
-  } = {};
-
+  let body: Partial<DiagnosisReport> = {};
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  console.info("[scan_history:POST] Upserting scan_history:", {
-    userId: user.id,
-    hasSessionToken: Boolean(session?.access_token),
-    scanId: body.id,
-  });
+  const id = body.id?.trim() || createSafeUUID();
+  const createdAt = body.timestamp || new Date().toISOString();
+  const updatedAt = body.updatedAt || new Date().toISOString();
+  const imageUrl = body.imageDataUrl || "";
+  const thumbUrl = body.thumbnailUrl || "";
 
-  const { data, error } = await supabase
+  const corePayload = {
+    id,
+    user_id: user.id,
+    crop_name: body.cropName || "Unknown Crop",
+    disease_detected: body.diseaseName || "Leaf Diagnosis",
+    confidence: Math.min(100, Math.max(0, Math.round(body.confidence ?? 0))),
+    severity: body.severity || "Moderate",
+    is_healthy: Boolean(body.isHealthy),
+    summary: body.summary || "",
+    symptoms: Array.isArray(body.symptoms) ? body.symptoms : [],
+    treatment_plan: {
+      title: body.title,
+      conditionType: body.conditionType,
+      organicTreatment: Array.isArray(body.organicTreatment)
+        ? body.organicTreatment
+        : [],
+      chemicalTreatment: body.chemicalTreatment ?? { steps: [], caution: "" },
+      preventionSteps: Array.isArray(body.preventionSteps)
+        ? body.preventionSteps
+        : [],
+      language: body.language || "en",
+      cloudinaryPublicId: body.cloudinaryPublicId,
+      thumbnailUrl: thumbUrl.startsWith("https://") ? thumbUrl : undefined,
+      clarityStatus: body.clarityStatus,
+      affectedPart: body.affectedPart || "leaf",
+      pinned: Boolean(body.pinned),
+    },
+    image_data_url: imageUrl,
+    created_at: createdAt,
+  };
+
+  const extendedPayload = {
+    ...corePayload,
+    title: body.title || null,
+    affected_part: body.affectedPart || "leaf",
+    thumbnail_url: thumbUrl,
+    cloudinary_public_id: body.cloudinaryPublicId || null,
+    clarity_status: body.clarityStatus || null,
+    pinned: Boolean(body.pinned),
+    language: body.language || "en",
+    updated_at: updatedAt,
+  };
+
+  let { data, error } = await supabase
     .from("scan_history")
-    .upsert({
-      id: body.id || createSafeUUID(),
-      user_id: user.id,
-      crop_name: body.cropName || "Unknown Crop",
-      disease_detected: body.diseaseName || "Leaf Diagnosis",
-      confidence: Math.min(100, Math.max(0, Math.round(body.confidence ?? 0))),
-      severity: body.severity || "Moderate",
-      is_healthy: Boolean(body.isHealthy),
-      summary: body.summary || "",
-      symptoms: Array.isArray(body.symptoms) ? body.symptoms : [],
-      treatment_plan: {
-        conditionType: body.conditionType,
-        organicTreatment: Array.isArray(body.organicTreatment)
-          ? body.organicTreatment
-          : [],
-        chemicalTreatment: body.chemicalTreatment ?? { steps: [], caution: "" },
-        preventionSteps: Array.isArray(body.preventionSteps)
-          ? body.preventionSteps
-          : [],
-      },
-      image_data_url: body.imageDataUrl || "",
-      created_at: body.timestamp || new Date().toISOString(),
-    })
+    .upsert(extendedPayload)
     .select()
     .single();
 
-  if (error) {
-    console.error("[scan_history:POST] Supabase upsert error:", {
-      userId: user.id,
-      hasSession: Boolean(session),
-      authRole: session?.access_token ? "authenticated" : "anon",
+  if (error && isMissingColumnError(error.code, error.message)) {
+    console.warn("[scan_history:POST] Extended columns missing, retrying core columns:", {
       code: error.code,
       message: error.message,
-      details: error.details,
-      hint: error.hint,
+    });
+    const retryCore = await supabase
+      .from("scan_history")
+      .upsert(corePayload)
+      .select()
+      .single();
+    data = retryCore.data;
+    error = retryCore.error;
+  }
+
+  if (error && imageUrl.startsWith("data:")) {
+    const compactImg = thumbUrl && thumbUrl.length < 75000 ? thumbUrl : "";
+    const retrySmall = await supabase
+      .from("scan_history")
+      .upsert({
+        ...corePayload,
+        image_data_url: compactImg,
+      })
+      .select()
+      .single();
+    data = retrySmall.data;
+    error = retrySmall.error;
+  }
+
+  if (error) {
+    if (isMissingTableError(error.code, error.message)) {
+      return NextResponse.json({
+        savedToCloud: false,
+        tableMissing: true,
+        cloudError: error.message,
+        record: { ...body, id, timestamp: createdAt },
+      });
+    }
+    console.error("[scan_history:POST] Supabase upsert error:", {
+      userId: user.id,
+      code: error.code,
+      message: error.message,
     });
     return NextResponse.json(
       {
         error: `${error.message} (code: ${error.code ?? "unknown"})`,
-        code: error.code,
-        details: error.details,
+        savedToCloud: false,
+        cloudError: error.message,
       },
       { status: 403 }
     );
   }
 
-  return NextResponse.json({ scan: data });
+  return NextResponse.json({
+    savedToCloud: true,
+    scan: data,
+    record: data,
+  });
 }
 
 export async function DELETE(request: NextRequest) {
-  if (!isSupabaseConfigured()) {
-    return NextResponse.json(
-      { error: "Supabase environment variables are missing." },
-      { status: 500 }
-    );
-  }
-
-  const supabase = await createClient();
-  const [
-    {
-      data: { user },
-      error: userError,
-    },
-    {
-      data: { session },
-    },
-  ] = await Promise.all([supabase.auth.getUser(), supabase.auth.getSession()]);
-
-  if (userError || !user) {
-    console.error("[scan_history:DELETE] Auth verification failed:", {
-      userId: null,
-      hasSession: Boolean(session),
-      authRole: "anon",
-    });
-    return NextResponse.json(
-      { error: "Authentication required to delete scan." },
-      { status: 401 }
+  const { user, supabase, errorResponse } = await requireAuthenticatedUser();
+  if (errorResponse || !user || !supabase) {
+    return (
+      errorResponse ??
+      NextResponse.json(
+        { error: "Authentication required to delete scan." },
+        { status: 401 }
+      )
     );
   }
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id")?.trim();
+
   if (!id) {
+    // Clear all scans for user when ?all=1
+    if (searchParams.get("all") === "1") {
+      const { data: rows } = await supabase
+        .from("scan_history")
+        .select("*")
+        .eq("user_id", user.id);
+
+      if (Array.isArray(rows)) {
+        await Promise.all(
+          rows.map((row) => {
+            const r = row as Record<string, unknown>;
+            const plan = (r.treatment_plan ?? {}) as Record<string, unknown>;
+            const pubId =
+              (typeof r.cloudinary_public_id === "string" &&
+                r.cloudinary_public_id) ||
+              (typeof plan.cloudinaryPublicId === "string" &&
+                plan.cloudinaryPublicId) ||
+              "";
+            return pubId ? deleteFromCloudinary(pubId) : Promise.resolve(false);
+          })
+        );
+      }
+
+      const { error } = await supabase
+        .from("scan_history")
+        .delete()
+        .eq("user_id", user.id);
+
+      if (error && !isMissingTableError(error.code, error.message)) {
+        return NextResponse.json(
+          { error: error.message, savedToCloud: false },
+          { status: 403 }
+        );
+      }
+      return NextResponse.json({ deleted: true, cleared: true, savedToCloud: true });
+    }
     return NextResponse.json({ error: "Missing scan id." }, { status: 400 });
+  }
+
+  const { data: existing } = await supabase
+    .from("scan_history")
+    .select("*")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (existing) {
+    const row = existing as Record<string, unknown>;
+    const plan = (row.treatment_plan ?? {}) as Record<string, unknown>;
+    const publicId =
+      (typeof row.cloudinary_public_id === "string" &&
+        row.cloudinary_public_id) ||
+      (typeof plan.cloudinaryPublicId === "string" &&
+        plan.cloudinaryPublicId) ||
+      "";
+    if (publicId) {
+      await deleteFromCloudinary(publicId);
+    }
   }
 
   const { error } = await supabase
@@ -229,15 +285,11 @@ export async function DELETE(request: NextRequest) {
     .eq("id", id)
     .eq("user_id", user.id);
 
-  if (error) {
+  if (error && !isMissingTableError(error.code, error.message)) {
     console.error("[scan_history:DELETE] Supabase delete error:", {
       userId: user.id,
-      hasSession: Boolean(session),
-      authRole: session?.access_token ? "authenticated" : "anon",
       code: error.code,
       message: error.message,
-      details: error.details,
-      hint: error.hint,
     });
     return NextResponse.json(
       { error: `${error.message} (code: ${error.code ?? "unknown"})` },
@@ -245,5 +297,5 @@ export async function DELETE(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({ deleted: true });
+  return NextResponse.json({ deleted: true, savedToCloud: true });
 }

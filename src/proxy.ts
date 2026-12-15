@@ -1,8 +1,34 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  isSessionExpired,
+  parseSessionMeta,
+  SESSION_META_COOKIE,
+} from "@/lib/session-activity";
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/config";
 
 const PUBLIC_AUTH_ROUTES = ["/login", "/signup", "/auth/callback"];
+
+function clearAuthCookiesOnResponse(
+  request: NextRequest,
+  response: NextResponse
+) {
+  for (const cookie of request.cookies.getAll()) {
+    const lower = cookie.name.toLowerCase();
+    if (
+      lower.startsWith("sb-") ||
+      lower.includes("supabase") ||
+      cookie.name === SESSION_META_COOKIE
+    ) {
+      response.cookies.set(cookie.name, "", {
+        path: "/",
+        maxAge: 0,
+        expires: new Date(0),
+        sameSite: "lax",
+      });
+    }
+  }
+}
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -42,10 +68,46 @@ export async function proxy(request: NextRequest) {
     },
   });
 
+  // If returning directly from a logout redirect, keep cookies cleared and let /login render cleanly
+  if (
+    pathname === "/login" &&
+    (request.nextUrl.searchParams.get("loggedOut") === "1" ||
+      request.nextUrl.searchParams.get("reason") === "session_expired" ||
+      request.nextUrl.searchParams.get("reason") === "inactive")
+  ) {
+    clearAuthCookiesOnResponse(request, supabaseResponse);
+    return supabaseResponse;
+  }
+
   // Validate and refresh session strictly on the server
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  // Enforce server-side session inactivity / max-age expiry from smartagri_session_meta
+  const sessionMetaRaw = request.cookies.get(SESSION_META_COOKIE)?.value;
+  const sessionMeta = parseSessionMeta(sessionMetaRaw);
+  if (user && sessionMeta && isSessionExpired(sessionMeta)) {
+    try {
+      await supabase.auth.signOut({ scope: "local" });
+    } catch {
+      // Ignore upstream errors while clearing cookies
+    }
+    if (isApiRoute) {
+      const expiredApi = NextResponse.json(
+        { error: "Session expired due to inactivity." },
+        { status: 401 }
+      );
+      clearAuthCookiesOnResponse(request, expiredApi);
+      return expiredApi;
+    }
+    const expiredUrl = request.nextUrl.clone();
+    expiredUrl.pathname = "/login";
+    expiredUrl.search = "?reason=session_expired";
+    const redirectRes = NextResponse.redirect(expiredUrl);
+    clearAuthCookiesOnResponse(request, redirectRes);
+    return redirectRes;
+  }
 
   if (!user && !isPublicAuthRoute && !isApiRoute) {
     const loginUrl = request.nextUrl.clone();
@@ -54,7 +116,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (user && (pathname === "/login" || pathname === "/signup" || pathname === "/")) {
+  if (
+    user &&
+    (pathname === "/login" || pathname === "/signup" || pathname === "/")
+  ) {
     const dashboardUrl = request.nextUrl.clone();
     dashboardUrl.pathname = "/dashboard";
     dashboardUrl.search = "";

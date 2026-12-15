@@ -15,7 +15,7 @@ export function TopBar() {
     setActiveTab,
     t,
     displayName,
-    signOut,
+    openSignOutModal,
     location,
     selectLocation,
     showToast,
@@ -26,7 +26,7 @@ export function TopBar() {
     [location.city, location.state, location.country].filter(Boolean).join(", ");
 
   return (
-    <header className="sticky top-0 z-30 border-b border-emerald-950/10 bg-white/65 backdrop-blur-2xl backdrop-saturate-[180%] shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.5)] transition-colors duration-300 dark:border-white/10 dark:bg-slate-950/65 dark:shadow-none">
+    <header className="sticky top-0 z-30 border-b border-emerald-950/10 bg-white/95 shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.5)] transition-colors duration-200 md:bg-white/68 md:backdrop-blur-xl md:backdrop-saturate-[160%] dark:border-white/10 dark:bg-[#0D131A]/95 dark:shadow-none md:dark:bg-slate-950/65">
       <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:gap-3 sm:px-6">
         {/* Clickable Mobile Brand Logo + Heading */}
         <Link
@@ -83,14 +83,14 @@ export function TopBar() {
             className="glass-pill relative inline-flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden text-slate-700 hover:text-[#064E3B] dark:text-amber-300"
           >
             <Sun
-              className={`absolute h-4 w-4 transition-all duration-300 ${
+              className={`absolute h-4 w-4 transition-[transform,opacity] duration-200 ease-out ${
                 theme === "dark"
                   ? "rotate-0 scale-100 opacity-100"
                   : "-rotate-90 scale-50 opacity-0"
               }`}
             />
             <Moon
-              className={`absolute h-4 w-4 transition-all duration-300 ${
+              className={`absolute h-4 w-4 transition-[transform,opacity] duration-200 ease-out ${
                 theme === "dark"
                   ? "rotate-90 scale-50 opacity-0"
                   : "rotate-0 scale-100 opacity-100"
@@ -102,7 +102,7 @@ export function TopBar() {
 
           <button
             type="button"
-            onClick={() => void signOut()}
+            onClick={openSignOutModal}
             title={`Sign out (${displayName})`}
             className="glass-pill inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-red-200 hover:bg-red-50/80 hover:text-[#DC2626] dark:text-slate-200 dark:hover:border-red-800 dark:hover:bg-red-950/50 dark:hover:text-red-300"
           >

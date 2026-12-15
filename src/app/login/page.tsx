@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
+  CheckCircle2,
   Clock,
   Eye,
   EyeOff,
@@ -15,6 +16,10 @@ import {
 } from "lucide-react";
 import { AuthSplitShell } from "@/components/auth/AuthSplitShell";
 import { useApp } from "@/context/AppContext";
+import {
+  detectDeviceSummary,
+  writeSessionActivityToBrowser,
+} from "@/lib/session-activity";
 import type { TranslationHelper } from "@/lib/translations";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -41,7 +46,9 @@ function LoginForm() {
 
   const urlError = searchParams.get("error");
   const reason = searchParams.get("reason");
-  const isInactiveLogout = reason === "inactive";
+  const isLoggedOut = searchParams.get("loggedOut") === "1";
+  const isSessionExpired =
+    reason === "session_expired" || reason === "inactive";
 
   const initialError =
     urlError === "supabase_not_configured"
@@ -53,6 +60,7 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(initialError);
 
@@ -81,6 +89,14 @@ function LoginForm() {
         return;
       }
 
+      const now = Date.now();
+      writeSessionActivityToBrowser({
+        loginAt: now,
+        lastActivityAt: now,
+        rememberMe,
+        deviceLabel: detectDeviceSummary(),
+      });
+
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
@@ -93,13 +109,23 @@ function LoginForm() {
 
   return (
     <AuthSplitShell tagline={t.auth.loginTagline}>
-      {isInactiveLogout && (
+      {isLoggedOut && !isSessionExpired && (
+        <div
+          role="status"
+          className="mt-5 flex items-start gap-2.5 rounded-2xl border border-emerald-300/60 bg-emerald-50 px-3.5 py-3 text-xs font-semibold text-[#064E3B] dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-200"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <span>{t.auth.loggedOutNotice}</span>
+        </div>
+      )}
+
+      {isSessionExpired && (
         <div
           role="status"
           className="mt-5 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs font-semibold text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200"
         >
           <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
-          <span>{t.auth.inactiveNotice}</span>
+          <span>{t.auth.sessionExpiredNotice}</span>
         </div>
       )}
 
@@ -130,7 +156,7 @@ function LoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t.auth.emailPlaceholder}
-              className="min-h-[46px] w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-3.5 text-base font-medium text-[var(--input-text)] placeholder:text-[#869B8D] transition focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-emerald-400/20 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20 sm:text-sm"
+              className="min-h-[46px] w-full rounded-2xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-3.5 text-base font-medium text-[var(--input-text)] placeholder:text-[#869B8D] transition-colors focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-white/[0.15] dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20 sm:text-sm"
             />
           </div>
         </div>
@@ -152,7 +178,7 @@ function LoginForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={t.auth.passwordPlaceholder}
-              className="min-h-[46px] w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-12 text-base font-medium text-[var(--input-text)] placeholder:text-[#869B8D] transition focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-emerald-400/20 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20 sm:text-sm"
+              className="min-h-[46px] w-full rounded-2xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-12 text-base font-medium text-[var(--input-text)] placeholder:text-[#869B8D] transition-colors focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-white/[0.15] dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20 sm:text-sm"
             />
             <button
               type="button"
@@ -160,7 +186,7 @@ function LoginForm() {
               aria-label={
                 showPassword ? t.auth.hidePassword : t.auth.showPassword
               }
-              className="absolute right-1 top-1/2 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-lg text-[#6B8273] transition hover:text-[#1B4332] dark:text-slate-400 dark:hover:text-emerald-300"
+              className="absolute right-1 top-1/2 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-xl text-[#6B8273] transition-colors hover:text-[#1B4332] dark:text-slate-400 dark:hover:text-emerald-300"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" />
@@ -171,10 +197,22 @@ function LoginForm() {
           </div>
         </div>
 
+        <label className="flex cursor-pointer items-center gap-2.5 select-none pt-0.5">
+          <input
+            type="checkbox"
+            checked={rememberMe}
+            onChange={(e) => setRememberMe(e.target.checked)}
+            className="h-4 w-4 rounded border-slate-300 text-[#064E3B] focus:ring-emerald-500 dark:border-white/20 dark:bg-[#1A2430]"
+          />
+          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            {t.auth.keepSignedIn}
+          </span>
+        </label>
+
         {errorMsg && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl border border-[#DC2626]/30 bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-semibold text-[#991B1B] dark:border-red-800 dark:bg-red-950/60 dark:text-red-200"
+            className="flex items-start gap-2 rounded-2xl border border-[#DC2626]/30 bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-semibold text-[#991B1B] dark:border-red-800 dark:bg-red-950/60 dark:text-red-200"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
             <span>{errorMsg}</span>

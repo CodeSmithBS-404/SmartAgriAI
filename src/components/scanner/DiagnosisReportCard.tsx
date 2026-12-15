@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import NextImage from "next/image";
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import {
   AlertOctagon,
@@ -11,9 +11,11 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   Download,
   Eye,
+  FileImage,
   FlaskConical,
   GitCompare,
   Leaf,
@@ -23,6 +25,8 @@ import {
   Share2,
   ShieldCheck,
   Sprout,
+  X,
+  ZoomIn,
 } from "lucide-react";
 import { TranslateResultBanner } from "@/components/common/TranslateResultBanner";
 import { useApp } from "@/context/AppContext";
@@ -35,6 +39,15 @@ import {
 } from "@/lib/language";
 import type { DiagnosisReport } from "@/lib/types";
 
+const emptySubscribe = () => () => {};
+function useIsClient(): boolean {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+}
+
 export function DiagnosisReportCard({
   report,
   onTryAnotherPhoto,
@@ -46,11 +59,13 @@ export function DiagnosisReportCard({
   onResetScanner?: () => void;
   onTranslated?: (translated: DiagnosisReport) => void;
 }) {
+  const isClient = useIsClient();
   const { t, language, saveScan, savedScans, askFollowUpInChat, showToast, showError } =
     useApp();
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [translating, setTranslating] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"diagnosis" | "treatment" | "prevention">(
     "diagnosis"
   );
@@ -58,6 +73,15 @@ export function DiagnosisReportCard({
     "organic"
   );
   const [showCompare, setShowCompare] = useState(false);
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxOpen(false);
+    };
+    window.addEventListener("keydown", handleEsc);
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [lightboxOpen]);
 
   const previousMatchingScan = useMemo(() => {
     const currentCrop = (report.cropName || "").toLowerCase().trim();
@@ -180,6 +204,30 @@ export function DiagnosisReportCard({
   const severityLabel =
     SEVERITY_LABELS[language][report.severity] ?? report.severity;
 
+  const partLabel =
+    report.affectedPart === "stem"
+      ? t.scanner.partStem
+      : report.affectedPart === "fruit"
+        ? t.scanner.partFruit
+        : t.scanner.partLeaf;
+
+  const clarityLabel =
+    report.clarityStatus === "lowLight"
+      ? t.scanner.clarityLowLight
+      : report.clarityStatus === "blurry"
+        ? t.scanner.clarityBlurry
+        : report.clarityStatus === "good"
+          ? t.scanner.clarityGood
+          : null;
+
+  const displayImageSrc = report.imageDataUrl
+    ? getOptimizedCloudinaryUrl(report.imageDataUrl, 900)
+    : report.thumbnailUrl
+      ? getOptimizedCloudinaryUrl(report.thumbnailUrl, 600)
+      : "";
+
+  const fullImageSrc = report.imageDataUrl || report.thumbnailUrl || "";
+
   const formattedShareText = [
     t.scanner.shareHeader,
     `${t.scanner.shareCrop}: ${report.cropName}`,
@@ -233,118 +281,186 @@ export function DiagnosisReportCard({
           ? "bg-amber-50 text-amber-900 ring-1 ring-amber-200"
           : "bg-slate-100 text-slate-800 ring-1 ring-slate-200";
 
-    return (
+  return (
     <div className="agri-glass-card animate-fade-slide-up p-5 sm:p-6">
       {translateBanner}
-      {/* Header: Crop Name, Condition Type Badge, Diagnosis & Severity */}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-0.5 text-xs font-bold text-[#064E3B] dark:bg-emerald-950/70 dark:text-emerald-300">
-              <Sprout className="h-3.5 w-3.5 text-[#10B981]" />
-              {report.cropName}
+      {/* Prominent Visual Diagnosis Header (Split Layout: Framed Leaf Photo + Diagnosis Summary) */}
+      <div className="flex flex-col gap-4 border-b border-slate-200/70 pb-5 dark:border-white/[0.08] sm:flex-row sm:items-start">
+        {/* Framed Scanned Leaf Preview */}
+        <div className="shrink-0 sm:w-[220px]">
+          <button
+            type="button"
+            disabled={!displayImageSrc}
+            onClick={() => {
+              if (displayImageSrc) setLightboxOpen(true);
+            }}
+            className="group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 text-left shadow-sm transition-transform duration-200 hover:scale-[1.01] disabled:cursor-default dark:border-white/15 dark:bg-[#1A2430]"
+          >
+            {displayImageSrc ? (
+              <img
+                src={displayImageSrc}
+                alt={`${report.cropName} — ${report.diseaseName}`}
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-slate-400">
+                <FileImage className="h-8 w-8" />
+              </div>
+            )}
+
+            <span className="absolute left-2 top-2 inline-flex max-w-[85%] items-center gap-1 truncate rounded-full bg-black/60 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+              <Sprout className="h-3 w-3 shrink-0 text-emerald-300" />
+              <span className="truncate">
+                {report.cropName} • {partLabel}
+              </span>
             </span>
-            <span
-              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${conditionStyles}`}
-            >
-              {conditionLabel}
+
+            {displayImageSrc && (
+              <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-bold text-white opacity-95 backdrop-blur-sm transition-opacity sm:opacity-80 sm:group-hover:opacity-100">
+                <ZoomIn className="h-3 w-3 text-emerald-300" />
+                <span>{t.scanner.zoomInspectLabel}</span>
+              </span>
+            )}
+          </button>
+
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3 w-3 shrink-0" />
+              {new Date(report.timestamp).toLocaleDateString([], {
+                month: "short",
+                day: "numeric",
+              })}{" "}
+              •{" "}
+              {new Date(report.timestamp).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </span>
+            {clarityLabel && (
+              <span
+                className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
+                  report.clarityStatus === "good"
+                    ? "bg-emerald-500/15 text-[#064E3B] dark:text-emerald-300"
+                    : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                }`}
+              >
+                {clarityLabel}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Diagnosis Headline, Health Pill, Condition & Confidence/Severity */}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold ${severityStyles}`}
+              >
+                {report.isHealthy ? (
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                ) : (
+                  <AlertOctagon className="h-3.5 w-3.5" />
+                )}
+                {report.isHealthy
+                  ? t.scanner.healthStatusHealthy
+                  : `${t.scanner.needsAttentionBadge} • ${severityLabel}`}
+              </span>
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${conditionStyles}`}
+              >
+                {conditionLabel}
+              </span>
+            </div>
+            <span className="text-[11px] font-semibold text-slate-400">
+              {t.scanner.geminiVisionAi}
             </span>
           </div>
+
           <h3 className="mt-2.5 text-xl font-extrabold text-slate-900 dark:text-slate-100">
             {report.diseaseName}
           </h3>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{report.summary}</p>
-        </div>
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            {report.summary}
+          </p>
 
-        <div className="flex flex-col items-end gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold ${severityStyles}`}
-          >
-            {report.isHealthy ? (
-              <CheckCircle2 className="h-3.5 w-3.5" />
-            ) : (
-              <AlertOctagon className="h-3.5 w-3.5" />
-            )}
-            {report.isHealthy
-              ? t.scanner.healthStatusHealthy
-              : `${t.scanner.severity}: ${severityLabel}`}
-          </span>
-          <span className="text-[11px] font-semibold text-slate-400">
-            {t.scanner.geminiVisionAi}
-          </span>
-        </div>
-      </div>
-
-      {/* Confidence % & Visual Affected Severity Gauge */}
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <div className="flex items-center justify-between text-xs font-bold">
-            <span className="text-slate-600 dark:text-slate-400">{t.scanner.confidence}</span>
-            <span className="text-[#064E3B] dark:text-emerald-300">{report.confidence}%</span>
-          </div>
-          <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
-            <motion.div
-              key={`${report.id}-${report.confidence}`}
-              initial={{ width: 0 }}
-              animate={{ width: `${report.confidence}%` }}
-              transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-              className={`h-full rounded-full ${
-                report.isHealthy
-                  ? "bg-gradient-to-r from-[#10B981] to-teal-400"
-                  : "bg-gradient-to-r from-[#064E3B] to-[#10B981]"
-              }`}
-            />
-          </div>
-        </div>
-
-        <div>
-          <div className="flex items-center justify-between text-xs font-bold">
-            <span className="text-slate-600 dark:text-slate-400">
-              {t.scanner.severityMeterLabel}
-            </span>
-            <span
-              className={
-                report.isHealthy
-                  ? "text-emerald-600 dark:text-emerald-400"
-                  : report.severity === "Critical"
-                    ? "text-rose-600 dark:text-rose-400"
-                    : report.severity === "Moderate"
-                      ? "text-amber-600 dark:text-amber-400"
-                      : "text-emerald-600 dark:text-emerald-400"
-              }
-            >
-              {report.isHealthy ? t.scanner.healthStatusHealthy : severityLabel}
-            </span>
-          </div>
-          <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-            {[1, 2, 3].map((step) => {
-              const currentLevel = report.isHealthy
-                ? 0
-                : report.severity === "Low"
-                  ? 1
-                  : report.severity === "Moderate"
-                    ? 2
-                    : 3;
-              const active = step <= currentLevel;
-              const barColor =
-                currentLevel === 3
-                  ? "bg-rose-500"
-                  : currentLevel === 2
-                    ? "bg-amber-500"
-                    : "bg-emerald-500";
-              return (
-                <div
-                  key={step}
-                  className={`h-2.5 rounded-full transition-all duration-500 ${
-                    report.isHealthy && step === 1
-                      ? "bg-emerald-500/50"
-                      : active
-                        ? barColor
-                        : "bg-slate-200/75 dark:bg-slate-800"
+          {/* Confidence % & Visual Affected Severity Gauge */}
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <div className="flex items-center justify-between text-xs font-bold">
+                <span className="text-slate-600 dark:text-slate-400">
+                  {t.scanner.confidence}
+                </span>
+                <span className="text-[#064E3B] dark:text-emerald-300">
+                  {report.confidence}%
+                </span>
+              </div>
+              <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
+                <motion.div
+                  key={`${report.id}-${report.confidence}`}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${report.confidence}%` }}
+                  transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                  className={`h-full rounded-full ${
+                    report.isHealthy
+                      ? "bg-gradient-to-r from-[#10B981] to-teal-400"
+                      : "bg-gradient-to-r from-[#064E3B] to-[#10B981]"
                   }`}
                 />
-              );
-            })}
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between text-xs font-bold">
+                <span className="text-slate-600 dark:text-slate-400">
+                  {t.scanner.severityMeterLabel}
+                </span>
+                <span
+                  className={
+                    report.isHealthy
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : report.severity === "Critical"
+                        ? "text-rose-600 dark:text-rose-400"
+                        : report.severity === "Moderate"
+                          ? "text-amber-600 dark:text-amber-400"
+                          : "text-emerald-600 dark:text-emerald-400"
+                  }
+                >
+                  {report.isHealthy ? t.scanner.healthStatusHealthy : severityLabel}
+                </span>
+              </div>
+              <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                {[1, 2, 3].map((step) => {
+                  const currentLevel = report.isHealthy
+                    ? 0
+                    : report.severity === "Low"
+                      ? 1
+                      : report.severity === "Moderate"
+                        ? 2
+                        : 3;
+                  const active = step <= currentLevel;
+                  const barColor =
+                    currentLevel === 3
+                      ? "bg-rose-500"
+                      : currentLevel === 2
+                        ? "bg-amber-500"
+                        : "bg-emerald-500";
+                  return (
+                    <div
+                      key={step}
+                      className={`h-2.5 rounded-full transition-colors duration-300 ${
+                        report.isHealthy && step === 1
+                          ? "bg-emerald-500/50"
+                          : active
+                            ? barColor
+                            : "bg-slate-200/75 dark:bg-slate-800"
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -382,13 +498,15 @@ export function DiagnosisReportCard({
             <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div className="flex items-center gap-2.5 rounded-xl border border-white/60 bg-white/70 p-2.5 dark:border-white/10 dark:bg-slate-900/60">
                 <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
-                  <NextImage
-                    src={getOptimizedCloudinaryUrl(previousMatchingScan.imageDataUrl, 160)}
+                  <img
+                    src={getOptimizedCloudinaryUrl(
+                      previousMatchingScan.thumbnailUrl ||
+                        previousMatchingScan.imageDataUrl,
+                      160
+                    )}
                     alt={previousMatchingScan.diseaseName}
-                    fill
-                    sizes="48px"
-                    unoptimized={previousMatchingScan.imageDataUrl.startsWith("data:")}
-                    className="object-cover"
+                    loading="lazy"
+                    className="h-full w-full object-cover"
                   />
                 </div>
                 <div className="min-w-0">
@@ -409,13 +527,14 @@ export function DiagnosisReportCard({
 
               <div className="flex items-center gap-2.5 rounded-xl border border-emerald-400/50 bg-emerald-500/10 p-2.5 dark:bg-emerald-500/15">
                 <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800">
-                  <NextImage
-                    src={getOptimizedCloudinaryUrl(report.imageDataUrl, 160)}
+                  <img
+                    src={getOptimizedCloudinaryUrl(
+                      report.thumbnailUrl || report.imageDataUrl,
+                      160
+                    )}
                     alt={report.diseaseName}
-                    fill
-                    sizes="48px"
-                    unoptimized={report.imageDataUrl.startsWith("data:")}
-                    className="object-cover"
+                    loading="lazy"
+                    className="h-full w-full object-cover"
                   />
                 </div>
                 <div className="min-w-0">
@@ -670,7 +789,7 @@ export function DiagnosisReportCard({
           <button
             type="button"
             onClick={onResetScanner ?? onTryAnotherPhoto}
-            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-white/40 bg-white/25 px-5 py-3 text-xs font-bold text-[#064E3B] shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-inset ring-white/30 backdrop-blur-xl transition-all hover:bg-white/45 active:scale-[0.97] dark:border-white/15 dark:bg-slate-900/45 dark:text-emerald-200 dark:ring-white/10 dark:hover:bg-slate-900/65 sm:text-sm"
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-white/40 bg-white/25 px-5 py-3 text-xs font-bold text-[#064E3B] shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-inset ring-white/30 transition-[transform,background-color] duration-200 hover:bg-white/45 active:scale-[0.97] md:backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/45 dark:text-emerald-200 dark:ring-white/10 dark:hover:bg-slate-900/65 sm:text-sm"
           >
             <RotateCcw className="h-4 w-4 shrink-0 text-[#10B981]" />
             <span>
@@ -679,6 +798,58 @@ export function DiagnosisReportCard({
           </button>
         </div>
       )}
+
+      {/* Portal: Full-Screen Image Inspection Lightbox */}
+      {isClient &&
+        lightboxOpen &&
+        fullImageSrc &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setLightboxOpen(false)}
+            className="fixed inset-0 z-[110] flex flex-col items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="animate-glass-modal relative flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-[28px] border border-white/15 bg-[#0D131A] shadow-2xl"
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3 text-white">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-extrabold">
+                    {report.cropName} — {report.diseaseName}
+                  </p>
+                  <p className="text-[11px] font-semibold text-emerald-300">
+                    {report.confidence}% {t.scanner.shareConfidence} •{" "}
+                    {report.isHealthy ? t.scanner.healthStatusHealthy : severityLabel} •{" "}
+                    {new Date(report.timestamp).toLocaleString()}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(false)}
+                  aria-label={t.common.dismiss}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="flex flex-1 items-center justify-center overflow-auto bg-black/40 p-3">
+                <img
+                  src={fullImageSrc}
+                  alt={`${report.cropName} — ${report.diseaseName}`}
+                  className="max-h-[70dvh] max-w-full rounded-xl object-contain"
+                />
+              </div>
+
+              <div className="border-t border-white/10 px-4 py-2 text-center text-[11px] font-medium text-slate-400">
+                {t.scanner.lightboxHint}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

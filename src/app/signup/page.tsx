@@ -17,6 +17,10 @@ import {
 import { AuthSplitShell } from "@/components/auth/AuthSplitShell";
 import { LocationAutocomplete } from "@/components/common/LocationAutocomplete";
 import { useApp } from "@/context/AppContext";
+import {
+  detectDeviceSummary,
+  writeSessionActivityToBrowser,
+} from "@/lib/session-activity";
 import type { TranslationHelper } from "@/lib/translations";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -103,6 +107,13 @@ export default function SignupPage() {
       }
 
       if (data.session && data.user) {
+        const now = Date.now();
+        writeSessionActivityToBrowser({
+          loginAt: now,
+          lastActivityAt: now,
+          rememberMe: true,
+          deviceLabel: detectDeviceSummary(),
+        });
         await supabase.from("profiles").upsert({
           id: data.user.id,
           full_name: cleanName,

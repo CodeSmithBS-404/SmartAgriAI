@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { InactivityGuard } from "@/components/auth/InactivityGuard";
+import { SignOutModal } from "@/components/auth/SignOutModal";
 import { AgriMotionBackground } from "@/components/common/AgriMotionBackground";
 import { useApp } from "@/context/AppContext";
 import { computeCropStageMetrics } from "@/lib/crop-stages";
@@ -111,7 +112,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     savedScans,
     authUser,
     displayName,
-    signOut,
+    openSignOutModal,
     toast,
     clearError,
   } = useApp();
@@ -140,6 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       className="relative flex min-h-[100dvh] max-w-full overflow-x-hidden bg-[#E8F3EC] text-slate-900 dark:bg-[#070B0E] dark:text-slate-50"
     >
       <InactivityGuard />
+      <SignOutModal />
       {/* Desktop Pinned Floating-Rail Sidebar (w-[256px] expanded / w-[76px] icon rail) */}
       <aside
         className={`fixed left-0 top-0 z-30 hidden h-[100dvh] md:flex md:flex-col md:border-r md:border-emerald-950/10 md:bg-white/90 md:text-slate-800 md:backdrop-blur-xl md:transition-[width] md:duration-200 md:ease-out dark:md:border-white/[0.08] dark:md:bg-[#0D131A]/95 dark:md:text-slate-100 ${
@@ -305,7 +307,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {authUser && (
                 <button
                   type="button"
-                  onClick={() => void signOut()}
+                  onClick={openSignOutModal}
                   title={displayName}
                   className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-700 transition-colors hover:bg-rose-50 hover:text-rose-700 active:scale-[0.97] dark:border-white/[0.15] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
                 >
@@ -330,6 +332,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Sun className="h-4 w-4 text-amber-500" />
               )}
             </button>
+            {authUser && (
+              <button
+                type="button"
+                onClick={openSignOutModal}
+                title={t.common.signOut}
+                aria-label={t.common.signOut}
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-950/10 bg-white/85 text-slate-700 transition-colors hover:bg-rose-50 hover:text-rose-700 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            )}
           </div>
         )}
       </aside>

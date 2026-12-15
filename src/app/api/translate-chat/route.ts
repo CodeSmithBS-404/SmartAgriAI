@@ -95,11 +95,47 @@ ${languageRule}`;
       translatedChips?: string[];
     };
 
+    if (!parsed || typeof parsed !== "object" || !parsed.translations) {
+      return NextResponse.json(
+        { error: "Translation service returned an invalid format. Please retry." },
+        { status: 502 }
+      );
+    }
+
+    const expectsDevanagari = targetLanguage.toLowerCase().includes("hindi");
+    const expectsBengali = targetLanguage.toLowerCase().includes("bengali");
+
     const translations: Record<string, string> = {};
     for (const item of items) {
-      const val = parsed.translations?.[item.id];
-      translations[item.id] =
-        typeof val === "string" && val.trim() ? val.trim() : item.text;
+      const val = parsed.translations[item.id];
+      if (typeof val !== "string" || !val.trim()) {
+        return NextResponse.json(
+          { error: "Translation service returned incomplete messages. Please retry." },
+          { status: 502 }
+        );
+      }
+      const trimmedVal = val.trim();
+      if (
+        expectsDevanagari &&
+        /[a-zA-Z]{4,}/.test(item.text) &&
+        !/[\u0900-\u097F]/.test(trimmedVal)
+      ) {
+        return NextResponse.json(
+          { error: "Hindi translation check failed. Please retry." },
+          { status: 502 }
+        );
+      }
+      if (
+        expectsBengali &&
+        /[a-zA-Z]{4,}/.test(item.text) &&
+        !/[\u0980-\u09FF]/.test(trimmedVal)
+      ) {
+        return NextResponse.json(
+          { error: "Bengali translation check failed. Please retry." },
+          { status: 502 }
+        );
+      }
+      translations[item.id] = trimmedVal;
     }
 
     const translatedChips = chips.map((c, idx) => {

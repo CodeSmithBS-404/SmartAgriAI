@@ -49,7 +49,7 @@ import { useApp } from "@/context/AppContext";
 import { computeCropStageMetrics } from "@/lib/crop-stages";
 import { LANGUAGE_LABELS } from "@/lib/i18n";
 import { getTargetLanguageLabel } from "@/lib/language";
-import { createTranslator } from "@/lib/translations";
+import { createTranslator, translateFor } from "@/lib/translations";
 import type { ChatMessage, ChatSession, Language } from "@/lib/types";
 
 const emptySubscribe = () => () => {};
@@ -349,6 +349,11 @@ export function AgronomistChatView() {
   } = useApp();
 
   const tChat = useMemo(() => createTranslator(chatLanguage), [chatLanguage]);
+  const chatTr = useCallback(
+    (key: string, vars?: Record<string, string | number>) =>
+      translateFor(key, chatLanguage, vars),
+    [chatLanguage]
+  );
 
   const [desktopRailOpen, setDesktopRailOpen] = useState(true);
   const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
@@ -456,9 +461,8 @@ export function AgronomistChatView() {
     [activeCrop.cropId, activeCrop.sowingDate, activeCrop.stageKey]
   );
 
-  const cropNameGlobal = t.cropStage[`crop_${activeCrop.cropId}`];
-  const stageNameGlobal = t.cropStage[`stage_${stageMetrics.effectiveStage}`];
-  const cropNameChat = tChat.cropStage[`crop_${activeCrop.cropId}`];
+  const cropNameChat = chatTr(`cropStage.crop_${activeCrop.cropId}`);
+  const stageNameChat = chatTr(`cropStage.stage_${stageMetrics.effectiveStage}`);
   const tempVal = Math.round(weather?.currentTemp ?? 26);
   const rainVal = Math.round(weather?.rainRiskPercent ?? 20);
 
@@ -574,6 +578,7 @@ export function AgronomistChatView() {
           signal,
           body: JSON.stringify({
             messages: pending,
+            followUpChips,
             targetLanguage: getTargetLanguageLabel(targetLang),
           }),
         });
@@ -618,7 +623,10 @@ export function AgronomistChatView() {
         ) {
           return;
         }
-        console.warn("[AgriCopilot] Auto-convert warning:", err);
+        const msg =
+          err instanceof Error ? err.message : "Failed to translate chat.";
+        console.warn("[AgriCopilot] Auto-convert error:", msg);
+        showError(msg);
       } finally {
         if (inFlightBatchRef.current === batchKey) {
           inFlightBatchRef.current = "";
@@ -628,7 +636,7 @@ export function AgronomistChatView() {
         }
       }
     },
-    [setChatTranslations]
+    [followUpChips, setChatTranslations, showError]
   );
 
   useEffect(() => {
@@ -1074,7 +1082,7 @@ export function AgronomistChatView() {
                               onClick={(e) =>
                                 openRowMenu(e, session, isMobileDrawer)
                               }
-                              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all ${
+                              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
                                 isActive || isMenuOpen
                                   ? "opacity-100"
                                   : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
@@ -1197,13 +1205,13 @@ export function AgronomistChatView() {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <h1 className="truncate text-base font-extrabold text-slate-900 dark:text-slate-50 sm:text-lg">
-                      {t.chat.title}
+                      {chatTr("chat.title")}
                     </h1>
                     {translatingChat && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-[#064E3B] dark:text-emerald-300">
                         <Loader2 className="h-3 w-3 animate-spin" />
                         <span className="hidden sm:inline">
-                          {tChat("chat.convertingChat", {
+                          {chatTr("chat.convertingChat", {
                             lang: LANGUAGE_LABELS[chatLanguage].native,
                           })}
                         </span>
@@ -1221,7 +1229,7 @@ export function AgronomistChatView() {
                     </span>
                     <span className="inline-flex items-center gap-1 text-[#064E3B] dark:text-emerald-300">
                       <Sprout className="h-3 w-3" />
-                      {cropNameGlobal} ({stageNameGlobal})
+                      {cropNameChat} ({stageNameChat})
                     </span>
                     <span className="text-slate-300 dark:text-slate-600">
                       •
@@ -1242,8 +1250,8 @@ export function AgronomistChatView() {
                   type="button"
                   aria-haspopup="listbox"
                   aria-expanded={langMenuOpen}
-                  aria-label={t.chat.chatLanguage}
-                  title={t.chat.chatLanguage}
+                  aria-label={chatTr("chat.chatLanguage")}
+                  title={chatTr("chat.chatLanguage")}
                   onClick={() => {
                     if (!langMenuOpen && langBtnRef.current) {
                       const rect = langBtnRef.current.getBoundingClientRect();
@@ -1258,7 +1266,7 @@ export function AgronomistChatView() {
                 >
                   <Globe className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span className="hidden text-[10px] font-semibold text-slate-500 dark:text-slate-400 md:inline">
-                    {t.chat.chatLanguage}:
+                    {chatTr("chat.chatLanguage")}:
                   </span>
                   <span>{LANGUAGE_LABELS[chatLanguage].native}</span>
                   <ChevronDown
@@ -1274,7 +1282,7 @@ export function AgronomistChatView() {
                   className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/12 px-3.5 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
                 >
                   <MessageSquarePlus className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">{t.chat.newChat}</span>
+                  <span className="hidden sm:inline">{chatTr("chat.newChat")}</span>
                 </button>
 
                 {visibleMessages.length > 0 && (
@@ -1290,7 +1298,7 @@ export function AgronomistChatView() {
                     className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10"
                   >
                     <Share2 className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">{t.chat.shareChat}</span>
+                    <span className="hidden sm:inline">{chatTr("chat.shareChat")}</span>
                   </button>
                 )}
               </div>

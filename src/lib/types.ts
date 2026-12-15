@@ -86,9 +86,18 @@ export interface TreatmentPlan {
 export interface DiagnosisReport {
   id: string;
   timestamp: string;
+  updatedAt?: string;
+  title?: string;
   language?: Language;
   imageDataUrl: string;
+  thumbnailUrl?: string;
+  cloudinaryPublicId?: string;
+  clarityStatus?: "good" | "lowLight" | "blurry";
+  affectedPart?: string;
+  pinned?: boolean;
   savedToHistory?: boolean;
+  savedToCloud?: boolean;
+  cloudError?: string;
   isPlant: boolean;
   detectedObject?: string;
   nonPlantMessage?: string;

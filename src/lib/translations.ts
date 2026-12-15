@@ -80,6 +80,21 @@ export interface Translations {
     recentCropsLabel: string;
     allSupportedCropsLabel: string;
     customCropInsightBadge: string;
+    cropPlaceSearchPlaceholder: string;
+    liveRateTitle: string;
+    exactMandiMatch: string;
+    districtApmcMatch: string;
+    stateRegionalMatch: string;
+    noLiveRateMatch: string;
+    noLiveRateDesc: string;
+    arrivalDateLabel: string;
+    minMaxRangeLabel: string;
+    nearbyMandisTitle: string;
+    calculateProfitCta: string;
+    findColdStorageCta: string;
+    askCopilotRateCta: string;
+    rateLookupLoading: string;
+    awayKm: string;
   };
   smartSuggestions: {
     title: string;
@@ -477,6 +492,22 @@ export interface Translations {
     severityWorsened: string;
     severityUnchanged: string;
     saveSummary: string;
+    newScanBtn: string;
+    searchScansPlaceholder: string;
+    noSavedScansShort: string;
+    savedScansCount: string;
+    zoomInspectLabel: string;
+    cropAndPartLabel: string;
+    pinScan: string;
+    unpinScan: string;
+    renameScan: string;
+    moreScanActions: string;
+    showScanSidebar: string;
+    hideScanSidebar: string;
+    clearAllScansBtn: string;
+    confirmClearAllScans: string;
+    lightboxHint: string;
+    needsAttentionBadge: string;
   };
   advisor: {
     title: string;
@@ -702,6 +733,25 @@ export interface Translations {
     langEn: string;
     langHi: string;
     langBn: string;
+    sessionTitle: string;
+    sessionStatusActive: string;
+    signedInAtLabel: string;
+    lastActiveLabel: string;
+    deviceLabel: string;
+    idlePolicyLabel: string;
+    idlePolicyStandard: string;
+    idlePolicyExtended: string;
+    signOutAllBtn: string;
+    activeDurationLabel: string;
+    storageTabScans: string;
+    storageTabChats: string;
+    syncCloudLocal: string;
+    syncLocalOnly: string;
+    syncSyncing: string;
+    refreshSyncBtn: string;
+    viewFullReportBtn: string;
+    openChatBtn: string;
+    noSavedChatsMsg: string;
   };
   inactivity: {
     title: string;
@@ -755,6 +805,18 @@ export interface Translations {
     feature3Title: string;
     feature3Desc: string;
     backHome: string;
+    keepSignedIn: string;
+    loggedOutNotice: string;
+    sessionExpiredNotice: string;
+    signOutModalTitle: string;
+    signOutModalSubtitle: string;
+    signOutConfirmBtn: string;
+    signOutAllDevicesBtn: string;
+    signingOutLabel: string;
+    activeForLabel: string;
+    lastActivityLabel: string;
+    tabSignIn: string;
+    tabCreateAccount: string;
   };
   storage: {
     title: string;
@@ -994,6 +1056,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       recentCropsLabel: "Recent",
       allSupportedCropsLabel: "Crops & Live Mandi Commodities",
       customCropInsightBadge: "Regional Profile",
+      cropPlaceSearchPlaceholder: "Try: Potato from Panjipara, Paddy in Siliguri...",
+      liveRateTitle: "Live Mandi Rate Lookup",
+      exactMandiMatch: "Exact Mandi Match",
+      districtApmcMatch: "Nearest APMC (~{km} km)",
+      stateRegionalMatch: "State / Regional APMC",
+      noLiveRateMatch: "No Live APMC Data Today",
+      noLiveRateDesc: "AGMARKNET reported 0 live rows for {crop} near {place} today. Closest available markets are listed below.",
+      arrivalDateLabel: "Arrival Date",
+      minMaxRangeLabel: "Min–Max Spread",
+      nearbyMandisTitle: "Nearby Mandi Comparisons",
+      calculateProfitCta: "Calculate Profit →",
+      findColdStorageCta: "Cold Storage near {place} →",
+      askCopilotRateCta: "Ask Agri Copilot →",
+      rateLookupLoading: "Checking live AGMARKNET rates...",
+      awayKm: "{km} km away",
     },
     smartSuggestions: {
       title: "Smart Suggestions",
@@ -1419,6 +1496,22 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       severityWorsened: "Severity worsened vs. last scan",
       severityUnchanged: "Severity unchanged vs. last scan",
       saveSummary: "Save Summary",
+      newScanBtn: "New Scan",
+      searchScansPlaceholder: "Search scans...",
+      noSavedScansShort: "No saved scans yet",
+      savedScansCount: "{count} saved scans",
+      zoomInspectLabel: "Zoom / Inspect",
+      cropAndPartLabel: "Crop & Part",
+      pinScan: "Pin Scan",
+      unpinScan: "Unpin",
+      renameScan: "Rename",
+      moreScanActions: "Scan options",
+      showScanSidebar: "Open scan history",
+      hideScanSidebar: "Collapse scan history",
+      clearAllScansBtn: "Clear All",
+      confirmClearAllScans: "Confirm Clear",
+      lightboxHint: "Click outside or press Esc to close",
+      needsAttentionBadge: "Needs Attention",
     },
     advisor: {
       title: "Precision Crop, Soil & Fertilizer Advisor",
@@ -1658,6 +1751,25 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       langEn: "English",
       langHi: "हिन्दी (Hindi)",
       langBn: "বাংলা (Bengali)",
+      sessionTitle: "Session & Security Activity",
+      sessionStatusActive: "Active",
+      signedInAtLabel: "Signed In",
+      lastActiveLabel: "Last Active",
+      deviceLabel: "Device & Browser",
+      idlePolicyLabel: "Auto-Logout Policy",
+      idlePolicyStandard: "2h idle or 12h max session",
+      idlePolicyExtended: "24h idle or 7-day extended session",
+      signOutAllBtn: "Sign Out All Devices",
+      activeDurationLabel: "Active Duration",
+      storageTabScans: "Saved Leaf Scans",
+      storageTabChats: "Saved Agri Copilot Chats",
+      syncCloudLocal: "Cloud + Local Synced",
+      syncLocalOnly: "Saved Locally (Check Supabase Schema)",
+      syncSyncing: "Syncing storage...",
+      refreshSyncBtn: "Refresh Sync",
+      viewFullReportBtn: "View Full Report",
+      openChatBtn: "Open Chat",
+      noSavedChatsMsg: "No saved Agri Copilot chats yet.",
     },
     inactivity: {
       title: "Session Expiring Soon",
@@ -1720,6 +1832,18 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       feature3Title: "Multilingual Agronomist",
       feature3Desc: "Fluent guidance in English, Hindi & Bengali",
       backHome: "Back to Home",
+      keepSignedIn: "Keep me signed in (up to 7 days)",
+      loggedOutNotice: "You have signed out safely.",
+      sessionExpiredNotice: "Your session expired due to inactivity. Please sign in again.",
+      signOutModalTitle: "Sign out of SmartAgri AI?",
+      signOutModalSubtitle: "Review your current session before ending access on this browser.",
+      signOutConfirmBtn: "Sign Out",
+      signOutAllDevicesBtn: "Sign Out All Devices",
+      signingOutLabel: "Signing out...",
+      activeForLabel: "Active for {duration}",
+      lastActivityLabel: "Last activity",
+      tabSignIn: "Sign In",
+      tabCreateAccount: "Create Account",
     },
     storage: {
       title: "Post-Harvest & Cold Storage Hub",
@@ -1975,6 +2099,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       recentCropsLabel: "हालिया",
       allSupportedCropsLabel: "फसलें व लाइव मंडी जिंस",
       customCropInsightBadge: "क्षेत्रीय प्रोफ़ाइल",
+      cropPlaceSearchPlaceholder: "आज़माएं: Potato from Panjipara, Siliguri में धान...",
+      liveRateTitle: "लाइव मंडी भाव खोज",
+      exactMandiMatch: "सटीक मंडी मिलान",
+      districtApmcMatch: "नज़दीकी APMC (~{km} किमी)",
+      stateRegionalMatch: "राज्य / क्षेत्रीय APMC",
+      noLiveRateMatch: "आज लाइव APMC डेटा उपलब्ध नहीं",
+      noLiveRateDesc: "AGMARKNET पर आज {place} के पास {crop} की कोई लाइव प्रविष्टि नहीं मिली। नज़दीकी उपलब्ध मंडियाँ नीचे देखें।",
+      arrivalDateLabel: "आवक तिथि",
+      minMaxRangeLabel: "न्यूनतम–अधिकतम अंतर",
+      nearbyMandisTitle: "नज़दीकी मंडी तुलना",
+      calculateProfitCta: "लाभ की गणना करें →",
+      findColdStorageCta: "{place} के पास कोल्ड स्टोरेज →",
+      askCopilotRateCta: "एग्री कोपायलट से पूछें →",
+      rateLookupLoading: "लाइव AGMARKNET भाव जांचे जा रहे हैं...",
+      awayKm: "{km} किमी दूर",
     },
     smartSuggestions: {
       title: "स्मार्ट सुझाव",
@@ -2400,6 +2539,22 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       severityWorsened: "पिछले स्कैन की तुलना में गंभीरता बढ़ी",
       severityUnchanged: "पिछले स्कैन जैसी ही स्थिति",
       saveSummary: "सारांश सहेजें",
+      newScanBtn: "नया स्कैन",
+      searchScansPlaceholder: "स्कैन खोजें...",
+      noSavedScansShort: "अभी कोई सहेजा गया स्कैन नहीं",
+      savedScansCount: "{count} सहेजे गए स्कैन",
+      zoomInspectLabel: "ज़ूम / जांचें",
+      cropAndPartLabel: "फसल व भाग",
+      pinScan: "पिन करें",
+      unpinScan: "पिन हटाएं",
+      renameScan: "नाम बदलें",
+      moreScanActions: "स्कैन विकल्प",
+      showScanSidebar: "स्कैन इतिहास खोलें",
+      hideScanSidebar: "स्कैन इतिहास समेटें",
+      clearAllScansBtn: "सभी हटाएं",
+      confirmClearAllScans: "पुष्टि करें",
+      lightboxHint: "बंद करने के लिए बाहर क्लिक करें या Esc दबाएं",
+      needsAttentionBadge: "ध्यान दें",
     },
     advisor: {
       title: "सटीक फसल, मिट्टी और उर्वरक सलाहकार",
@@ -2637,6 +2792,25 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       langEn: "English (अंग्रेज़ी)",
       langHi: "हिन्दी (Hindi)",
       langBn: "বাংলা (Bengali)",
+      sessionTitle: "सत्र और सुरक्षा गतिविधि",
+      sessionStatusActive: "सक्रिय",
+      signedInAtLabel: "साइन इन समय",
+      lastActiveLabel: "अंतिम सक्रियता",
+      deviceLabel: "डिवाइस व ब्राउज़र",
+      idlePolicyLabel: "ऑटो-लॉगआउट नीति",
+      idlePolicyStandard: "2 घंटे निष्क्रियता या 12 घंटे अधिकतम सत्र",
+      idlePolicyExtended: "24 घंटे निष्क्रियता या 7-दिन का विस्तारित सत्र",
+      signOutAllBtn: "सभी डिवाइस से साइन आउट करें",
+      activeDurationLabel: "सक्रिय अवधि",
+      storageTabScans: "सहेजे गए पत्ती स्कैन",
+      storageTabChats: "सहेजी गई एग्री कोपायलट चैट",
+      syncCloudLocal: "क्लाउड + लोकल सिंक",
+      syncLocalOnly: "स्थानीय रूप से सहेजा गया (Supabase स्कीमा जांचें)",
+      syncSyncing: "स्टोरेज सिंक हो रहा है...",
+      refreshSyncBtn: "सिंक रीफ्रेश",
+      viewFullReportBtn: "पूरी रिपोर्ट देखें",
+      openChatBtn: "चैट खोलें",
+      noSavedChatsMsg: "अभी कोई सहेजी गई एग्री कोपायलट चैट नहीं है।",
     },
     inactivity: {
       title: "सत्र जल्द समाप्त होने वाला है",
@@ -2699,6 +2873,18 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       feature3Title: "बहुभाषी कृषि सलाहकार",
       feature3Desc: "अंग्रेज़ी, हिन्दी और बांग्ला में सटीक सलाह",
       backHome: "होम पर लौटें",
+      keepSignedIn: "मुझे साइन इन रखें (7 दिनों तक)",
+      loggedOutNotice: "आप सुरक्षित रूप से साइन आउट हो गए हैं।",
+      sessionExpiredNotice: "निष्क्रियता के कारण आपका सत्र समाप्त हो गया। कृपया पुनः साइन इन करें।",
+      signOutModalTitle: "SmartAgri AI से साइन आउट करें?",
+      signOutModalSubtitle: "इस ब्राउज़र पर सत्र समाप्त करने से पहले अपनी वर्तमान स्थिति देखें।",
+      signOutConfirmBtn: "साइन आउट करें",
+      signOutAllDevicesBtn: "सभी डिवाइस से साइन आउट करें",
+      signingOutLabel: "साइन आउट हो रहा है...",
+      activeForLabel: "{duration} से सक्रिय",
+      lastActivityLabel: "अंतिम गतिविधि",
+      tabSignIn: "साइन इन",
+      tabCreateAccount: "खाता बनाएं",
     },
     storage: {
       title: "कटाई-पश्चात प्रबंधन एवं कोल्ड स्टोरेज",
@@ -2953,6 +3139,21 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       recentCropsLabel: "সাম্প্রতিক",
       allSupportedCropsLabel: "ফসল ও লাইভ মান্ডি পণ্য",
       customCropInsightBadge: "আঞ্চলিক প্রোফাইল",
+      cropPlaceSearchPlaceholder: "লিখুন: Potato from Panjipara, Siliguri-তে ধান...",
+      liveRateTitle: "লাইভ মান্ডি দর অনুসন্ধান",
+      exactMandiMatch: "সঠিক মান্ডি মিল",
+      districtApmcMatch: "নিকটতম APMC (~{km} কিমি)",
+      stateRegionalMatch: "রাজ্য / আঞ্চলিক APMC",
+      noLiveRateMatch: "আজ লাইভ APMC তথ্য নেই",
+      noLiveRateDesc: "আজ {place}-এর কাছে {crop}-এর জন্য AGMARKNET-এ কোনো লাইভ দর পাওয়া যায়নি। নিকটবর্তী বাজারগুলো নিচে দেখানো হলো।",
+      arrivalDateLabel: "আগমনের তারিখ",
+      minMaxRangeLabel: "সর্বনিম্ন–সর্বোচ্চ পরিসর",
+      nearbyMandisTitle: "নিকটবর্তী মান্ডি তুলনা",
+      calculateProfitCta: "লাভ হিসাব করুন →",
+      findColdStorageCta: "{place}-এর কাছে হিমঘর →",
+      askCopilotRateCta: "এগ্রি কোপাইলটকে জিজ্ঞাসা করুন →",
+      rateLookupLoading: "লাইভ AGMARKNET দর যাচাই হচ্ছে...",
+      awayKm: "{km} কিমি দূরে",
     },
     smartSuggestions: {
       title: "স্মার্ট পরামর্শ",
@@ -3380,6 +3581,22 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       severityWorsened: "পূর্বের স্ক্যানের চেয়ে তীব্রতা বেড়েছে",
       severityUnchanged: "পূর্বের স্ক্যানের মতোই অবস্থা",
       saveSummary: "সারসংক্ষেপ সংরক্ষণ",
+      newScanBtn: "নতুন স্ক্যান",
+      searchScansPlaceholder: "স্ক্যান খুঁজুন...",
+      noSavedScansShort: "এখনো কোনো সংরক্ষিত স্ক্যান নেই",
+      savedScansCount: "{count}টি সংরক্ষিত স্ক্যান",
+      zoomInspectLabel: "জুম / দেখুন",
+      cropAndPartLabel: "ফসল ও অংশ",
+      pinScan: "পিন করুন",
+      unpinScan: "আনপিন",
+      renameScan: "নাম বদলান",
+      moreScanActions: "স্ক্যান বিকল্প",
+      showScanSidebar: "স্ক্যান ইতিহাস খুলুন",
+      hideScanSidebar: "স্ক্যান ইতিহাস ছোট করুন",
+      clearAllScansBtn: "সব মুছুন",
+      confirmClearAllScans: "নিশ্চিত করুন",
+      lightboxHint: "বন্ধ করতে বাইরে ক্লিক করুন বা Esc চাপুন",
+      needsAttentionBadge: "যত্ন প্রয়োজন",
     },
     advisor: {
       title: "নির্ভুল ফসল, মাটি ও সার পরামর্শদাতা",
@@ -3617,6 +3834,25 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       langEn: "English (ইংরেজি)",
       langHi: "हिन्दी (Hindi)",
       langBn: "বাংলা (Bengali)",
+      sessionTitle: "সেশন ও নিরাপত্তা কার্যকলাপ",
+      sessionStatusActive: "সক্রিয়",
+      signedInAtLabel: "সাইন ইন সময়",
+      lastActiveLabel: "সর্বশেষ সক্রিয়",
+      deviceLabel: "ডিভাইস ও ব্রাউজার",
+      idlePolicyLabel: "অটো-লগআউট নীতি",
+      idlePolicyStandard: "২ ঘণ্টা নিষ্ক্রিয়তা বা সর্বোচ্চ ১২ ঘণ্টা সেশন",
+      idlePolicyExtended: "২৪ ঘণ্টা নিষ্ক্রিয়তা বা ৭ দিনের সেশন",
+      signOutAllBtn: "সব ডিভাইস থেকে সাইন আউট করুন",
+      activeDurationLabel: "সক্রিয় সময়কাল",
+      storageTabScans: "সংরক্ষিত পাতার স্ক্যান",
+      storageTabChats: "সংরক্ষিত এগ্রি কোপাইলট চ্যাট",
+      syncCloudLocal: "ক্লাউড + লোকাল সিঙ্ক",
+      syncLocalOnly: "স্থানীয়ভাবে সংরক্ষিত (Supabase স্কিমা দেখুন)",
+      syncSyncing: "স্টোরেজ সিঙ্ক হচ্ছে...",
+      refreshSyncBtn: "সিঙ্ক রিফ্রেশ",
+      viewFullReportBtn: "সম্পূর্ণ রিপোর্ট দেখুন",
+      openChatBtn: "চ্যাট খুলুন",
+      noSavedChatsMsg: "এখনো কোনো সংরক্ষিত এগ্রি কোপাইলট চ্যাট নেই।",
     },
     inactivity: {
       title: "সেশন শীঘ্রই শেষ হবে",
@@ -3679,6 +3915,18 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       feature3Title: "বহুভাষিক কৃষি বিশেষজ্ঞ",
       feature3Desc: "ইংরেজি, হিন্দি ও বাংলায় সঠিক পরামর্শ",
       backHome: "হোমে ফিরুন",
+      keepSignedIn: "আমাকে সাইন ইন রাখুন (৭ দিন পর্যন্ত)",
+      loggedOutNotice: "আপনি নিরাপদে সাইন আউট হয়েছেন।",
+      sessionExpiredNotice: "নিষ্ক্রিয়তার কারণে আপনার সেশন শেষ হয়েছে। অনুগ্রহ করে আবার সাইন ইন করুন।",
+      signOutModalTitle: "SmartAgri AI থেকে সাইন আউট করবেন?",
+      signOutModalSubtitle: "এই ব্রাউজারে সেশন শেষ করার আগে আপনার বর্তমান তথ্য দেখুন।",
+      signOutConfirmBtn: "সাইন আউট",
+      signOutAllDevicesBtn: "সব ডিভাইস থেকে সাইন আউট করুন",
+      signingOutLabel: "সাইন আউট হচ্ছে...",
+      activeForLabel: "{duration} ধরে সক্রিয়",
+      lastActivityLabel: "সর্বশেষ কার্যকলাপ",
+      tabSignIn: "সাইন ইন",
+      tabCreateAccount: "অ্যাকাউন্ট তৈরি",
     },
     storage: {
       title: "ফসল-পরবর্তী ব্যবস্থাপনা ও হিমঘর",
@@ -3882,16 +4130,24 @@ function interpolate(
   );
 }
 
+export function translateFor(
+  key: string,
+  language: Language,
+  vars?: Record<string, string | number>
+): string {
+  const activeDict = TRANSLATIONS[language] ?? TRANSLATIONS.en;
+  const resolved =
+    lookupPath(activeDict, key) ?? lookupPath(TRANSLATIONS.en, key) ?? key;
+  return interpolate(resolved, vars);
+}
+
 /**
  * Returns an object that works both as `t("section.key", vars)` (with English
  * fallback if a key is missing) and as `t.section.key`.
  */
 export function createTranslator(language: Language): TranslationHelper {
   const activeDict = TRANSLATIONS[language] ?? TRANSLATIONS.en;
-  const fn = (key: string, vars?: Record<string, string | number>): string => {
-    const resolved =
-      lookupPath(activeDict, key) ?? lookupPath(TRANSLATIONS.en, key) ?? key;
-    return interpolate(resolved, vars);
-  };
+  const fn = (key: string, vars?: Record<string, string | number>): string =>
+    translateFor(key, language, vars);
   return Object.assign(fn, activeDict) as TranslationHelper;
 }

@@ -447,7 +447,7 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
 
           <div
             ref={timelineRef}
-            className="agri-thin-scrollbar flex snap-x snap-mandatory gap-3.5 overflow-x-auto scroll-smooth px-1 py-2"
+            className="agri-thin-scrollbar horizontal-scroll-fade flex snap-x snap-mandatory gap-3.5 overflow-x-auto scroll-smooth px-3 py-2"
           >
             {slots24h.map((slot, idx) => {
               const isSelected = idx === safeSelectedIdx;

@@ -20,6 +20,10 @@ import {
   Droplets,
   Info,
   Lightbulb,
+  Loader2,
+  MapPin,
+  MessageSquareText,
+  Navigation,
   Plus,
   ScanLine,
   Search,
@@ -33,7 +37,9 @@ import {
   X,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { parseCropPlaceQuery } from "@/lib/cropPlaceParser";
 import { computeCropStageMetrics } from "@/lib/crop-stages";
+import type { MandiLookupResponse } from "@/lib/mandi-lookup";
 import type { ActiveCropId, MandiPriceRecord } from "@/lib/types";
 
 const RECENT_SUGGESTIONS_CROPS_KEY = "smartagri_suggestions_recent_crops";
@@ -325,17 +331,23 @@ export const SuggestionsView = memo(function SuggestionsView() {
     activeCrop,
     updateActiveCrop,
     mandiData,
+    fetchMandiPrices,
     priceUnit,
     savedScans,
     location,
+    selectLocation,
+    sendChatMessage,
     setActiveTab,
     showToast,
+    showError,
   } = useApp();
 
   const [category, setCategory] = useState<HubCategory>("all");
   const [selectedCropId, setSelectedCropId] = useState<string>(
     activeCrop.cropId
   );
+  const [rateLookup, setRateLookup] = useState<MandiLookupResponse | null>(null);
+  const [rateLookupLoading, setRateLookupLoading] = useState(false);
   const [recentCrops, setRecentCrops] = useState<StoredRecentCrop[]>([]);
   const [cropSearchQuery, setCropSearchQuery] = useState("");
   const [comboOpen, setComboOpen] = useState(false);
@@ -506,6 +518,54 @@ export const SuggestionsView = memo(function SuggestionsView() {
       });
     },
     [cropOptions]
+  );
+
+  const parsedCropPlace = useMemo(
+    () => parseCropPlaceQuery(cropSearchQuery),
+    [cropSearchQuery]
+  );
+
+  const runCropPlaceLookup = useCallback(
+    async (rawQuery: string) => {
+      const q = rawQuery.trim();
+      if (!q) return;
+      const parsed = parseCropPlaceQuery(q);
+      setComboOpen(false);
+      setRateLookupLoading(true);
+
+      if (parsed) {
+        const cropLower = parsed.crop.toLowerCase();
+        const matched = cropOptions.find(
+          (opt) =>
+            opt.id === cropLower ||
+            opt.label.toLowerCase() === cropLower ||
+            opt.profile.matchKeywords.some((kw) => cropLower.includes(kw))
+        );
+        selectOrAddCrop(matched?.id ?? parsed.crop, matched?.label ?? parsed.crop);
+      }
+
+      try {
+        const res = await fetch(
+          `/api/mandi/lookup?q=${encodeURIComponent(q)}`,
+          { cache: "no-store" }
+        );
+        const data = (await res.json().catch(() => ({}))) as MandiLookupResponse & {
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(data.error || "Live rate lookup failed.");
+        }
+        setRateLookup(data);
+        setCropSearchQuery(q);
+      } catch (err) {
+        showError(
+          err instanceof Error ? err.message : "Live rate lookup failed."
+        );
+      } finally {
+        setRateLookupLoading(false);
+      }
+    },
+    [cropOptions, selectOrAddCrop, showError]
   );
 
   const filteredComboOptions = useMemo(() => {
@@ -871,7 +931,9 @@ export const SuggestionsView = memo(function SuggestionsView() {
                       e.preventDefault();
                       const q = cropSearchQuery.trim();
                       if (!q) return;
-                      if (filteredComboOptions.length > 0 && !showAddCustomOption) {
+                      if (parsedCropPlace) {
+                        void runCropPlaceLookup(q);
+                      } else if (filteredComboOptions.length > 0 && !showAddCustomOption) {
                         selectOrAddCrop(
                           filteredComboOptions[0].id,
                           filteredComboOptions[0].label
@@ -881,8 +943,8 @@ export const SuggestionsView = memo(function SuggestionsView() {
                       }
                     }
                   }}
-                  placeholder={t.suggestionsHub.searchCropInsightsPlaceholder}
-                  className="min-h-[44px] w-full rounded-2xl border border-emerald-950/15 bg-white py-2 pl-10 pr-10 text-base font-bold text-slate-900 placeholder:font-medium placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-50 dark:placeholder:text-slate-500 dark:focus:border-emerald-400 sm:text-sm"
+                  placeholder={t.suggestionsHub.cropPlaceSearchPlaceholder}
+                  className="min-h-[44px] w-full rounded-2xl border border-emerald-950/15 bg-white py-2 pl-10 pr-20 text-base font-bold text-slate-900 placeholder:font-medium placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-50 dark:placeholder:text-slate-500 dark:focus:border-emerald-400 sm:text-sm"
                 />
                 {(cropSearchQuery || comboOpen) && (
                   <button
@@ -895,10 +957,48 @@ export const SuggestionsView = memo(function SuggestionsView() {
                       }
                     }}
                     aria-label={t.common.clear}
-                    className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200"
+                    className="absolute right-11 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-slate-200"
                   >
                     <X className="h-4 w-4" />
                   </button>
+                )}
+                <button
+                  type="button"
+                  disabled={rateLookupLoading || !cropSearchQuery.trim()}
+                  onClick={() => {
+                    const q = cropSearchQuery.trim();
+                    if (!q) return;
+                    if (parsedCropPlace) {
+                      void runCropPlaceLookup(q);
+                    } else {
+                      selectOrAddCrop(q, q);
+                    }
+                  }}
+                  aria-label={t.common.search}
+                  className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-xl bg-[#064E3B] text-white transition-colors hover:bg-[#043b2d] disabled:opacity-40 dark:bg-emerald-600"
+                >
+                  {rateLookupLoading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+
+              {/* Quick Crop + Place Example Chips */}
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                {["Potato · Panjipara", "Rice · Siliguri", "Mustard · Patna"].map(
+                  (sample) => (
+                    <button
+                      key={sample}
+                      type="button"
+                      onClick={() => void runCropPlaceLookup(sample)}
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/8 px-2.5 py-0.5 text-[11px] font-bold text-[#064E3B] transition-colors hover:bg-emerald-500/18 dark:text-emerald-300"
+                    >
+                      <MapPin className="h-3 w-3" />
+                      <span>{sample}</span>
+                    </button>
+                  )
                 )}
               </div>
             </div>
@@ -960,7 +1060,26 @@ export const SuggestionsView = memo(function SuggestionsView() {
             }}
             className="agri-thin-scrollbar fixed z-[90] max-h-72 overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-1.5 text-slate-900 shadow-2xl dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100"
           >
-            {showAddCustomOption && (
+            {parsedCropPlace && (
+              <button
+                type="button"
+                role="option"
+                aria-selected={false}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  void runCropPlaceLookup(cropSearchQuery.trim());
+                }}
+                className="mb-1 flex w-full items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/14 px-3 py-2.5 text-left text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-500/22 dark:text-emerald-300"
+              >
+                <MapPin className="h-4 w-4 shrink-0" />
+                <span className="truncate">
+                  {t.suggestionsHub.liveRateTitle}: {parsedCropPlace.crop} •{" "}
+                  {parsedCropPlace.place}
+                </span>
+              </button>
+            )}
+
+            {showAddCustomOption && !parsedCropPlace && (
               <button
                 type="button"
                 role="option"
@@ -1040,6 +1159,276 @@ export const SuggestionsView = memo(function SuggestionsView() {
           </div>,
           document.body
         )}
+
+      {/* Live Location Rate Card for "Crop + Place" Lookups (e.g., Potato from Panjipara) */}
+      {(rateLookupLoading || rateLookup) && (
+        <section className="agri-glass-card p-5 sm:p-6">
+          {rateLookupLoading ? (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#064E3B] dark:text-emerald-300">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>{t.suggestionsHub.rateLookupLoading}</span>
+              </div>
+              <div className="shimmer-skeleton h-16 w-full rounded-2xl" />
+            </div>
+          ) : (
+            rateLookup && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-extrabold text-[#064E3B] dark:text-emerald-300">
+                        <MapPin className="h-3.5 w-3.5" />
+                        <span>
+                          {rateLookup.parsed.crop} •{" "}
+                          {rateLookup.resolvedPlace?.label ||
+                            rateLookup.parsed.place}
+                        </span>
+                      </span>
+
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold ${
+                          rateLookup.matchLevel === "exact_market"
+                            ? "bg-emerald-600 text-white"
+                            : rateLookup.matchLevel === "district_apmc"
+                              ? "bg-sky-500/15 text-sky-800 dark:text-sky-200"
+                              : rateLookup.matchLevel === "state_regional"
+                                ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                                : "bg-rose-500/15 text-rose-800 dark:text-rose-200"
+                        }`}
+                      >
+                        {rateLookup.matchLevel === "exact_market"
+                          ? t.suggestionsHub.exactMandiMatch
+                          : rateLookup.matchLevel === "district_apmc"
+                            ? fmt(t.suggestionsHub.districtApmcMatch, {
+                                km: rateLookup.primaryRecord?.distanceKm ?? "~18",
+                              })
+                            : rateLookup.matchLevel === "state_regional"
+                              ? t.suggestionsHub.stateRegionalMatch
+                              : t.suggestionsHub.noLiveRateMatch}
+                      </span>
+                    </div>
+
+                    <h2 className="mt-2 text-lg font-extrabold text-slate-900 dark:text-slate-50">
+                      {t.suggestionsHub.liveRateTitle}
+                    </h2>
+                    <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      {rateLookup.source}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setRateLookup(null)}
+                    aria-label={t.common.dismiss}
+                    className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {rateLookup.primaryRecord ? (
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                    <div className="glass-panel p-4 lg:col-span-5">
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        {rateLookup.primaryRecord.market} (
+                        {rateLookup.primaryRecord.district},{" "}
+                        {rateLookup.primaryRecord.state})
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-baseline gap-2.5">
+                        <span className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
+                          ₹
+                          {rateLookup.primaryRecord.modalPrice.toLocaleString(
+                            "en-IN"
+                          )}
+                          <span className="text-sm font-bold text-slate-500 dark:text-slate-400">
+                            {" "}
+                            /qtl
+                          </span>
+                        </span>
+                        <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-extrabold text-[#064E3B] dark:text-emerald-300">
+                          ₹{rateLookup.primaryRecord.pricePerKg.toFixed(2)} /kg
+                        </span>
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        <span>
+                          {t.suggestionsHub.minMaxRangeLabel}: ₹
+                          {rateLookup.primaryRecord.minPrice}–₹
+                          {rateLookup.primaryRecord.maxPrice}
+                        </span>
+                        {rateLookup.primaryRecord.arrivalDate && (
+                          <span>
+                            {t.suggestionsHub.arrivalDateLabel}:{" "}
+                            {rateLookup.primaryRecord.arrivalDate}
+                          </span>
+                        )}
+                        {rateLookup.primaryRecord.distanceKm !== null && (
+                          <span>
+                            {fmt(t.suggestionsHub.awayKm, {
+                              km: rateLookup.primaryRecord.distanceKm,
+                            })}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="glass-panel p-4 lg:col-span-7">
+                      <p className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                        {t.suggestionsHub.nearbyMandisTitle}
+                      </p>
+                      <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {rateLookup.nearbyMarkets.slice(0, 4).map((m) => (
+                          <div
+                            key={m.id}
+                            className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/70 bg-white/85 px-3 py-2 text-xs dark:border-white/[0.08] dark:bg-[#111820]"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate font-bold text-slate-900 dark:text-slate-100">
+                                {m.market}
+                              </p>
+                              <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                                {m.district}
+                                {m.distanceKm !== null
+                                  ? ` • ${m.distanceKm} km`
+                                  : ""}
+                              </p>
+                            </div>
+                            <div className="shrink-0 text-right">
+                              <p className="font-extrabold text-[#064E3B] dark:text-emerald-300">
+                                ₹{m.modalPrice}
+                              </p>
+                              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                                ₹{m.pricePerKg.toFixed(2)}/kg
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3 rounded-2xl border border-amber-300/60 bg-amber-50/80 p-4 text-xs dark:border-amber-500/25 dark:bg-amber-950/35">
+                    <p className="font-semibold text-amber-900 dark:text-amber-200">
+                      {rateLookup.notice ||
+                        fmt(t.suggestionsHub.noLiveRateDesc, {
+                          crop: rateLookup.parsed.crop,
+                          place: rateLookup.parsed.place,
+                        })}
+                    </p>
+                    {rateLookup.nearbyMarkets.length > 0 && (
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {rateLookup.nearbyMarkets.slice(0, 4).map((m) => (
+                          <div
+                            key={m.id}
+                            className="flex items-center justify-between gap-2 rounded-xl border border-amber-200/70 bg-white/85 px-3 py-2 dark:border-white/[0.08] dark:bg-[#111820]"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate font-bold text-slate-900 dark:text-slate-100">
+                                {m.market}, {m.state}
+                              </p>
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                                {m.arrivalDate}
+                                {m.distanceKm !== null
+                                  ? ` • ${m.distanceKm} km`
+                                  : ""}
+                              </p>
+                            </div>
+                            <span className="font-extrabold text-[#064E3B] dark:text-emerald-300">
+                              ₹{m.modalPrice}/qtl
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Direct Actions */}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const stateTarget =
+                        rateLookup.primaryRecord?.state ||
+                        rateLookup.resolvedPlace?.state ||
+                        location.state;
+                      const districtTarget =
+                        rateLookup.primaryRecord?.district ||
+                        rateLookup.resolvedPlace?.district ||
+                        "";
+                      void fetchMandiPrices(
+                        {
+                          state: stateTarget,
+                          district: districtTarget,
+                          commodity: rateLookup.parsed.crop,
+                          market: rateLookup.primaryRecord?.market || "",
+                        },
+                        true,
+                        true
+                      );
+                      setActiveTab("market");
+                    }}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#064E3B] to-teal-700 px-4 py-1.5 text-xs font-bold text-white shadow-xs transition-transform hover:opacity-95 active:scale-[0.98] dark:from-emerald-600 dark:to-teal-600"
+                  >
+                    <TrendingUp className="h-3.5 w-3.5" />
+                    <span>{t.suggestionsHub.calculateProfitCta}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (
+                        rateLookup.resolvedPlace?.lat != null &&
+                        rateLookup.resolvedPlace?.lon != null
+                      ) {
+                        void selectLocation({
+                          name: rateLookup.resolvedPlace.name,
+                          district: rateLookup.resolvedPlace.district,
+                          state: rateLookup.resolvedPlace.state,
+                          country: "IN",
+                          lat: rateLookup.resolvedPlace.lat,
+                          lon: rateLookup.resolvedPlace.lon,
+                          label: rateLookup.resolvedPlace.label,
+                        });
+                      }
+                      setActiveTab("storage");
+                    }}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-emerald-950/15 bg-white px-4 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.14] dark:bg-[#1A2430] dark:text-emerald-300 dark:hover:bg-white/10"
+                  >
+                    <Navigation className="h-3.5 w-3.5" />
+                    <span>
+                      {fmt(t.suggestionsHub.findColdStorageCta, {
+                        place:
+                          rateLookup.resolvedPlace?.name ||
+                          rateLookup.parsed.place,
+                      })}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab("chat");
+                      void sendChatMessage(
+                        `What is the current mandi price and selling advice for ${rateLookup.parsed.crop} in ${
+                          rateLookup.resolvedPlace?.label ||
+                          rateLookup.parsed.place
+                        }?`,
+                        `${rateLookup.parsed.crop} • ${rateLookup.parsed.place}`
+                      );
+                    }}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-sky-500/25 bg-sky-500/10 px-4 py-1.5 text-xs font-bold text-sky-800 transition-colors hover:bg-sky-500/20 dark:text-sky-300"
+                  >
+                    <MessageSquareText className="h-3.5 w-3.5" />
+                    <span>{t.suggestionsHub.askCopilotRateCta}</span>
+                  </button>
+                </div>
+              </div>
+            )
+          )}
+        </section>
+      )}
 
       {category === "all" && (
         <div className="flex items-center gap-2 px-1">
