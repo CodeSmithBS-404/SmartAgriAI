@@ -1,31 +1,136 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { createPortal } from "react-dom";
 import {
   AlertCircle,
   Bot,
-  Languages,
+  Bug,
+  Check,
+  ChevronDown,
+  CloudRain,
+  Copy,
+  Droplets,
+  Globe,
   Loader2,
+  MapPin,
+  MessageSquare,
+  MessageSquarePlus,
   Mic,
   MicOff,
+  MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Pencil,
+  Pin,
+  PinOff,
   RefreshCw,
+  RotateCcw,
+  Search,
   Send,
+  Share2,
   Sparkles,
+  Sprout,
   Trash2,
+  TrendingUp,
   User,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
-import { BackButton } from "@/components/common/BackButton";
 import { useApp } from "@/context/AppContext";
+import { computeCropStageMetrics } from "@/lib/crop-stages";
 import { LANGUAGE_LABELS } from "@/lib/i18n";
 import { getTargetLanguageLabel } from "@/lib/language";
-import type { ChatMessage, Language } from "@/lib/types";
+import { createTranslator } from "@/lib/translations";
+import type { ChatMessage, ChatSession, Language } from "@/lib/types";
+
+const emptySubscribe = () => () => {};
+function useIsClient(): boolean {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+}
 
 function detectMessageLanguage(text: string): Language {
   if (/[\u0900-\u097F]/.test(text)) return "hi";
   if (/[\u0980-\u09FF]/.test(text)) return "bn";
   return "en";
+}
+
+function formatRelativeDate(iso: string, lang: Language): string {
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return "";
+  const diffMin = Math.floor((Date.now() - ts) / 60000);
+  if (diffMin < 1) {
+    return lang === "hi" ? "अभी" : lang === "bn" ? "এইমাত্র" : "Just now";
+  }
+  if (diffMin < 60) {
+    return lang === "hi"
+      ? `${diffMin} मि`
+      : lang === "bn"
+        ? `${diffMin} মি`
+        : `${diffMin}m`;
+  }
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) {
+    return lang === "hi"
+      ? `${diffHr} घं`
+      : lang === "bn"
+        ? `${diffHr} ঘ`
+        : `${diffHr}h`;
+  }
+  const locale = lang === "hi" ? "hi-IN" : lang === "bn" ? "bn-IN" : "en-IN";
+  return new Date(ts).toLocaleDateString(locale, {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function groupSessionsByDate(sessions: ChatSession[]): {
+  pinned: ChatSession[];
+  today: ChatSession[];
+  prev7Days: ChatSession[];
+  earlier: ChatSession[];
+} {
+  const now = new Date();
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate()
+  ).getTime();
+  const sevenDaysAgo = startOfToday - 7 * 86400000;
+
+  const pinned: ChatSession[] = [];
+  const today: ChatSession[] = [];
+  const prev7Days: ChatSession[] = [];
+  const earlier: ChatSession[] = [];
+
+  for (const s of sessions) {
+    if (s.pinned) {
+      pinned.push(s);
+      continue;
+    }
+    const ts = Date.parse(s.updatedAt);
+    if (!Number.isFinite(ts) || ts >= startOfToday) {
+      today.push(s);
+    } else if (ts >= sevenDaysAgo) {
+      prev7Days.push(s);
+    } else {
+      earlier.push(s);
+    }
+  }
+
+  return { pinned, today, prev7Days, earlier };
 }
 
 interface SpeechRecognitionInstance {
@@ -34,38 +139,22 @@ interface SpeechRecognitionInstance {
   maxAlternatives: number;
   start: () => void;
   stop: () => void;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onresult:
+    | ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void)
+    | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
 }
-
-const QUICK_PROMPTS: Record<Language, string[]> = {
-  en: [
-    "Yellow spots on rice leaves",
-    "Best irrigation schedule for wheat",
-    "Organic pest control for aphids",
-    "How to fix acidic soil pH 5.2?",
-  ],
-  hi: [
-    "धान की पत्तियों पर पीले धब्बे",
-    "गेहूँ के लिए सिंचाई समय-सारणी",
-    "माहू (Aphids) के लिए जैविक कीट नियंत्रण",
-    "अम्लीय मिट्टी (pH 5.2) कैसे सुधारें?",
-  ],
-  bn: [
-    "ধানের পাতায় হলুদ দাগ কেন?",
-    "গমের জন্য আদর্শ সেচ সময়সূচী",
-    "জাবপোকা দমনে জৈব উপায়",
-    "অম্লীয় মাটি (pH 5.2) কীভাবে ঠিক করব?",
-  ],
-};
 
 function renderInlineMarkdown(text: string): React.ReactNode[] {
   const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
   return parts.map((part, idx) => {
     if (part.startsWith("**") && part.endsWith("**")) {
       return (
-        <strong key={idx} className="font-bold text-[#16241B] dark:text-slate-100">
+        <strong
+          key={idx}
+          className="font-bold text-slate-900 dark:text-slate-50"
+        >
           {part.slice(2, -2)}
         </strong>
       );
@@ -118,10 +207,10 @@ function MarkdownMessage({ content }: { content: string }) {
       elements.push(
         <div
           key={`tbl-${i}`}
-          className="my-2 overflow-x-auto rounded-xl border border-[#DDE6D5] dark:border-slate-700"
+          className="my-2 overflow-x-auto rounded-xl border border-slate-200/80 dark:border-white/[0.12]"
         >
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#EEF4EA] font-bold text-[#1B4332] dark:bg-emerald-950/60 dark:text-emerald-200">
+            <thead className="bg-emerald-50/80 font-bold text-[#064E3B] dark:bg-[#1A2430] dark:text-emerald-300">
               <tr>
                 {headers.map((h, hi) => (
                   <th key={hi} className="px-3 py-2">
@@ -130,11 +219,14 @@ function MarkdownMessage({ content }: { content: string }) {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EBF1E6] bg-white dark:divide-slate-800 dark:bg-[#0D1512]">
+            <tbody className="divide-y divide-slate-200/70 bg-white dark:divide-white/[0.08] dark:bg-[#111820]">
               {rows.map((row, ri) => (
                 <tr key={ri}>
                   {row.map((cell, ci) => (
-                    <td key={ci} className="px-3 py-2 text-[#2C4032] dark:text-slate-200">
+                    <td
+                      key={ci}
+                      className="px-3 py-2 text-slate-700 dark:text-slate-200"
+                    >
                       {renderInlineMarkdown(cell)}
                     </td>
                   ))}
@@ -152,7 +244,7 @@ function MarkdownMessage({ content }: { content: string }) {
       elements.push(
         <h4
           key={`h-${i}`}
-          className="mt-2 text-sm font-extrabold text-[#1B4332] dark:text-emerald-300"
+          className="mt-2.5 text-sm font-extrabold text-[#064E3B] dark:text-emerald-300"
         >
           {renderInlineMarkdown(heading)}
         </h4>
@@ -173,7 +265,10 @@ function MarkdownMessage({ content }: { content: string }) {
       elements.push(
         <ul key={`ul-${i}`} className="my-1.5 space-y-1 pl-4">
           {items.map((item, idx) => (
-            <li key={idx} className="list-disc text-xs leading-relaxed sm:text-sm">
+            <li
+              key={idx}
+              className="list-disc text-xs leading-relaxed text-slate-700 dark:text-slate-200 sm:text-sm"
+            >
               {renderInlineMarkdown(item)}
             </li>
           ))}
@@ -193,7 +288,7 @@ function MarkdownMessage({ content }: { content: string }) {
           {items.map((item, idx) => (
             <li
               key={idx}
-              className="list-decimal text-xs leading-relaxed sm:text-sm"
+              className="list-decimal text-xs leading-relaxed text-slate-700 dark:text-slate-200 sm:text-sm"
             >
               {renderInlineMarkdown(item)}
             </li>
@@ -204,7 +299,10 @@ function MarkdownMessage({ content }: { content: string }) {
     }
 
     elements.push(
-      <p key={`p-${i}`} className="text-xs leading-relaxed sm:text-sm">
+      <p
+        key={`p-${i}`}
+        className="text-xs leading-relaxed text-slate-700 dark:text-slate-200 sm:text-sm"
+      >
         {renderInlineMarkdown(line)}
       </p>
     );
@@ -215,54 +313,238 @@ function MarkdownMessage({ content }: { content: string }) {
 }
 
 export function AgronomistChatView() {
+  const isClient = useIsClient();
   const {
     t,
     language,
+    chatLanguage,
+    setChatLanguage,
+    location,
+    weather,
+    activeCrop,
     chatLoading,
     chatLoadError,
     refreshChatHistory,
     chatMessages,
+    chatSessions,
+    activeChatSessionId,
+    loadChatSession,
+    renameChatSession,
+    togglePinChatSession,
+    deleteChatSession,
+    restoreDeletedChatSession,
+    clearAllChatSessions,
+    chatDraft,
+    setChatDraft,
+    chatTranslations,
+    setChatTranslations,
+    chatHiddenBeforeIso,
+    startNewChat,
     chatSending: sending,
     chatError,
     sendChatMessage,
     retryLastChatMessage,
-    clearChatHistory,
     showToast,
     showError,
   } = useApp();
 
-  const [inputText, setInputText] = useState("");
+  const tChat = useMemo(() => createTranslator(chatLanguage), [chatLanguage]);
+
+  const [desktopRailOpen, setDesktopRailOpen] = useState(true);
+  const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [undoSession, setUndoSession] = useState<ChatSession | null>(null);
+
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [langMenuRect, setLangMenuRect] = useState<{
+    top: number;
+    right: number;
+  } | null>(null);
+  const [rowMenuState, setRowMenuState] = useState<{
+    session: ChatSession;
+    top: number;
+    left: number;
+    isMobileDrawer: boolean;
+  } | null>(null);
+  const [renamingSessionId, setRenamingSessionId] = useState<string | null>(
+    null
+  );
+  const [renameDraft, setRenameDraft] = useState("");
+  const [shareTarget, setShareTarget] = useState<{
+    id: string;
+    title: string;
+    messages: ChatMessage[];
+  } | null>(null);
+
   const [listening, setListening] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [translatingChat, setTranslatingChat] = useState(false);
-  const [translatedTextByLang, setTranslatedTextByLang] = useState<
-    Record<Language, Record<string, string>>
-  >({ en: {}, hi: {}, bn: {} });
 
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const translatedCacheRef = useRef(translatedTextByLang);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const langBtnRef = useRef<HTMLButtonElement>(null);
+  const langPopoverRef = useRef<HTMLDivElement>(null);
+  const rowMenuPopoverRef = useRef<HTMLDivElement>(null);
+  const renameInputRef = useRef<HTMLInputElement>(null);
+  const translationsRef = useRef(chatTranslations);
+  const inFlightBatchRef = useRef<string>("");
 
   useEffect(() => {
-    translatedCacheRef.current = translatedTextByLang;
-  }, [translatedTextByLang]);
+    translationsRef.current = chatTranslations;
+  }, [chatTranslations]);
 
-  const translateMessagesToLanguage = useCallback(
+  useEffect(() => {
+    if (renamingSessionId) {
+      window.setTimeout(() => renameInputRef.current?.focus(), 20);
+    }
+  }, [renamingSessionId]);
+
+  // Close language dropdown, row 3-dot menu, share modal & mobile drawer on Escape or outside click
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLangMenuOpen(false);
+        setRowMenuState(null);
+        setRenamingSessionId(null);
+        setShareTarget(null);
+        setMobileHistoryOpen(false);
+      }
+    };
+    const handleClickOutside = (e: MouseEvent) => {
+      const targetNode = e.target as Node;
+      if (
+        langMenuOpen &&
+        langBtnRef.current &&
+        !langBtnRef.current.contains(targetNode) &&
+        langPopoverRef.current &&
+        !langPopoverRef.current.contains(targetNode)
+      ) {
+        setLangMenuOpen(false);
+      }
+      if (
+        rowMenuState &&
+        rowMenuPopoverRef.current &&
+        !rowMenuPopoverRef.current.contains(targetNode)
+      ) {
+        const triggerEl = (targetNode as HTMLElement | null)?.closest?.(
+          "[data-chat-row-menu-trigger]"
+        );
+        if (!triggerEl) {
+          setRowMenuState(null);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      window.removeEventListener("keydown", handleKey);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [langMenuOpen, rowMenuState]);
+
+  const stageMetrics = useMemo(
+    () =>
+      computeCropStageMetrics(
+        activeCrop.cropId,
+        activeCrop.stageKey,
+        activeCrop.sowingDate
+      ),
+    [activeCrop.cropId, activeCrop.sowingDate, activeCrop.stageKey]
+  );
+
+  const cropNameGlobal = t.cropStage[`crop_${activeCrop.cropId}`];
+  const stageNameGlobal = t.cropStage[`stage_${stageMetrics.effectiveStage}`];
+  const cropNameChat = tChat.cropStage[`crop_${activeCrop.cropId}`];
+  const tempVal = Math.round(weather?.currentTemp ?? 26);
+  const rainVal = Math.round(weather?.rainRiskPercent ?? 20);
+
+  const visibleMessages = useMemo(() => {
+    if (!chatHiddenBeforeIso) return chatMessages;
+    return chatMessages.filter((m) => m.timestamp >= chatHiddenBeforeIso);
+  }, [chatHiddenBeforeIso, chatMessages]);
+
+  const filteredSessions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return chatSessions;
+    return chatSessions.filter(
+      (s) =>
+        s.title.toLowerCase().includes(q) ||
+        s.messages.some((m) => m.content.toLowerCase().includes(q))
+    );
+  }, [chatSessions, searchQuery]);
+
+  const groupedSessions = useMemo(
+    () => groupSessionsByDate(filteredSessions),
+    [filteredSessions]
+  );
+
+  // 4 Interactive 1-Tap Starter Cards strictly scoped to chatLanguage
+  const promptCategories = useMemo(
+    () => [
+      {
+        id: "pest",
+        Icon: Bug,
+        tone: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+        title: tChat.chat.catPestTitle,
+        prompt: tChat("chat.catPestPrompt", { crop: cropNameChat }),
+      },
+      {
+        id: "fertilizer",
+        Icon: Sprout,
+        tone: "bg-emerald-500/15 text-[#064E3B] dark:text-emerald-300",
+        title: tChat.chat.catFertilizerTitle,
+        prompt: tChat("chat.catFertilizerPrompt", { crop: cropNameChat }),
+      },
+      {
+        id: "irrigation",
+        Icon: Droplets,
+        tone: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+        title: tChat.chat.catIrrigationTitle,
+        prompt: tChat("chat.catIrrigationPrompt", {
+          crop: cropNameChat,
+          temp: tempVal,
+          rain: rainVal,
+        }),
+      },
+      {
+        id: "mandi",
+        Icon: TrendingUp,
+        tone: "bg-amber-500/15 text-[#B45309] dark:text-amber-300",
+        title: tChat.chat.catMandiTitle,
+        prompt: tChat("chat.catMandiPrompt", { crop: cropNameChat }),
+      },
+    ],
+    [cropNameChat, rainVal, tChat, tempVal]
+  );
+
+  const followUpChips = useMemo(
+    () => [
+      tChat("chat.followUp1", { crop: cropNameChat }),
+      tChat("chat.followUp2", { crop: cropNameChat }),
+      tChat("chat.followUp3", { crop: cropNameChat }),
+    ],
+    [cropNameChat, tChat]
+  );
+
+  // Auto-convert active visible messages whenever global language changes (cached per (messageId, language))
+  const convertVisibleMessagesToLanguage = useCallback(
     async (
       targetLang: Language,
-      options?: { force?: boolean; notify?: boolean; signal?: AbortSignal }
+      msgs: ChatMessage[],
+      signal?: AbortSignal
     ) => {
-      if (chatMessages.length === 0) return;
+      if (msgs.length === 0) return;
 
-      const existingForTarget = translatedCacheRef.current[targetLang] ?? {};
+      const existingMap = translationsRef.current[targetLang] ?? {};
       const nativeAdditions: Record<string, string> = {};
       const pending: { id: string; text: string }[] = [];
 
-      for (const msg of chatMessages) {
-        if (!options?.force && existingForTarget[msg.id]) {
-          continue;
-        }
+      for (const msg of msgs) {
+        if (existingMap[msg.id]) continue;
         const detected = detectMessageLanguage(msg.content);
         if (detected === targetLang) {
           nativeAdditions[msg.id] = msg.content;
@@ -271,24 +553,25 @@ export function AgronomistChatView() {
         }
       }
 
-      if (pending.length === 0) {
-        if (options?.notify) {
-          showToast(
-            t("chat.translatedSuccess", {
-              lang: LANGUAGE_LABELS[targetLang].native,
-            }),
-            "info"
-          );
-        }
-        return;
+      if (Object.keys(nativeAdditions).length > 0) {
+        setChatTranslations((prev) => ({
+          ...prev,
+          [targetLang]: { ...prev[targetLang], ...nativeAdditions },
+        }));
       }
+
+      if (pending.length === 0) return;
+
+      const batchKey = `${targetLang}:${pending.map((p) => p.id).join(",")}`;
+      if (inFlightBatchRef.current === batchKey) return;
+      inFlightBatchRef.current = batchKey;
 
       setTranslatingChat(true);
       try {
-        const res = await fetch("/api/translate", {
+        const res = await fetch("/api/translate-chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          signal: options?.signal,
+          signal,
           body: JSON.stringify({
             messages: pending,
             targetLanguage: getTargetLanguageLabel(targetLang),
@@ -299,23 +582,21 @@ export function AgronomistChatView() {
           translations?: Record<string, string>;
           error?: string;
         };
-
         if (!res.ok || !data.translations) {
-          throw new Error(data.error || "Failed to translate conversation.");
+          throw new Error(data.error || "Failed to translate chat.");
         }
 
-        // Also store original texts under their detected source language so switching back is instant
         const sourceByLang: Partial<Record<Language, Record<string, string>>> =
           {};
-        for (const msg of chatMessages) {
+        for (const msg of msgs) {
           const detected = detectMessageLanguage(msg.content);
-          if (!translatedCacheRef.current[detected]?.[msg.id]) {
+          if (!translationsRef.current[detected]?.[msg.id]) {
             sourceByLang[detected] = sourceByLang[detected] ?? {};
             sourceByLang[detected]![msg.id] = msg.content;
           }
         }
 
-        setTranslatedTextByLang((prev) => {
+        setChatTranslations((prev) => {
           const next = { ...prev };
           for (const [srcLang, entries] of Object.entries(sourceByLang) as [
             Language,
@@ -330,15 +611,6 @@ export function AgronomistChatView() {
           };
           return next;
         });
-
-        if (options?.notify) {
-          showToast(
-            t("chat.translatedSuccess", {
-              lang: LANGUAGE_LABELS[targetLang].native,
-            }),
-            "success"
-          );
-        }
       } catch (err) {
         if (
           (err instanceof DOMException && err.name === "AbortError") ||
@@ -346,49 +618,55 @@ export function AgronomistChatView() {
         ) {
           return;
         }
-        showError(
-          err instanceof Error
-            ? err.message
-            : "Failed to translate conversation."
-        );
+        console.warn("[AgriCopilot] Auto-convert warning:", err);
       } finally {
-        if (!options?.signal?.aborted) {
+        if (inFlightBatchRef.current === batchKey) {
+          inFlightBatchRef.current = "";
+        }
+        if (!signal?.aborted) {
           setTranslatingChat(false);
         }
       }
     },
-    [chatMessages, showError, showToast, t]
+    [setChatTranslations]
   );
 
-  // Automatically sync/translate existing chat messages whenever language or messages change
   useEffect(() => {
-    if (chatMessages.length === 0) return;
+    if (visibleMessages.length === 0) return;
     const controller = new AbortController();
-    const syncTranslations = async () => {
+    const run = async () => {
       await Promise.resolve();
       if (controller.signal.aborted) return;
-      await translateMessagesToLanguage(language, {
-        signal: controller.signal,
-      });
+      await convertVisibleMessagesToLanguage(
+        chatLanguage,
+        visibleMessages,
+        controller.signal
+      );
     };
-    void syncTranslations();
+    void run();
     return () => {
       controller.abort();
     };
-  }, [language, chatMessages, translateMessagesToLanguage]);
+  }, [chatLanguage, convertVisibleMessagesToLanguage, visibleMessages]);
 
-  const sendMessage = (text: string) => {
-    if (!text.trim() || sending) return;
-    setInputText("");
-    void sendChatMessage(text);
-  };
+  const sendMessage = useCallback(
+    (text: string) => {
+      if (!text.trim() || sending) return;
+      setChatDraft("");
+      if (textareaRef.current) {
+        textareaRef.current.style.height = "auto";
+      }
+      void sendChatMessage(text);
+    },
+    [sendChatMessage, sending, setChatDraft]
+  );
 
   useEffect(() => {
     scrollRef.current?.scrollTo({
       top: scrollRef.current.scrollHeight,
       behavior: "smooth",
     });
-  }, [chatMessages, sending]);
+  }, [visibleMessages.length, sending]);
 
   useEffect(() => {
     return () => {
@@ -397,6 +675,22 @@ export function AgronomistChatView() {
       }
     };
   }, []);
+
+  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setChatDraft(e.target.value);
+    const el = e.target;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+  };
+
+  const handleComposerKeyDown = (
+    e: React.KeyboardEvent<HTMLTextAreaElement>
+  ) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage(chatDraft);
+    }
+  };
 
   const toggleVoiceInput = () => {
     setVoiceNotice(null);
@@ -413,19 +707,19 @@ export function AgronomistChatView() {
     const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
 
     if (!SpeechRec) {
-      setVoiceNotice(t.chat.voiceNotSupported);
+      setVoiceNotice(tChat.chat.voiceNotSupported);
       return;
     }
 
     const recognition = new SpeechRec();
-    recognition.lang = LANGUAGE_LABELS[language].speechLang;
+    recognition.lang = LANGUAGE_LABELS[chatLanguage].speechLang;
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
 
     recognition.onresult = (event) => {
       const transcript = event.results?.[0]?.[0]?.transcript;
       if (transcript) {
-        setInputText((prev) => (prev ? `${prev} ${transcript}` : transcript));
+        setChatDraft((prev) => (prev ? `${prev} ${transcript}` : transcript));
       }
     };
     recognition.onerror = () => setListening(false);
@@ -446,295 +740,1094 @@ export function AgronomistChatView() {
 
     const plainText = (textOverride ?? msg.content).replace(/[*#|`]/g, " ");
     const utterance = new SpeechSynthesisUtterance(plainText);
-    utterance.lang = LANGUAGE_LABELS[language].speechLang;
+    utterance.lang = LANGUAGE_LABELS[chatLanguage].speechLang;
     utterance.onend = () => setSpeakingId(null);
     utterance.onerror = () => setSpeakingId(null);
     setSpeakingId(msg.id);
     window.speechSynthesis.speak(utterance);
   };
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <BackButton />
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-[#1B4332] dark:text-emerald-300">
-            {t.chat.title}
-          </h1>
-          <p className="mt-1 text-sm text-[#546B5C] dark:text-slate-400">{t.chat.subtitle}</p>
-        </div>
+  const handleCopyText = async (id: string, text: string, toastMsg: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      showToast(toastMsg, "success");
+      window.setTimeout(() => {
+        setCopiedId((curr) => (curr === id ? null : curr));
+      }, 2000);
+    } catch {
+      showError("Clipboard permission denied.");
+    }
+  };
 
-        <div className="flex flex-wrap items-center gap-2">
-          {translatingChat && (
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#10B981]" />
-              {t.chat.translating}
-            </span>
-          )}
+  const formatTranscript = useCallback(
+    (title: string, msgs: ChatMessage[]) => {
+      const header = `*${tChat.chat.title} — ${title}*\n(${location.city}, ${location.state} • ${cropNameChat})\n`;
+      const body = msgs
+        .map((m) => {
+          const text = chatTranslations[chatLanguage]?.[m.id] ?? m.content;
+          const prefix = m.role === "user" ? "Farmer" : tChat.chat.title;
+          return `\n[${prefix}]\n${text}`;
+        })
+        .join("\n");
+      return `${header}${body}`;
+    },
+    [
+      chatLanguage,
+      chatTranslations,
+      cropNameChat,
+      location.city,
+      location.state,
+      tChat.chat.title,
+    ]
+  );
 
-          {chatMessages.length > 0 && (
-            <button
-              type="button"
-              disabled={translatingChat}
-              onClick={() =>
-                void translateMessagesToLanguage(language, {
-                  force: true,
-                  notify: true,
-                })
-              }
-              className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#064E3B] disabled:opacity-50 dark:text-emerald-300"
-            >
-              <Languages className="h-3.5 w-3.5 text-[#10B981]" />
-              {translatingChat ? t.chat.translating : t.chat.translateChat}
-            </button>
-          )}
+  const handleShareViaWhatsApp = (title: string, msgs: ChatMessage[]) => {
+    const transcript = formatTranscript(title, msgs);
+    const url = `https://wa.me/?text=${encodeURIComponent(transcript.slice(0, 3800))}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+    setShareTarget(null);
+  };
 
+  const handleNativeShare = async (title: string, msgs: ChatMessage[]) => {
+    const transcript = formatTranscript(title, msgs);
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title, text: transcript });
+        setShareTarget(null);
+        return;
+      } catch {
+        // User cancelled or unsupported; ignore
+      }
+    }
+    await handleCopyText("transcript", transcript, t.chat.transcriptCopiedToast);
+    setShareTarget(null);
+  };
+
+  const handleDeleteSession = async (sessionId: string) => {
+    const deleted = await deleteChatSession(sessionId);
+    if (deleted) {
+      setUndoSession(deleted);
+      showToast(t.chat.chatDeletedToast, "info");
+    }
+  };
+
+  const handleUndoDelete = async () => {
+    if (!undoSession) return;
+    await restoreDeletedChatSession(undoSession);
+    setUndoSession(null);
+  };
+
+  const lastAssistantId = useMemo(() => {
+    for (let idx = visibleMessages.length - 1; idx >= 0; idx--) {
+      if (visibleMessages[idx].role === "assistant") {
+        return visibleMessages[idx].id;
+      }
+    }
+    return null;
+  }, [visibleMessages]);
+
+  const activeSessionTitle = useMemo(() => {
+    const found = chatSessions.find((s) => s.id === activeChatSessionId);
+    if (found) return found.title;
+    const firstUser = visibleMessages.find((m) => m.role === "user");
+    return firstUser
+      ? firstUser.content.slice(0, 48)
+      : t.chat.title;
+  }, [activeChatSessionId, chatSessions, t.chat.title, visibleMessages]);
+
+  const canNativeShare =
+    typeof navigator !== "undefined" && typeof navigator.share === "function";
+
+  const openRowMenu = (
+    e: React.MouseEvent<HTMLButtonElement>,
+    session: ChatSession,
+    isMobileDrawer: boolean
+  ) => {
+    e.stopPropagation();
+    if (rowMenuState?.session.id === session.id) {
+      setRowMenuState(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const menuWidth = 186;
+    const menuHeight = 196;
+    const left = Math.max(
+      12,
+      Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 12)
+    );
+    const top = Math.max(
+      12,
+      Math.min(rect.bottom + 6, window.innerHeight - menuHeight - 12)
+    );
+    setRowMenuState({ session, top, left, isMobileDrawer });
+  };
+
+  const commitRename = (sessionId: string) => {
+    const clean = renameDraft.trim();
+    if (clean) {
+      renameChatSession(sessionId, clean);
+    }
+    setRenamingSessionId(null);
+    setRenameDraft("");
+  };
+
+  const renderRailBody = (isMobileDrawer: boolean) => (
+    <div className="flex h-full flex-col overflow-hidden">
+      {/* Top Rail Header: + New Chat Pill + Sidebar Collapse/Close + Search */}
+      <div className="space-y-2.5 border-b border-slate-200/80 p-3.5 dark:border-white/[0.08]">
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            disabled={chatLoading}
-            onClick={() => void refreshChatHistory(true)}
-            aria-label={t.common.refresh}
-            className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#1B4332] disabled:opacity-50 dark:text-emerald-300"
+            onClick={() => {
+              startNewChat();
+              if (isMobileDrawer) setMobileHistoryOpen(false);
+            }}
+            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#064E3B] to-teal-700 px-4 py-2 text-xs font-bold text-white shadow-sm transition-transform duration-150 hover:opacity-95 active:scale-[0.98] dark:from-emerald-600 dark:to-teal-600"
           >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${chatLoading ? "animate-spin" : ""}`}
-            />
-            {t.common.refresh}
+            <MessageSquarePlus className="h-4 w-4" />
+            <span>{t.chat.newChat}</span>
           </button>
 
-          {chatMessages.length > 0 && (
+          {isMobileDrawer ? (
             <button
               type="button"
-              onClick={() => void clearChatHistory()}
-              className="glass-pill inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#546B5C] hover:border-[#DC2626] hover:text-[#DC2626] dark:text-slate-300 dark:hover:border-red-500 dark:hover:text-red-400"
+              onClick={() => setMobileHistoryOpen(false)}
+              aria-label={t.chat.hideSidebar}
+              title={t.chat.hideSidebar}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-300 dark:hover:bg-white/10"
             >
-              <Trash2 className="h-3.5 w-3.5" />
-              {t.chat.clearChat}
+              <X className="h-4 w-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setDesktopRailOpen(false)}
+              aria-label={t.chat.hideSidebar}
+              title={t.chat.hideSidebar}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-300 dark:hover:bg-white/10"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t.chat.searchChatsPlaceholder}
+            className="min-h-[38px] w-full rounded-full border border-slate-200/90 bg-white py-1.5 pl-9 pr-8 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-400 sm:text-xs"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label={t.common.clear}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+            >
+              <X className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
       </div>
 
-      <div className="agri-glass-card p-3.5">
-        <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1B4332] dark:text-emerald-300">
-          <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
-          {t.chat.quickPromptsTitle}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {QUICK_PROMPTS[language].map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              disabled={sending}
-              onClick={() => sendMessage(chip)}
-              className="rounded-full border border-emerald-900/15 bg-[#FAFBF7] px-3 py-1.5 text-xs font-semibold text-[#1B4332] transition-all duration-300 hover:border-[#40916C] hover:bg-[#E6F4EC] disabled:opacity-50 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-300 dark:hover:border-emerald-400/40 dark:hover:bg-[#1B2A24]"
-            >
-              {chip}
-            </button>
-          ))}
+      {undoSession && (
+        <div className="mx-3 mt-2.5 flex items-center justify-between gap-2 rounded-2xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900 dark:border-amber-500/25 dark:bg-amber-950/40 dark:text-amber-200">
+          <span className="truncate">{t.chat.chatDeletedToast}</span>
+          <button
+            type="button"
+            onClick={() => void handleUndoDelete()}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-600 px-2.5 py-0.5 text-[10px] font-bold text-white hover:bg-amber-700"
+          >
+            <RotateCcw className="h-3 w-3" />
+            {t.chat.undoBtn}
+          </button>
         </div>
+      )}
+
+      {/* Scrollable Past Chats Grouped List */}
+      <div
+        onScroll={() => {
+          if (rowMenuState) setRowMenuState(null);
+        }}
+        className="agri-thin-scrollbar flex-1 space-y-4 overflow-y-auto p-3"
+      >
+        {filteredSessions.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-10 text-center">
+            <MessageSquare className="h-7 w-7 text-slate-400" />
+            <p className="mt-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+              {t.chat.noSavedChats}
+            </p>
+          </div>
+        ) : (
+          (
+            [
+              { label: t.chat.pinnedGroup, items: groupedSessions.pinned },
+              { label: t.chat.todayGroup, items: groupedSessions.today },
+              {
+                label: t.chat.prev7DaysGroup,
+                items: groupedSessions.prev7Days,
+              },
+              { label: t.chat.earlierGroup, items: groupedSessions.earlier },
+            ] as const
+          ).map(
+            (group) =>
+              group.items.length > 0 && (
+                <div key={group.label} className="space-y-1.5">
+                  <p className="flex items-center gap-1 px-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    {group.label === t.chat.pinnedGroup && (
+                      <Pin className="h-2.5 w-2.5 text-emerald-600 dark:text-emerald-400" />
+                    )}
+                    <span>{group.label}</span>
+                  </p>
+                  {group.items.map((session) => {
+                    const isActive = session.id === activeChatSessionId;
+                    const isRenaming = renamingSessionId === session.id;
+                    const isMenuOpen = rowMenuState?.session.id === session.id;
+                    return (
+                      <div
+                        key={session.id}
+                        className={`group flex items-center gap-1.5 rounded-2xl border px-3 py-2.5 transition-colors ${
+                          isActive
+                            ? "border-emerald-500/40 bg-emerald-50/90 dark:border-emerald-400/35 dark:bg-emerald-950/35"
+                            : "border-transparent bg-white/75 hover:border-slate-200/80 hover:bg-emerald-50/60 dark:bg-[#1A2430]/80 dark:hover:border-white/[0.10] dark:hover:bg-white/[0.06]"
+                        }`}
+                      >
+                        {isRenaming ? (
+                          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                            <input
+                              ref={renameInputRef}
+                              type="text"
+                              value={renameDraft}
+                              onChange={(e) => setRenameDraft(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  commitRename(session.id);
+                                } else if (e.key === "Escape") {
+                                  e.preventDefault();
+                                  setRenamingSessionId(null);
+                                }
+                              }}
+                              className="min-w-0 flex-1 rounded-xl border border-emerald-500/50 bg-white px-2.5 py-1 text-base font-bold text-slate-900 focus:outline-none dark:bg-[#111820] dark:text-slate-50 sm:text-xs"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => commitRename(session.id)}
+                              aria-label={t.chat.saveRename}
+                              title={t.chat.saveRename}
+                              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setRenamingSessionId(null)}
+                              aria-label={t.chat.cancelRename}
+                              title={t.chat.cancelRename}
+                              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-200"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                loadChatSession(session.id);
+                                if (isMobileDrawer) setMobileHistoryOpen(false);
+                              }}
+                              className="min-w-0 flex-1 text-left"
+                            >
+                              <p className="flex items-center gap-1.5 truncate text-xs font-bold text-slate-900 dark:text-slate-50">
+                                {session.pinned && (
+                                  <Pin className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                )}
+                                <span className="truncate">{session.title}</span>
+                              </p>
+                              <p className="mt-0.5 flex items-center gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                                <span>
+                                  {t("chat.messagesCount", {
+                                    count: session.messages.length,
+                                  })}
+                                </span>
+                                <span>•</span>
+                                <span>
+                                  {formatRelativeDate(
+                                    session.updatedAt,
+                                    language
+                                  )}
+                                </span>
+                              </p>
+                            </button>
+
+                            <button
+                              type="button"
+                              data-chat-row-menu-trigger
+                              aria-label={t.chat.moreActions}
+                              title={t.chat.moreActions}
+                              aria-expanded={isMenuOpen}
+                              onClick={(e) =>
+                                openRowMenu(e, session, isMobileDrawer)
+                              }
+                              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-all ${
+                                isActive || isMenuOpen
+                                  ? "opacity-100"
+                                  : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                              } ${
+                                isMenuOpen
+                                  ? "bg-emerald-500/20 text-[#064E3B] dark:text-emerald-300"
+                                  : "text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+                              }`}
+                            >
+                              <MoreHorizontal className="h-4 w-4" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )
+          )
+        )}
       </div>
 
-      <div className="agri-glass-card flex h-[500px] flex-col">
-        <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
-          {chatLoadError && (
-            <div
-              role="alert"
-              className="flex items-center justify-between gap-2 rounded-xl border border-[#DC2626]/30 bg-[#FEF2F2] px-3 py-2 text-xs font-semibold text-[#991B1B]"
-            >
-              <span className="flex items-center gap-1.5">
-                <AlertCircle className="h-4 w-4 shrink-0 text-[#DC2626]" />
-                {chatLoadError}
-              </span>
+      {/* Bottom Rail Footer */}
+      <div className="flex items-center justify-between gap-2 border-t border-slate-200/80 px-3.5 py-2.5 text-[11px] dark:border-white/[0.08]">
+        <span className="font-semibold text-slate-500 dark:text-slate-400">
+          {t("chat.savedChatsCount", { count: chatSessions.length })}
+        </span>
+
+        {chatSessions.length > 0 &&
+          (confirmClearAll ? (
+            <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => void refreshChatHistory(true)}
-                className="rounded-lg bg-[#1B4332] px-2.5 py-1 text-[11px] font-bold text-white"
+                onClick={() => {
+                  void clearAllChatSessions();
+                  setUndoSession(null);
+                  setConfirmClearAll(false);
+                }}
+                className="rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-rose-700"
               >
+                {t.chat.confirmClearAll}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmClearAll(false)}
+                className="rounded-full bg-slate-200 px-2 py-1 text-[10px] font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmClearAll(true)}
+              className="font-bold text-rose-600 hover:underline dark:text-rose-400"
+            >
+              {t.chat.clearAllBtn}
+            </button>
+          ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="mx-auto flex h-[calc(100dvh-148px)] min-h-[540px] w-full max-w-7xl flex-col gap-3 md:h-[calc(100dvh-104px)]">
+      {/* 2-Column Workspace Layout */}
+      <div className="flex min-h-0 flex-1 gap-4">
+        {/* Desktop Embedded Left Chat History Rail */}
+        {desktopRailOpen && (
+          <aside className="hidden w-[276px] shrink-0 flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/85 md:backdrop-blur-xl dark:border-white/[0.12] dark:bg-[#111820]/95 lg:flex">
+            {renderRailBody(false)}
+          </aside>
+        )}
+
+        {/* Mobile / Tablet Slide-Over Chat History Drawer */}
+        {mobileHistoryOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <div
+              className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+              onClick={() => setMobileHistoryOpen(false)}
+            />
+            <aside className="relative z-10 flex h-full w-[296px] max-w-[85vw] flex-col rounded-r-[28px] border-r border-slate-200/80 bg-white dark:border-white/[0.12] dark:bg-[#111820]">
+              {renderRailBody(true)}
+            </aside>
+          </div>
+        )}
+
+        {/* Right Main Chat Box */}
+        <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/88 shadow-sm md:backdrop-blur-xl dark:border-white/[0.12] dark:bg-[#111820]/95">
+          {/* Compact Top Studio Bar (NO History button here — rail toggle lives in left rail & sleek rail icon on left when collapsed) */}
+          <header className="shrink-0 border-b border-slate-200/80 px-4 py-3.5 dark:border-white/[0.08] sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                {/* Minimal Sidebar-Rail Open Icon on left when desktop rail collapsed or on mobile/tablet */}
+                {!desktopRailOpen && (
+                  <button
+                    type="button"
+                    onClick={() => setDesktopRailOpen(true)}
+                    aria-label={t.chat.showSidebar}
+                    title={t.chat.showSidebar}
+                    className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.14] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10 lg:inline-flex"
+                  >
+                    <PanelLeftOpen className="h-4 w-4" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setMobileHistoryOpen(true)}
+                  aria-label={t.chat.showSidebar}
+                  title={t.chat.showSidebar}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.14] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10 lg:hidden"
+                >
+                  <PanelLeftOpen className="h-4 w-4" />
+                </button>
+
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#064E3B] to-teal-600 text-white shadow-xs">
+                  <Bot className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h1 className="truncate text-base font-extrabold text-slate-900 dark:text-slate-50 sm:text-lg">
+                      {t.chat.title}
+                    </h1>
+                    {translatingChat && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-[#064E3B] dark:text-emerald-300">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        <span className="hidden sm:inline">
+                          {tChat("chat.convertingChat", {
+                            lang: LANGUAGE_LABELS[chatLanguage].native,
+                          })}
+                        </span>
+                      </span>
+                    )}
+                  </div>
+                  {/* Compact Live Farm Context Chips */}
+                  <div className="no-scrollbar mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                    <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300">
+                      <MapPin className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                      {location.city}
+                    </span>
+                    <span className="text-slate-300 dark:text-slate-600">
+                      •
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[#064E3B] dark:text-emerald-300">
+                      <Sprout className="h-3 w-3" />
+                      {cropNameGlobal} ({stageNameGlobal})
+                    </span>
+                    <span className="text-slate-300 dark:text-slate-600">
+                      •
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-300">
+                      <CloudRain className="h-3 w-3" />
+                      {tempVal}°C / {rainVal}%
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Studio Action Controls: Scoped Chat Language Dropdown, + New Chat, Share Chat */}
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Chat-Only Language Selector (updates ONLY chatLanguage, never global UI language) */}
+                <button
+                  ref={langBtnRef}
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded={langMenuOpen}
+                  aria-label={t.chat.chatLanguage}
+                  title={t.chat.chatLanguage}
+                  onClick={() => {
+                    if (!langMenuOpen && langBtnRef.current) {
+                      const rect = langBtnRef.current.getBoundingClientRect();
+                      setLangMenuRect({
+                        top: rect.bottom + 6,
+                        right: Math.max(12, window.innerWidth - rect.right),
+                      });
+                    }
+                    setLangMenuOpen((o) => !o);
+                  }}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100 dark:hover:bg-white/10"
+                >
+                  <Globe className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span className="hidden text-[10px] font-semibold text-slate-500 dark:text-slate-400 md:inline">
+                    {t.chat.chatLanguage}:
+                  </span>
+                  <span>{LANGUAGE_LABELS[chatLanguage].native}</span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform ${
+                      langMenuOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={startNewChat}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/12 px-3.5 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
+                >
+                  <MessageSquarePlus className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{t.chat.newChat}</span>
+                </button>
+
+                {visibleMessages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShareTarget({
+                        id: activeChatSessionId,
+                        title: activeSessionTitle,
+                        messages: visibleMessages,
+                      })
+                    }
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{t.chat.shareChat}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </header>
+
+          {/* Scrollable Message Stream */}
+          <div
+            ref={scrollRef}
+            className="agri-thin-scrollbar flex-1 space-y-4 overflow-y-auto p-4 sm:p-6"
+          >
+            {chatLoadError && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-900 dark:border-rose-500/30 dark:bg-rose-950/50 dark:text-rose-200"
+              >
+                <span className="flex items-center gap-1.5">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                  {chatLoadError}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void refreshChatHistory(true)}
+                  className="rounded-full bg-[#064E3B] px-3 py-1 text-[11px] font-bold text-white dark:bg-emerald-600"
+                >
+                  {t.common.retry}
+                </button>
+              </div>
+            )}
+
+            {chatLoading && visibleMessages.length === 0 ? (
+              <div className="space-y-4 py-4">
+                <div className="shimmer-skeleton h-14 w-2/3 rounded-[24px]" />
+                <div className="shimmer-skeleton ml-auto h-12 w-1/2 rounded-[24px]" />
+                <div className="shimmer-skeleton h-20 w-3/4 rounded-[24px]" />
+              </div>
+            ) : visibleMessages.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center py-4 text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-gradient-to-br from-[#064E3B] to-teal-600 text-white shadow-md">
+                  <Bot className="h-7 w-7" />
+                </div>
+                <h2 className="mt-3 text-lg font-extrabold text-slate-900 dark:text-slate-50 sm:text-xl">
+                  {tChat.chat.readyTitle}
+                </h2>
+                <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm">
+                  {tChat("chat.readyDesc", {
+                    lang: LANGUAGE_LABELS[chatLanguage].native,
+                  })}
+                </p>
+
+                <div className="mt-5 grid w-full max-w-2xl grid-cols-1 gap-3 text-left sm:grid-cols-2">
+                  {promptCategories.map(({ id, Icon, tone, title, prompt }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      disabled={sending}
+                      onClick={() => sendMessage(prompt)}
+                      className="glass-panel group flex items-start gap-3 rounded-[24px] p-4 text-left transition-transform duration-150 hover:-translate-y-0.5 hover:border-emerald-500/40 active:scale-[0.98] disabled:opacity-50"
+                    >
+                      <span
+                        className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${tone}`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-extrabold text-slate-900 group-hover:text-[#064E3B] dark:text-slate-50 dark:group-hover:text-emerald-300">
+                          {title}
+                        </p>
+                        <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-slate-600 dark:text-slate-300">
+                          {prompt}
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              visibleMessages.map((msg) => {
+                const isUser = msg.role === "user";
+                const isSpeaking = speakingId === msg.id;
+                const isCopied = copiedId === msg.id;
+                const displayedContent =
+                  chatTranslations[chatLanguage]?.[msg.id] ?? msg.content;
+                const showFollowUps = !isUser && msg.id === lastAssistantId;
+
+                return (
+                  <div key={msg.id} className="space-y-2.5">
+                    <div
+                      className={`flex gap-2.5 sm:gap-3 ${
+                        isUser ? "justify-end" : "justify-start"
+                      }`}
+                    >
+                      {!isUser && (
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#064E3B] to-teal-600 text-white shadow-xs">
+                          <Bot className="h-4 w-4" />
+                        </div>
+                      )}
+
+                      <div
+                        className={`max-w-[86%] px-5 py-3.5 sm:max-w-[78%] ${
+                          isUser
+                            ? "rounded-[24px] rounded-br-md bg-gradient-to-br from-[#064E3B] to-teal-700 text-white shadow-sm dark:from-emerald-600 dark:to-teal-600"
+                            : "rounded-[24px] rounded-bl-md border border-slate-200/80 bg-white/92 text-slate-900 shadow-sm dark:border-white/[0.12] dark:bg-[#161F2A] dark:text-slate-50"
+                        }`}
+                      >
+                        {msg.contextTag && (
+                          <span
+                            className={`mb-1.5 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                              isUser
+                                ? "bg-white/20 text-white"
+                                : "bg-emerald-500/15 text-[#064E3B] dark:text-emerald-300"
+                            }`}
+                          >
+                            {msg.contextTag}
+                          </span>
+                        )}
+
+                        {isUser ? (
+                          <p className="whitespace-pre-wrap text-xs leading-relaxed sm:text-sm">
+                            {displayedContent}
+                          </p>
+                        ) : (
+                          <>
+                            <MarkdownMessage content={displayedContent} />
+
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5 dark:border-white/[0.08]">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <Sparkles className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                                {tChat.chat.geminiAi}
+                              </span>
+
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void handleCopyText(
+                                      msg.id,
+                                      displayedContent,
+                                      tChat.chat.copiedToast
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10"
+                                >
+                                  {isCopied ? (
+                                    <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                                  ) : (
+                                    <Copy className="h-3 w-3" />
+                                  )}
+                                  <span>{tChat.chat.copyAnswer}</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    toggleSpeak(msg, displayedContent)
+                                  }
+                                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                                    isSpeaking
+                                      ? "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
+                                      : "border border-emerald-500/20 bg-emerald-50 text-[#064E3B] hover:bg-emerald-100 dark:border-emerald-400/20 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+                                  }`}
+                                >
+                                  {isSpeaking ? (
+                                    <>
+                                      <VolumeX className="h-3 w-3" />
+                                      <span>{tChat.chat.stopReading}</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Volume2 className="h-3 w-3" />
+                                      <span>{tChat.chat.readAloud}</span>
+                                    </>
+                                  )}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setShareTarget({
+                                      id: msg.id,
+                                      title: activeSessionTitle,
+                                      messages: [msg],
+                                    })
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10"
+                                >
+                                  <Share2 className="h-3 w-3" />
+                                  <span>{tChat.chat.shareReply}</span>
+                                </button>
+                              </div>
+                            </div>
+                          </>
+                        )}
+                      </div>
+
+                      {isUser && (
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-xs">
+                          <User className="h-4 w-4" />
+                        </div>
+                      )}
+                    </div>
+
+                    {showFollowUps && !sending && (
+                      <div className="pl-10 sm:pl-11">
+                        <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          {tChat.chat.followUpsTitle}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {followUpChips.map((chip) => (
+                            <button
+                              key={chip}
+                              type="button"
+                              onClick={() => sendMessage(chip)}
+                              className="rounded-full border border-emerald-950/12 bg-white/85 px-3.5 py-1.5 text-[11px] font-semibold text-[#064E3B] transition-colors hover:border-emerald-500/40 hover:bg-emerald-50 active:scale-[0.98] dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
+                            >
+                              {chip}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+
+            {sending && (
+              <div className="flex items-center gap-2.5 sm:gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#064E3B] to-teal-600 text-white">
+                  <Bot className="h-4 w-4" />
+                </div>
+                <div className="inline-flex items-center gap-2.5 rounded-[24px] rounded-bl-md border border-slate-200/80 bg-white/92 px-5 py-3 text-xs font-semibold text-slate-700 dark:border-white/[0.12] dark:bg-[#161F2A] dark:text-slate-200">
+                  <span className="flex items-center gap-1" aria-hidden="true">
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                    <span
+                      className="h-1.5 w-1.5 animate-bounce rounded-full bg-emerald-600 dark:bg-emerald-400"
+                      style={{ animationDelay: "120ms" }}
+                    />
+                    <span
+                      className="h-1.5 w-1.5 animate-bounce rounded-full bg-emerald-600 dark:bg-emerald-400"
+                      style={{ animationDelay: "240ms" }}
+                    />
+                  </span>
+                  <span>{tChat.chat.thinking}</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {chatError && (
+            <div
+              role="alert"
+              className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-900 dark:border-rose-500/30 dark:bg-rose-950/50 dark:text-rose-200"
+            >
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                <span>{chatError}</span>
+              </div>
+              <button
+                type="button"
+                disabled={sending}
+                onClick={() => void retryLastChatMessage()}
+                className="inline-flex items-center gap-1 rounded-full bg-[#064E3B] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#043b2d] disabled:opacity-50 dark:bg-emerald-600"
+              >
+                <RefreshCw className="h-3 w-3" />
                 {t.common.retry}
               </button>
             </div>
           )}
-          {chatLoading ? (
-            <div className="space-y-4">
-              <div className="shimmer-skeleton h-12 w-2/3 rounded-2xl" />
-              <div className="shimmer-skeleton ml-auto h-12 w-1/2 rounded-2xl" />
-              <div className="shimmer-skeleton h-16 w-3/4 rounded-2xl" />
-            </div>
-          ) : chatMessages.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E6F4EC] text-[#1B4332] dark:bg-emerald-950/70 dark:text-emerald-300">
-                <Bot className="h-7 w-7" />
-              </div>
-              <p className="mt-3 text-base font-bold text-[#1B4332] dark:text-emerald-300">
-                {t.chat.readyTitle}
-              </p>
-              <p className="mt-1 max-w-md text-xs text-[#546B5C] dark:text-slate-400">
-                {t("chat.readyDesc", { lang: LANGUAGE_LABELS[language].native })}
-              </p>
-            </div>
-          ) : (
-            chatMessages.map((msg) => {
-              const isUser = msg.role === "user";
-              const isSpeaking = speakingId === msg.id;
-              const displayedContent =
-                translatedTextByLang[language]?.[msg.id] ?? msg.content;
-              return (
-                <div
-                  key={msg.id}
-                  className={`flex gap-3 ${isUser ? "justify-end" : "justify-start"}`}
-                >
-                  {!isUser && (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1B4332] text-white dark:bg-emerald-600">
-                      <Bot className="h-4 w-4" />
-                    </div>
-                  )}
 
-                  <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 sm:max-w-[75%] ${
-                      isUser
-                        ? "bg-[#064E3B] text-white dark:bg-emerald-700"
-                        : "border border-emerald-900/10 bg-[#FAFBF7] text-[#16241B] dark:border-emerald-400/15 dark:bg-[#0D1512]/80 dark:text-emerald-50"
-                    }`}
-                  >
-                    {msg.contextTag && (
-                      <span className="mb-1.5 inline-block rounded-md bg-white/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide">
-                        {msg.contextTag}
-                      </span>
-                    )}
-
-                    {isUser ? (
-                      <p className="text-xs leading-relaxed sm:text-sm">
-                        {displayedContent}
-                      </p>
-                    ) : (
-                      <>
-                        <MarkdownMessage content={displayedContent} />
-                        <div className="mt-2.5 flex items-center justify-between border-t border-[#E4ECDE] pt-2 dark:border-slate-800">
-                          <span className="text-[10px] font-semibold uppercase text-[#546B5C] dark:text-slate-400">
-                            {t.chat.geminiAi}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => toggleSpeak(msg, displayedContent)}
-                            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition ${
-                              isSpeaking
-                                ? "bg-[#FEE2E2] text-[#991B1B]"
-                                : "bg-[#E6F4EC] text-[#1B4332] hover:bg-[#D4ECDE] dark:bg-emerald-950/70 dark:text-emerald-300"
-                            }`}
-                          >
-                            {isSpeaking ? (
-                              <>
-                                <VolumeX className="h-3.5 w-3.5" />
-                                {t.chat.stopReading}
-                              </>
-                            ) : (
-                              <>
-                                <Volume2 className="h-3.5 w-3.5" />
-                                {t.chat.readAloud}
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </div>
-
-                  {isUser && (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#40916C] text-white">
-                      <User className="h-4 w-4" />
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
-
-          {sending && (
-            <div className="flex items-center gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1B4332] text-white">
-                <Bot className="h-4 w-4" />
-              </div>
-              <div className="inline-flex items-center gap-2 rounded-2xl border border-[#E4ECDE] bg-[#FAFDF8] px-4 py-2.5 text-xs font-semibold text-[#425A4A] dark:border-slate-800 dark:bg-[#0D1512] dark:text-slate-300">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#40916C]" />
-                {t.chat.thinking}
-              </div>
+          {voiceNotice && (
+            <div className="shrink-0 border-t border-amber-200 bg-amber-50 px-4 py-1.5 text-xs font-medium text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-200">
+              {voiceNotice}
             </div>
           )}
-        </div>
 
-        {chatError && (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center justify-between gap-2 border-t border-[#FCA5A5] bg-[#FEF2F2] px-4 py-2.5 text-xs font-semibold text-[#991B1B]"
+          {/* Pinned Floating Rounded Capsule Composer */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendMessage(chatDraft);
+            }}
+            className="shrink-0 border-t border-slate-200/80 bg-white/80 p-3 dark:border-white/[0.08] dark:bg-[#111820]/95 sm:p-3.5"
           >
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0 text-[#DC2626]" />
-              <span>{chatError}</span>
+            <div className="flex items-end gap-2 rounded-[28px] border border-slate-200/90 bg-[var(--input-bg)] p-2 shadow-xs dark:border-white/[0.14]">
+              <button
+                type="button"
+                onClick={toggleVoiceInput}
+                aria-label={tChat.chat.speakQuery}
+                title={listening ? tChat.chat.listening : tChat.chat.speakQuery}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
+                  listening
+                    ? "animate-pulse bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                    : "text-[#064E3B] hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-white/10"
+                }`}
+              >
+                {listening ? (
+                  <MicOff className="h-4 w-4" />
+                ) : (
+                  <Mic className="h-4 w-4" />
+                )}
+              </button>
+
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={chatDraft}
+                onChange={handleTextareaChange}
+                onKeyDown={handleComposerKeyDown}
+                placeholder={
+                  listening ? tChat.chat.listening : tChat.chat.placeholder
+                }
+                className="max-h-[120px] min-h-[40px] min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base font-medium text-[var(--input-text)] placeholder:text-slate-400 focus:outline-none dark:placeholder:text-slate-500 sm:text-sm"
+              />
+
+              <button
+                type="submit"
+                disabled={!chatDraft.trim() || sending}
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#064E3B] to-teal-700 px-4 text-xs font-bold text-white shadow-sm transition-transform duration-150 hover:opacity-95 active:scale-[0.97] disabled:opacity-50 dark:from-emerald-600 dark:to-teal-600 sm:text-sm"
+              >
+                <Send className="h-4 w-4" />
+                <span className="hidden sm:inline">{tChat.chat.send}</span>
+              </button>
             </div>
+          </form>
+        </section>
+      </div>
+
+      {/* Portal: Scoped Chat Language Dropdown */}
+      {isClient &&
+        langMenuOpen &&
+        langMenuRect &&
+        createPortal(
+          <div
+            ref={langPopoverRef}
+            role="listbox"
+            aria-label={t.chat.chatLanguage}
+            style={{ top: langMenuRect.top, right: langMenuRect.right }}
+            className="fixed z-[90] w-48 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-1.5 text-slate-900 shadow-2xl dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100"
+          >
+            {(["en", "hi", "bn"] as const).map((code) => {
+              const info = LANGUAGE_LABELS[code];
+              const active = chatLanguage === code;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  onClick={() => {
+                    setChatLanguage(code);
+                    setLangMenuOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold transition-colors ${
+                    active
+                      ? "bg-emerald-50 text-[#064E3B] dark:bg-emerald-500/20 dark:text-emerald-300"
+                      : "hover:bg-slate-100 dark:hover:bg-white/[0.08]"
+                  }`}
+                >
+                  <span>
+                    {info.native}{" "}
+                    <span className="text-[10px] opacity-70">
+                      ({info.code})
+                    </span>
+                  </span>
+                  {active && (
+                    <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  )}
+                </button>
+              );
+            })}
+          </div>,
+          document.body
+        )}
+
+      {/* Portal: ChatGPT/Gemini-Style 3-Dot (...) Row Action Menu */}
+      {isClient &&
+        rowMenuState &&
+        createPortal(
+          <div
+            ref={rowMenuPopoverRef}
+            role="menu"
+            style={{ top: rowMenuState.top, left: rowMenuState.left }}
+            className="fixed z-[90] min-w-[186px] rounded-2xl border border-slate-200/80 bg-white p-1.5 text-slate-900 shadow-2xl dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100"
+          >
             <button
               type="button"
-              disabled={sending}
-              onClick={() => void retryLastChatMessage()}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#1B4332] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#143326] disabled:opacity-50"
+              role="menuitem"
+              onClick={() => {
+                togglePinChatSession(rowMenuState.session.id);
+                setRowMenuState(null);
+              }}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:text-slate-100 dark:hover:bg-white/[0.08] dark:hover:text-emerald-300"
             >
-              <RefreshCw className="h-3 w-3" />
-              {t.common.retry}
+              {rowMenuState.session.pinned ? (
+                <>
+                  <PinOff className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>{t.chat.unpinChat}</span>
+                </>
+              ) : (
+                <>
+                  <Pin className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>{t.chat.pinChat}</span>
+                </>
+              )}
             </button>
-          </div>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setRenamingSessionId(rowMenuState.session.id);
+                setRenameDraft(rowMenuState.session.title);
+                setRowMenuState(null);
+              }}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:text-slate-100 dark:hover:bg-white/[0.08] dark:hover:text-emerald-300"
+            >
+              <Pencil className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+              <span>{t.chat.renameChat}</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setShareTarget({
+                  id: rowMenuState.session.id,
+                  title: rowMenuState.session.title,
+                  messages: rowMenuState.session.messages,
+                });
+                setRowMenuState(null);
+              }}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:text-slate-100 dark:hover:bg-white/[0.08] dark:hover:text-emerald-300"
+            >
+              <Share2 className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+              <span>{t.chat.shareChat}</span>
+            </button>
+
+            <div className="my-1 border-t border-slate-200/80 dark:border-white/[0.1]" />
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                const targetId = rowMenuState.session.id;
+                setRowMenuState(null);
+                void handleDeleteSession(targetId);
+              }}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>{t.chat.deleteChat}</span>
+            </button>
+          </div>,
+          document.body
         )}
 
-        {voiceNotice && (
-          <div className="border-t border-[#FDE68A] bg-[#FFFBEB] px-4 py-2 text-xs font-medium text-[#92400E]">
-            {voiceNotice}
-          </div>
+      {/* Portal: Share Chat Modal */}
+      {isClient &&
+        shareTarget &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[95] flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+            onClick={() => setShareTarget(null)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm rounded-t-[28px] border border-slate-200/80 bg-white p-5 text-slate-900 shadow-2xl dark:border-white/[0.14] dark:bg-[#111820] dark:text-slate-50 sm:rounded-[28px]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-sm font-extrabold">
+                  <Share2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  {t.chat.shareChat}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShareTarget(null)}
+                  className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/10"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+                {shareTarget.title}
+              </p>
+
+              <div className="mt-4 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleCopyText(
+                      "transcript",
+                      formatTranscript(shareTarget.title, shareTarget.messages),
+                      tChat.chat.transcriptCopiedToast
+                    );
+                    setShareTarget(null);
+                  }}
+                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-100 dark:hover:bg-white/10"
+                >
+                  <Copy className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>{t.chat.copyTranscript}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleShareViaWhatsApp(
+                      shareTarget.title,
+                      shareTarget.messages
+                    )
+                  }
+                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-2xl border border-emerald-500/25 bg-emerald-500/12 px-4 py-2.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
+                >
+                  <Share2 className="h-4 w-4" />
+                  <span>{t.chat.shareWhatsApp}</span>
+                </button>
+
+                {canNativeShare && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleNativeShare(
+                        shareTarget.title,
+                        shareTarget.messages
+                      )
+                    }
+                    className="flex min-h-[44px] w-full items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-100 dark:hover:bg-white/10"
+                  >
+                    <Globe className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                    <span>{t.chat.nativeShare}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body
         )}
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            sendMessage(inputText);
-          }}
-          className="flex items-center gap-2 border-t border-[#E4ECDE] p-3 dark:border-slate-800"
-        >
-          <button
-            type="button"
-            onClick={toggleVoiceInput}
-            aria-label={t.chat.speakQuery}
-            title={listening ? t.chat.listening : t.chat.speakQuery}
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition ${
-              listening
-                ? "animate-pulse border-[#DC2626] bg-[#FEE2E2] text-[#DC2626] dark:bg-red-950/70"
-                : "border-[#D4DFCC] bg-[#FAFDF8] text-[#1B4332] hover:bg-[#EDF3E8] dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300 dark:hover:bg-slate-700"
-            }`}
-          >
-            {listening ? (
-              <MicOff className="h-4 w-4" />
-            ) : (
-              <Mic className="h-4 w-4" />
-            )}
-          </button>
-
-          <input
-            type="text"
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            placeholder={listening ? t.chat.listening : t.chat.placeholder}
-            className="min-w-0 flex-1 rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3.5 py-2.5 text-base text-[var(--input-text)] placeholder:text-[#7A8F81] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-sm"
-          />
-
-          <button
-            type="submit"
-            disabled={!inputText.trim() || sending}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#1B4332] px-4 text-xs font-bold text-white transition hover:bg-[#143326] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500 sm:text-sm"
-          >
-            <Send className="h-4 w-4" />
-            <span className="hidden sm:inline">{t.chat.send}</span>
-          </button>
-        </form>
-      </div>
     </div>
   );
 }

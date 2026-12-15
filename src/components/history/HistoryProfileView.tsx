@@ -153,11 +153,17 @@ function ProfileEditorForm({
                 preferredLanguage: e.target.value as Language,
               }))
             }
-            className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-[#10B981]"
+            className="mt-1 w-full rounded-xl border border-emerald-950/15 bg-white px-3 py-2 text-base font-semibold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100 dark:focus:border-[#10B981] sm:text-sm"
           >
-            <option value="en">{t.history.langEn}</option>
-            <option value="hi">{t.history.langHi}</option>
-            <option value="bn">{t.history.langBn}</option>
+            <option value="en" className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100">
+              {t.history.langEn}
+            </option>
+            <option value="hi" className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100">
+              {t.history.langHi}
+            </option>
+            <option value="bn" className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100">
+              {t.history.langBn}
+            </option>
           </select>
         </div>
       </div>
@@ -202,7 +208,7 @@ function ProfileEditorForm({
                 soilType: e.target.value as SoilType,
               }))
             }
-            className="mt-1 w-full rounded-xl border border-[#D4DFCC] bg-[#FAFDF8] px-3 py-2 text-sm font-semibold text-[#16241B] focus:border-[#1B4332] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-[#10B981]"
+            className="mt-1 w-full rounded-xl border border-emerald-950/15 bg-white px-3 py-2 text-base font-semibold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100 dark:focus:border-[#10B981] sm:text-sm"
           >
             {SOIL_TYPES.map((st) => {
               const soilLabel =
@@ -216,7 +222,11 @@ function ProfileEditorForm({
                         ? t.advisor.soilBlack
                         : t.advisor.soilRed;
               return (
-                <option key={st} value={st}>
+                <option
+                  key={st}
+                  value={st}
+                  className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100"
+                >
                   {soilLabel}
                 </option>
               );

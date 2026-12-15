@@ -54,16 +54,19 @@ export async function POST(request: NextRequest) {
       .map((m) => `${m.role === "user" ? "Farmer" : "Agronomist"}: ${m.content}`)
       .join("\n");
 
-    const systemPrompt = `${languageRule}
+    const strictDirective = `CRITICAL: Output language MUST be strictly ${targetLanguage}. Never reply in any other language, even if prior context or user typos look ambiguous.`;
+
+    const systemPrompt = `${strictDirective}
+${languageRule}
 
 You are AgriSmart AI, a practical, empathetic, science-backed agronomist helping farmers in ${locationName}.
-${body.farmContext ? `Farm context: ${body.farmContext}` : ""}
-Even if earlier messages in the conversation history or farm context are in another language, you MUST write your entire response strictly in ${targetLanguage}.
-Format your answer cleanly using Markdown (concise headings, bullet points, bold key dosages/timings, and tables where helpful). Include organic and safe integrated pest/crop advice where relevant.`;
+${body.farmContext ? `Live Farm Context: ${body.farmContext}` : ""}
+Format your answer cleanly using Markdown (concise headings, bullet points, bold key dosages/timings, and tables where helpful). Include organic and safe integrated pest/crop advice where relevant.
+${strictDirective}`;
 
     const fullPrompt = historyTranscript
-      ? `${systemPrompt}\n\nRecent conversation:\n${historyTranscript}\n\nFarmer: ${message}\n\n${languageRule}`
-      : `${systemPrompt}\n\nFarmer: ${message}\n\n${languageRule}`;
+      ? `${systemPrompt}\n\nRecent conversation:\n${historyTranscript}\n\nFarmer: ${message}\n\n${strictDirective}`
+      : `${systemPrompt}\n\nFarmer: ${message}\n\n${strictDirective}`;
 
     const { response } = await generateWithGeminiFallback(apiKey, {
       contents: fullPrompt,

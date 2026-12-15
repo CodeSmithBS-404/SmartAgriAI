@@ -279,7 +279,7 @@ export default function SignupPage() {
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] px-4 py-3 text-sm font-bold text-white shadow-xs transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#043b2d] hover:shadow-[0_10px_24px_-8px_rgba(16,185,129,0.45)] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#064E3B] to-teal-700 px-4 py-3 text-sm font-bold text-white shadow-md transition-transform duration-150 hover:opacity-95 active:scale-[0.98] disabled:opacity-60 dark:from-emerald-600 dark:to-teal-600"
             >
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -290,7 +290,7 @@ export default function SignupPage() {
             </button>
           </form>
 
-          <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-5 text-center text-xs text-slate-600 dark:text-slate-300">
             {t.auth.haveAccount}{" "}
             <Link
               href="/login"

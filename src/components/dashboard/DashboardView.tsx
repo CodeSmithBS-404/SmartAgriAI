@@ -85,6 +85,22 @@ const PestRadarAndTasks = dynamic(
   },
 );
 
+const SmartSuggestionsCard = dynamic(
+  () => import("./SmartSuggestionsCard").then((m) => m.SmartSuggestionsCard),
+  {
+    loading: () => (
+      <section className="agri-glass-card p-4 sm:p-5">
+        <div className="shimmer-skeleton h-6 w-48 rounded-lg" />
+        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="shimmer-skeleton h-28 rounded-2xl" />
+          ))}
+        </div>
+      </section>
+    ),
+  },
+);
+
 const TICKER_INTERVAL_MS = 4500;
 
 function computeRecordTrend(
@@ -112,6 +128,7 @@ function computeRecordTrend(
 export function DashboardView() {
   const {
     t,
+    language,
     farmProfile,
     displayName,
     profileLoading,
@@ -181,6 +198,91 @@ export function DashboardView() {
 
   const isIndiaLocation = (location.country || "IN").toUpperCase() === "IN";
 
+  // 24h Rain Risk mini telemetry + 8-bar 3h histogram
+  const rainTelemetry = useMemo(() => {
+    if (!weather) return null;
+    const rawSlots = (weather.hourly48h ?? []).slice(0, 8);
+    const buckets =
+      rawSlots.length >= 4
+        ? Array.from({ length: 8 }, (_, idx) => {
+            const slot = rawSlots[idx];
+            return {
+              label: idx === 0 ? t.dashboard.today : `+${idx * 3}h`,
+              prob: Math.round(slot?.rainProb ?? weather.rainRiskPercent),
+              timeIso: slot?.timeIso,
+            };
+          })
+        : Array.from({ length: 8 }, (_, idx) => ({
+            label: idx === 0 ? t.dashboard.today : `+${idx * 3}h`,
+            prob: Math.max(
+              5,
+              Math.min(
+                95,
+                Math.round(weather.rainRiskPercent * (0.75 + (idx % 3) * 0.14))
+              )
+            ),
+            timeIso: undefined as string | undefined,
+          }));
+
+    let peakIdx = 0;
+    for (let i = 1; i < buckets.length; i++) {
+      if (buckets[i].prob > buckets[peakIdx].prob) peakIdx = i;
+    }
+
+    const peakBucket = buckets[peakIdx];
+    const hasRainPeak = peakBucket.prob >= 20;
+    const locale =
+      language === "hi" ? "hi-IN" : language === "bn" ? "bn-IN" : "en-US";
+    let peakWindowLabel = t.dashboard.noRainPeaks;
+    if (hasRainPeak) {
+      if (peakBucket.timeIso) {
+        const start = new Date(peakBucket.timeIso);
+        const end = new Date(start.getTime() + 3 * 3600000);
+        if (!Number.isNaN(start.getTime())) {
+          const fmtTime = (d: Date) =>
+            d.toLocaleTimeString(locale, {
+              hour: "numeric",
+              hour12: true,
+            });
+          peakWindowLabel = `${t.dashboard.peakRainPrefix} ${fmtTime(start)} – ${fmtTime(end)}`;
+        } else {
+          peakWindowLabel = `${t.dashboard.peakRainPrefix} +${peakIdx * 3}h`;
+        }
+      } else {
+        peakWindowLabel = `${t.dashboard.peakRainPrefix} +${peakIdx * 3}h – +${(peakIdx + 1) * 3}h`;
+      }
+    }
+
+    const expectedMm = Number((weather.forecast?.[0]?.rainMm ?? 0).toFixed(1));
+    const dewPoint = Math.round(
+      weather.dewPoint ??
+        weather.currentTemp - (100 - Math.max(5, weather.humidity)) / 5
+    );
+    const gustKmh = Math.round(
+      weather.windGustKmh ?? Math.max(weather.windKmh + 4, weather.windKmh * 1.3)
+    );
+
+    const statusKind: "high" | "watch" | "clear" =
+      weather.rainRiskPercent >= 45
+        ? "high"
+        : weather.rainRiskPercent >= 25 || weather.windKmh >= 14
+          ? "watch"
+          : "clear";
+
+    return {
+      buckets,
+      expectedMm,
+      dewPoint,
+      gustKmh,
+      peakWindowLabel,
+      statusKind,
+      conditionBadge:
+        weather.rainRiskPercent < 20 && expectedMm === 0
+          ? t.dashboard.dryWindow
+          : weather.condition,
+    };
+  }, [language, t.dashboard, weather]);
+
   const activeTickerIdx =
     tickerItems.length > 0 ? tickerIndex % tickerItems.length : 0;
   const activeTicker = tickerItems[activeTickerIdx] ?? null;
@@ -196,14 +298,14 @@ export function DashboardView() {
         : "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-100 dark:ring-emerald-800/70";
 
   return (
-    <div className="space-y-6 overflow-x-hidden pt-6 sm:pt-8">
-      {/* Hero Status Bar — Luminous Emerald-Teal Glass */}
-      <section className="glass-hero relative flex min-h-[210px] flex-col justify-end overflow-hidden px-6 pb-6 pt-8 sm:min-h-[230px] sm:px-8 sm:pt-10">
-        {/* Decorative Animated Paddy / Wheat Cluster, Motes & Botanical Flourish (strictly z-0 behind text) */}
-        <HeroPaddyCluster className="absolute -bottom-2 right-1 z-0 h-40 w-56 text-amber-200 opacity-40 dark:text-emerald-300 dark:opacity-35 sm:right-4 sm:h-44 sm:w-64" />
+    <div className="space-y-5 overflow-x-hidden pt-4 sm:pt-6">
+      {/* Hero Status Bar — Compact Luminous Emerald-Teal Glass */}
+      <section className="glass-hero relative flex min-h-[168px] flex-col justify-end gap-3 overflow-hidden px-5 pb-4 pt-6 sm:min-h-[188px] sm:px-7 sm:pt-8">
+        {/* Decorative Animated Paddy / Wheat Cluster, Motes & Botanical Flourish (hidden on < sm so mobile stays uncluttered) */}
+        <HeroPaddyCluster className="absolute -bottom-2 right-1 z-0 hidden h-36 w-52 text-amber-200 opacity-35 dark:text-emerald-300 dark:opacity-30 sm:right-4 sm:block sm:h-40 sm:w-56" />
         <LeafSproutFlourish
           sway
-          className="absolute -left-2 -top-2 z-0 h-24 w-24 text-amber-200 opacity-20"
+          className="absolute -left-2 -top-2 z-0 hidden h-20 w-20 text-amber-200 opacity-20 sm:block"
         />
         {/* 6 Drifting Sunlight & Breeze Motes inside Hero Banner */}
         <div
@@ -236,14 +338,16 @@ export function DashboardView() {
           />
         </div>
 
-        <div className="relative z-10 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-50 backdrop-blur-md">
-              <Sprout className="h-3.5 w-3.5 text-amber-300" />
-              {farmProfile.farmName} •{" "}
-              {location.label || weather?.locationName || location.city}
+        <div className="relative z-10 flex flex-col items-start gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-50">
+              <Sprout className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+              <span className="truncate">
+                {farmProfile.farmName} •{" "}
+                {location.label || weather?.locationName || location.city}
+              </span>
             </span>
-            <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
+            <h1 className="mt-2 break-words text-2xl font-extrabold tracking-tight sm:text-3xl">
               {profileLoading && displayName === "Farmer" ? (
                 <span className="inline-block h-8 w-56 animate-pulse rounded-lg bg-white/20 align-middle" />
               ) : (
@@ -334,22 +438,22 @@ export function DashboardView() {
               setActiveTab("advisor");
             }
           }}
-          className="agri-glass-interactive relative flex h-full cursor-pointer flex-col justify-between gap-4 overflow-hidden bg-gradient-to-br from-amber-500/[0.09] via-emerald-500/[0.05] to-transparent p-5 text-left dark:from-amber-500/[0.12] dark:via-emerald-500/[0.05] dark:to-transparent sm:p-6"
+          className="agri-glass-interactive relative flex h-full min-w-0 cursor-pointer flex-col justify-between overflow-hidden bg-gradient-to-br from-amber-500/[0.08] via-emerald-500/[0.04] to-transparent p-4 text-left dark:from-amber-500/[0.08] dark:via-emerald-500/[0.04] dark:to-transparent sm:p-5"
         >
-          <SoilLayersWatermark className="absolute -bottom-3 -right-3 h-24 w-24 text-amber-700 opacity-[0.20] dark:text-amber-300 dark:opacity-[0.16]" />
-          <div className="relative z-10">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                {t.dashboard.soilHealthScore}
-              </span>
-              <div className="rounded-xl bg-amber-500/15 p-2 text-[#D97706] dark:text-amber-300">
-                <Activity className="h-4 w-4" />
-              </div>
+          <SoilLayersWatermark className="absolute -bottom-3 -right-3 hidden h-24 w-24 text-amber-700 opacity-[0.18] dark:text-amber-300 dark:opacity-[0.14] sm:block" />
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              {t.dashboard.soilHealthScore}
+            </span>
+            <div className="shrink-0 rounded-xl bg-amber-500/15 p-2 text-[#D97706] dark:text-amber-300">
+              <Activity className="h-4 w-4" />
             </div>
+          </div>
 
+          <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center py-3">
             {latestCropPlan ? (
               <>
-                <p className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
+                <p className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
                   {latestCropPlan.soilHealthScore}
                   <span className="text-sm font-semibold text-slate-400 dark:text-slate-500">
                     {" "}
@@ -372,10 +476,10 @@ export function DashboardView() {
               </>
             ) : (
               <>
-                <p className="mt-2.5 text-xl font-extrabold text-slate-900 dark:text-slate-50">
+                <p className="text-xl font-extrabold text-slate-900 dark:text-slate-50">
                   {t.dashboard.analyzeSoil}
                 </p>
-                <p className="mt-1 line-clamp-2 text-xs text-slate-600 dark:text-slate-400">
+                <p className="mt-1 line-clamp-2 text-xs text-slate-600 dark:text-slate-300">
                   {t.dashboard.analyzeSoilDesc}
                 </p>
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -387,7 +491,7 @@ export function DashboardView() {
                       {el}
                     </span>
                   ))}
-                  <span className="rounded-full bg-slate-200/70 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                  <span className="rounded-full bg-slate-200/70 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-[#1A2430] dark:text-slate-300">
                     {t.dashboard.pendingNpk}
                   </span>
                 </div>
@@ -395,7 +499,7 @@ export function DashboardView() {
             )}
           </div>
 
-          <div className="relative z-10 mt-3 border-t border-emerald-950/10 pt-2.5 dark:border-white/10">
+          <div className="relative z-10 border-t border-emerald-950/10 pt-2.5 dark:border-white/10">
             <span className="inline-flex min-h-[34px] w-full items-center justify-center rounded-full bg-[#064E3B] px-3.5 py-1 text-xs font-bold text-white shadow-xs transition hover:bg-[#043b2d] dark:bg-emerald-600 dark:hover:bg-emerald-500">
               {t.dashboard.analyzeSoilCta}
             </span>
@@ -404,52 +508,61 @@ export function DashboardView() {
 
         {/* Card 2: Weather / 24h Rain Risk — Dynamic Atmospheric Sky Theme */}
         <div
-          className={`agri-glass-interactive relative flex h-full flex-col justify-between gap-4 overflow-hidden bg-gradient-to-br p-5 sm:p-6 ${
+          className={`agri-glass-interactive relative flex h-full min-w-0 flex-col justify-between overflow-hidden bg-gradient-to-br p-4 sm:p-5 ${
             (weather?.rainRiskPercent ?? 0) >= 45
-              ? "from-sky-500/[0.12] via-indigo-500/[0.06] to-transparent dark:from-sky-500/[0.15] dark:via-indigo-500/[0.07] dark:to-transparent"
-              : "from-amber-400/[0.11] via-sky-400/[0.05] to-transparent dark:from-amber-500/[0.12] dark:via-sky-500/[0.06] dark:to-transparent"
+              ? "from-sky-500/[0.10] via-indigo-500/[0.05] to-transparent dark:from-sky-500/[0.10] dark:via-indigo-500/[0.05] dark:to-transparent"
+              : "from-amber-400/[0.09] via-sky-400/[0.04] to-transparent dark:from-amber-500/[0.08] dark:via-sky-500/[0.04] dark:to-transparent"
           }`}
         >
           <WeatherSkyWatermark
-            className={`absolute -bottom-3 -right-3 h-24 w-24 opacity-[0.20] dark:opacity-[0.16] ${
+            className={`absolute -bottom-3 -right-3 hidden h-24 w-24 opacity-[0.18] dark:opacity-[0.14] sm:block ${
               (weather?.rainRiskPercent ?? 0) >= 45
                 ? "text-sky-700 dark:text-sky-300"
                 : "text-amber-700 dark:text-amber-300"
             }`}
           />
-          <div className="relative z-10">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                {t.dashboard.rainRisk24h}
-              </span>
-              <div
-                className={`rounded-xl p-2 ${
-                  (weather?.rainRiskPercent ?? 0) >= 45
-                    ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
-                    : "bg-amber-500/15 text-[#D97706] dark:text-amber-300"
-                }`}
-              >
-                <CloudRain className="h-4 w-4" />
-              </div>
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              {t.dashboard.rainRisk24h}
+            </span>
+            <div
+              className={`shrink-0 rounded-xl p-2 ${
+                (weather?.rainRiskPercent ?? 0) >= 45
+                  ? "bg-sky-500/15 text-sky-700 dark:text-sky-300"
+                  : "bg-amber-500/15 text-[#D97706] dark:text-amber-300"
+              }`}
+            >
+              <CloudRain className="h-4 w-4" />
             </div>
+          </div>
 
+          <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center gap-2.5 py-2.5">
             {weatherLoading && !weather ? (
-              <div className="mt-3 space-y-2">
+              <div className="space-y-2">
                 <div className="shimmer-skeleton h-8 w-24 rounded-lg" />
-                <div className="shimmer-skeleton h-6 w-full rounded-xl" />
+                <div className="shimmer-skeleton h-8 w-full rounded-xl" />
+                <div className="shimmer-skeleton h-7 w-full rounded-xl" />
               </div>
-            ) : weather ? (
+            ) : weather && rainTelemetry ? (
               <>
-                <div className="mt-2.5 flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
-                      {weather.rainRiskPercent}%
-                    </p>
-                    <p className="mt-0.5 text-[11px] font-bold text-[#D97706] dark:text-amber-400">
-                      {t.dashboard.risk24h}
+                {/* Primary Readout Row + Circular Rain Ring */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-baseline gap-2">
+                      <p className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
+                        {weather.rainRiskPercent}%
+                      </p>
+                      <span className="rounded-full bg-sky-500/12 px-2 py-0.5 text-[10px] font-bold text-sky-800 dark:bg-sky-500/20 dark:text-sky-300">
+                        {rainTelemetry.conditionBadge}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] font-bold text-[#B45309] dark:text-amber-300">
+                      {t("dashboard.expectedRainMm", {
+                        mm: rainTelemetry.expectedMm,
+                      })}
                     </p>
                   </div>
-                  {/* Compact Circular Rain Gauge */}
+
                   <svg
                     viewBox="0 0 44 44"
                     className="h-11 w-11 shrink-0"
@@ -474,7 +587,10 @@ export function DashboardView() {
                       strokeLinecap="round"
                       strokeDasharray={106.8}
                       strokeDashoffset={
-                        106.8 - (106.8 * Math.min(100, Math.max(0, weather.rainRiskPercent))) / 100
+                        106.8 -
+                        (106.8 *
+                          Math.min(100, Math.max(0, weather.rainRiskPercent))) /
+                          100
                       }
                       transform="rotate(-90 22 22)"
                       className={
@@ -485,20 +601,63 @@ export function DashboardView() {
                     />
                   </svg>
                 </div>
-                <div className="mt-2.5 grid grid-cols-2 gap-1.5">
-                  <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-950/10 bg-white/65 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:border-white/10 dark:bg-slate-950/45 dark:text-slate-200">
-                    <Droplets className="h-3.5 w-3.5 shrink-0 text-sky-500" />
+
+                {/* Compact 8-Bar 24h Rain Histogram + Peak Rain Window */}
+                <div className="rounded-xl border border-emerald-950/10 bg-white/75 px-2.5 py-2 dark:border-white/[0.12] dark:bg-[#1A2430]">
+                  <div className="flex h-7 items-end gap-1">
+                    {rainTelemetry.buckets.map((b, idx) => {
+                      const barPct = Math.max(12, Math.min(100, b.prob));
+                      const barColor =
+                        b.prob >= 45
+                          ? "bg-sky-500 dark:bg-sky-400"
+                          : b.prob >= 25
+                            ? "bg-amber-400 dark:bg-amber-300"
+                            : "bg-emerald-500/55 dark:bg-emerald-400/55";
+                      return (
+                        <div
+                          key={idx}
+                          title={`${b.label}: ${b.prob}%`}
+                          className="flex h-full flex-1 flex-col justify-end"
+                        >
+                          <div
+                            style={{ height: `${barPct}%` }}
+                            className={`w-full rounded-t-sm transition-[height] duration-300 ${barColor}`}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-1 truncate text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                    {rainTelemetry.peakWindowLabel}
+                  </p>
+                </div>
+
+                {/* Structured Telemetry Micro-Pills */}
+                <div className="grid grid-cols-3 gap-1.5">
+                  <span className="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border border-emerald-950/10 bg-white/80 px-1.5 py-1 text-[10px] font-bold text-slate-700 dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200">
+                    <Droplets className="h-3 w-3 shrink-0 text-sky-500" />
                     <span className="truncate">{weather.humidity}%</span>
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-950/10 bg-white/65 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:border-white/10 dark:bg-slate-950/45 dark:text-slate-200">
-                    <Wind className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
-                    <span className="truncate">{weather.windKmh} km/h</span>
+                  <span
+                    title={`${t.dashboard.gustsShort}: ${rainTelemetry.gustKmh} km/h`}
+                    className="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border border-emerald-950/10 bg-white/80 px-1.5 py-1 text-[10px] font-bold text-slate-700 dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200"
+                  >
+                    <Wind className="h-3 w-3 shrink-0 text-[#10B981]" />
+                    <span className="truncate">
+                      {weather.windKmh}/{rainTelemetry.gustKmh}
+                    </span>
+                  </span>
+                  <span className="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border border-emerald-950/10 bg-white/80 px-1.5 py-1 text-[10px] font-bold text-slate-700 dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200">
+                    <ThermometerSun className="h-3 w-3 shrink-0 text-amber-500" />
+                    <span className="truncate">
+                      {t.dashboard.dewPointShort} {rainTelemetry.dewPoint}°
+                    </span>
                   </span>
                 </div>
               </>
             ) : (
               <>
-                <p className="mt-2.5 text-xl font-extrabold text-slate-400">—</p>
+                <p className="text-xl font-extrabold text-slate-400">—</p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {t.dashboard.waitingWeather}
                 </p>
@@ -506,24 +665,30 @@ export function DashboardView() {
             )}
           </div>
 
-          <div className="relative z-10 mt-3 border-t border-emerald-950/10 pt-2.5 dark:border-white/10">
+          <div className="relative z-10 border-t border-emerald-950/10 pt-2.5 dark:border-white/10">
             <span
               className={`inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                (weather?.rainRiskPercent ?? 0) >= 45
+                rainTelemetry?.statusKind === "high"
                   ? "bg-sky-500/15 text-sky-800 ring-1 ring-sky-500/25 dark:text-sky-200"
-                  : "bg-emerald-500/15 text-[#064E3B] ring-1 ring-emerald-500/25 dark:text-emerald-300"
+                  : rainTelemetry?.statusKind === "watch"
+                    ? "bg-amber-500/15 text-amber-800 ring-1 ring-amber-500/25 dark:text-amber-200"
+                    : "bg-emerald-500/15 text-[#064E3B] ring-1 ring-emerald-500/25 dark:text-emerald-300"
               }`}
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  (weather?.rainRiskPercent ?? 0) >= 45
+                  rainTelemetry?.statusKind === "high"
                     ? "animate-pulse bg-sky-500"
-                    : "bg-[#10B981]"
+                    : rainTelemetry?.statusKind === "watch"
+                      ? "bg-amber-500"
+                      : "bg-[#10B981]"
                 }`}
               />
-              {(weather?.rainRiskPercent ?? 0) >= 45
+              {rainTelemetry?.statusKind === "high"
                 ? t.dashboard.highRainAlert
-                : t.dashboard.clearWindow}
+                : rainTelemetry?.statusKind === "watch"
+                  ? t.dashboard.watchWindow
+                  : t.dashboard.clearSprayWindow}
             </span>
           </div>
         </div>
@@ -546,172 +711,170 @@ export function DashboardView() {
           onMouseLeave={() => setTickerPaused(false)}
           onFocus={() => setTickerPaused(true)}
           onBlur={() => setTickerPaused(false)}
-          className="agri-glass-interactive relative flex h-full cursor-pointer flex-col justify-between gap-4 overflow-hidden bg-gradient-to-br from-amber-500/[0.11] via-yellow-500/[0.05] to-transparent p-5 text-left dark:from-amber-500/[0.14] dark:via-amber-400/[0.04] dark:to-transparent sm:p-6"
+          className="agri-glass-interactive relative flex h-full min-w-0 cursor-pointer flex-col justify-between overflow-hidden bg-gradient-to-br from-amber-500/[0.09] via-yellow-500/[0.04] to-transparent p-4 text-left dark:from-amber-500/[0.08] dark:via-amber-400/[0.03] dark:to-transparent sm:p-5"
         >
-          <MarketSparklineWatermark className="absolute -bottom-3 -right-3 h-24 w-24 text-amber-700 opacity-[0.20] dark:text-amber-300 dark:opacity-[0.16]" />
-          <div className="relative z-10">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                  {t.dashboard.topMarketPrice}
+          <MarketSparklineWatermark className="absolute -bottom-3 -right-3 hidden h-24 w-24 text-amber-700 opacity-[0.18] dark:text-amber-300 dark:opacity-[0.14] sm:block" />
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="truncate text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                {t.dashboard.topMarketPrice}
+              </span>
+              {!isIndiaLocation && (
+                <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800">
+                  {t.dashboard.allIndiaTag}
                 </span>
-                {!isIndiaLocation && (
-                  <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800">
-                    {t.dashboard.allIndiaTag}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div
-                  role="group"
-                  aria-label="Mandi price unit"
-                  onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center rounded-full border border-emerald-950/10 bg-white/70 p-0.5 text-[10px] font-extrabold dark:border-white/15 dark:bg-slate-900/70"
-                >
-                  {(["qtl", "kg"] as const).map((unit) => {
-                    const active = priceUnit === unit;
-                    return (
-                      <button
-                        key={unit}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPriceUnit(unit);
-                        }}
-                        className={`rounded-full px-2 py-0.5 transition-all ${
-                          active
-                            ? "bg-[#064E3B] text-white dark:bg-emerald-500"
-                            : "text-slate-600 hover:text-[#064E3B] dark:text-slate-300"
-                        }`}
-                      >
-                        {unit === "qtl"
-                          ? t.market.perQuintalShort
-                          : t.market.perKgShort}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <span
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                    mandiData?.source === "live"
-                      ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25"
-                      : "bg-amber-50 text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25"
-                  }`}
-                >
-                  <span className="relative flex h-2 w-2">
-                    <span
-                      className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
-                        mandiData?.source === "live"
-                          ? "bg-[#10B981]"
-                          : "bg-[#D97706]"
-                      }`}
-                    />
-                    <span
-                      className={`relative inline-flex h-2 w-2 rounded-full ${
-                        mandiData?.source === "live"
-                          ? "bg-[#10B981]"
-                          : "bg-[#D97706]"
-                      }`}
-                    />
-                  </span>
-                  {mandiData?.source === "live"
-                    ? t.dashboard.liveTag
-                    : t.dashboard.feedTag}
-                </span>
-              </div>
+              )}
             </div>
+            <div className="flex items-center gap-1.5">
+              <div
+                role="group"
+                aria-label="Mandi price unit"
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center rounded-full border border-emerald-950/10 bg-white/80 p-0.5 text-[10px] font-extrabold dark:border-white/[0.15] dark:bg-[#1A2430]"
+              >
+                {(["qtl", "kg"] as const).map((unit) => {
+                  const active = priceUnit === unit;
+                  return (
+                    <button
+                      key={unit}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPriceUnit(unit);
+                      }}
+                      className={`rounded-full px-2 py-0.5 transition-colors ${
+                        active
+                          ? "bg-[#064E3B] text-white dark:bg-emerald-500"
+                          : "text-slate-600 hover:text-[#064E3B] dark:text-slate-300"
+                      }`}
+                    >
+                      {unit === "qtl"
+                        ? t.market.perQuintalShort
+                        : t.market.perKgShort}
+                    </button>
+                  );
+                })}
+              </div>
 
+              <span
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                  mandiData?.source === "live"
+                    ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-400/25"
+                    : "bg-amber-50 text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-400/25"
+                }`}
+              >
+                <span className="relative flex h-2 w-2">
+                  <span
+                    className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
+                      mandiData?.source === "live"
+                        ? "bg-[#10B981]"
+                        : "bg-[#D97706]"
+                    }`}
+                  />
+                  <span
+                    className={`relative inline-flex h-2 w-2 rounded-full ${
+                      mandiData?.source === "live"
+                        ? "bg-[#10B981]"
+                        : "bg-[#D97706]"
+                    }`}
+                  />
+                </span>
+                {mandiData?.source === "live"
+                  ? t.dashboard.liveTag
+                  : t.dashboard.feedTag}
+              </span>
+            </div>
+          </div>
+
+          <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center py-3">
             {mandiLoading && !activeTicker ? (
-              <div className="mt-3 space-y-2">
+              <div className="space-y-2">
                 <div className="shimmer-skeleton h-8 w-28 rounded-lg" />
                 <div className="shimmer-skeleton h-4 w-36 rounded-lg" />
               </div>
             ) : activeTicker ? (
-              <div className="mt-2.5">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={activeTicker.id}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <p className="truncate text-lg font-bold leading-tight text-slate-900 dark:text-white sm:text-xl">
-                      {activeTicker.commodity}
-                    </p>
-                    <div className="mt-1 flex items-baseline justify-between gap-2">
-                      <p className="text-2xl font-extrabold tracking-tight text-emerald-700 dark:text-emerald-400 sm:text-3xl">
-                        ₹
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeTicker.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <p className="truncate text-lg font-bold leading-tight text-slate-900 dark:text-white sm:text-xl">
+                    {activeTicker.commodity}
+                  </p>
+                  <div className="mt-1 flex items-baseline justify-between gap-2">
+                    <p className="text-2xl font-extrabold tracking-tight text-emerald-700 dark:text-emerald-400 sm:text-3xl">
+                      ₹
+                      {priceUnit === "kg"
+                        ? (activeTicker.modalPrice / 100).toFixed(2)
+                        : activeTicker.modalPrice.toLocaleString("en-IN")}
+                      <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                        {" "}
+                        /
                         {priceUnit === "kg"
-                          ? (activeTicker.modalPrice / 100).toFixed(2)
-                          : activeTicker.modalPrice.toLocaleString("en-IN")}
-                        <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                          {" "}
-                          /
-                          {priceUnit === "kg"
-                            ? t.market.perKgShort
-                            : t.common.quintalShort}
-                        </span>
-                      </p>
-                      {activeTrend && (
-                        <span
-                          className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                            activeTrend.positive
-                              ? "bg-emerald-500/15 text-[#064E3B] dark:text-emerald-300"
-                              : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
-                          }`}
-                        >
-                          {activeTrend.positive ? (
-                            <TrendingUp className="h-3 w-3 text-[#10B981]" />
-                          ) : (
-                            <TrendingDown className="h-3 w-3 text-[#D97706]" />
-                          )}
-                          {activeTrend.label}
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-1.5 flex items-center justify-between gap-2">
-                      <p className="min-w-0 truncate text-xs font-medium text-slate-600 dark:text-slate-300 sm:text-sm">
-                        {activeTicker.market}
-                        {activeTicker.state ? `, ${activeTicker.state}` : ""}
-                      </p>
-                      {/* Compact Market Trend Sparkline */}
-                      <svg
-                        viewBox="0 0 56 18"
-                        className={`h-4 w-14 shrink-0 ${
-                          activeTrend?.positive
-                            ? "text-emerald-500 dark:text-emerald-400"
-                            : "text-amber-500 dark:text-amber-400"
+                          ? t.market.perKgShort
+                          : t.common.quintalShort}
+                      </span>
+                    </p>
+                    {activeTrend && (
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          activeTrend.positive
+                            ? "bg-emerald-500/15 text-[#064E3B] dark:text-emerald-300"
+                            : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
                         }`}
-                        fill="none"
-                        aria-hidden="true"
                       >
-                        <path
-                          d={
-                            activeTrend?.positive
-                              ? "M2 14 L13 11 L24 13 L35 7 L45 8 L54 3"
-                              : "M2 6 L13 8 L24 7 L35 11 L45 10 L54 14"
-                          }
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                        <circle
-                          cx="54"
-                          cy={activeTrend?.positive ? 3 : 14}
-                          r="2.2"
-                          fill="currentColor"
-                        />
-                      </svg>
-                    </div>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
+                        {activeTrend.positive ? (
+                          <TrendingUp className="h-3 w-3 text-[#10B981]" />
+                        ) : (
+                          <TrendingDown className="h-3 w-3 text-[#D97706]" />
+                        )}
+                        {activeTrend.label}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between gap-2">
+                    <p className="min-w-0 truncate text-xs font-medium text-slate-600 dark:text-slate-300 sm:text-sm">
+                      {activeTicker.market}
+                      {activeTicker.state ? `, ${activeTicker.state}` : ""}
+                    </p>
+                    {/* Compact Market Trend Sparkline */}
+                    <svg
+                      viewBox="0 0 56 18"
+                      className={`h-4 w-14 shrink-0 ${
+                        activeTrend?.positive
+                          ? "text-emerald-500 dark:text-emerald-400"
+                          : "text-amber-500 dark:text-amber-400"
+                      }`}
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d={
+                          activeTrend?.positive
+                            ? "M2 14 L13 11 L24 13 L35 7 L45 8 L54 3"
+                            : "M2 6 L13 8 L24 7 L35 11 L45 10 L54 14"
+                        }
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                      <circle
+                        cx="54"
+                        cy={activeTrend?.positive ? 3 : 14}
+                        r="2.2"
+                        fill="currentColor"
+                      />
+                    </svg>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
             ) : (
               <>
-                <p className="mt-3 text-xl font-extrabold text-[#064E3B] dark:text-emerald-300">
+                <p className="text-xl font-extrabold text-[#064E3B] dark:text-emerald-300">
                   {t.dashboard.viewMandiPrices}
                 </p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -721,7 +884,7 @@ export function DashboardView() {
             )}
           </div>
 
-          <div className="relative z-10 mt-3 border-t border-emerald-950/10 pt-2.5 dark:border-white/10">
+          <div className="relative z-10 border-t border-emerald-950/10 pt-2.5 dark:border-white/10">
             {tickerItems.length > 1 ? (
               <div className="flex min-h-[34px] items-center justify-between gap-2">
                 <div className="flex items-center gap-1">
@@ -781,16 +944,25 @@ export function DashboardView() {
         </div>
       </section>
 
+      {/* Interactive Smart Suggestions Card with 4 Tabs */}
+      <SmartSuggestionsCard />
+
       <BotanicalDivider label={t.dashboard.fieldAdvisories} />
 
       {/* Expanded Actionable Spray & Field Window */}
-      <SprayFieldWindow />
+      <div className="content-auto-section">
+        <SprayFieldWindow />
+      </div>
 
       {/* 7-Day Live Weather & Spray Suitability */}
-      <WeatherForecastChart />
+      <div className="content-auto-section">
+        <WeatherForecastChart />
+      </div>
 
       {/* Pest & Disease Risk Radar + Smart Daily Field Checklist */}
-      <PestRadarAndTasks />
+      <div className="content-auto-section">
+        <PestRadarAndTasks />
+      </div>
 
       <BotanicalDivider label={t.dashboard.quickActionsDivider} />
 

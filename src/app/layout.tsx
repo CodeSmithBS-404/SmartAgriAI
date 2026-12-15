@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import {
   Noto_Sans_Bengali,
   Noto_Sans_Devanagari,
@@ -49,10 +50,10 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${plusJakartaSans.variable} ${notoSansDevanagari.variable} ${notoSansBengali.variable} max-w-full overflow-x-hidden`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
-      <body className="relative max-w-full overflow-x-hidden bg-[#E8F3EC] font-sans antialiased dark:bg-[#050C09]">
+      <body className="relative max-w-full overflow-x-hidden bg-[#E8F3EC] font-sans antialiased dark:bg-[#070B0E]">
+        <Script id="theme-init" strategy="beforeInteractive">
+          {THEME_INIT_SCRIPT}
+        </Script>
         <AppProvider>{children}</AppProvider>
       </body>
     </html>

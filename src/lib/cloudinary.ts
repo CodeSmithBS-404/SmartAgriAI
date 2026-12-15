@@ -36,19 +36,24 @@ export function isCloudinaryConfigured(): boolean {
   return ensureCloudinaryConfigured();
 }
 
+export interface CloudinaryUploadResult {
+  secureUrl: string;
+  publicId: string;
+}
+
 /**
  * Uploads a base64/data-URI leaf photo to Cloudinary under `smartagri/leaf-scans`
- * and returns the HTTPS `secure_url`. Returns `null` if Cloudinary credentials
- * are missing or the upload fails so callers can fall back gracefully.
+ * and returns `{ secureUrl, publicId }`. Returns `null` if Cloudinary credentials
+ * are missing or the upload fails so DB persistence is never aborted.
  */
-export async function uploadLeafScanToCloudinary(
+export async function uploadLeafScanWithMeta(
   imageDataUri: string,
   scanId: string
-): Promise<string | null> {
+): Promise<CloudinaryUploadResult | null> {
   if (!imageDataUri.trim()) return null;
   if (!ensureCloudinaryConfigured()) {
     console.warn(
-      "[cloudinary] CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET (or CLOUDINARY_URL) not configured; skipping remote upload."
+      "[cloudinary] CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET (or CLOUDINARY_URL) not configured; using inline fallback."
     );
     return null;
   }
@@ -59,10 +64,26 @@ export async function uploadLeafScanToCloudinary(
       public_id: scanId,
       resource_type: "image",
       overwrite: true,
+      timeout: 10000,
     });
-    return result.secure_url || null;
+    if (!result.secure_url) return null;
+    return {
+      secureUrl: result.secure_url,
+      publicId: result.public_id || `smartagri/leaf-scans/${scanId}`,
+    };
   } catch (err) {
-    console.error("[cloudinary] Leaf scan upload failed:", err);
+    console.error("[cloudinary] Leaf scan upload failed:", {
+      scanId,
+      error: err instanceof Error ? err.message : String(err),
+    });
     return null;
   }
+}
+
+export async function uploadLeafScanToCloudinary(
+  imageDataUri: string,
+  scanId: string
+): Promise<string | null> {
+  const res = await uploadLeafScanWithMeta(imageDataUri, scanId);
+  return res?.secureUrl ?? null;
 }

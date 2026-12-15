@@ -10,6 +10,7 @@ import {
   stripJsonFences,
 } from "@/lib/language";
 import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
+import { createSafeUUID } from "@/lib/uuid";
 import type {
   MarketAdviceInput,
   MarketAdviceResult,
@@ -199,7 +200,7 @@ ${languageRule}`;
       : computedStoredNet;
 
     const result: MarketAdviceResult = {
-      id: crypto.randomUUID(),
+      id: createSafeUUID(),
       timestamp: new Date().toISOString(),
       language,
       input: {

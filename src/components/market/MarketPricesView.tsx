@@ -424,7 +424,7 @@ export function MarketPricesView() {
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="space-y-5 lg:col-span-7">
+        <div className="min-w-0 space-y-5 lg:col-span-7">
           <form
             onSubmit={handleApplyFilters}
             className="agri-glass-card p-4"
@@ -434,11 +434,17 @@ export function MarketPricesView() {
                 value={stateFilter}
                 onChange={(e) => handleStateChange(e.target.value)}
                 aria-label="Filter by State or Union Territory"
-                className="min-w-0 rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:focus:border-[#10B981] sm:text-xs lg:col-span-3"
+                className="min-w-0 rounded-xl border border-emerald-900/15 bg-white px-3 py-2 text-base font-semibold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100 dark:focus:border-[#10B981] sm:text-xs lg:col-span-3"
               >
-                <option value="">{t.market.allIndiaOption}</option>
+                <option value="" className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100">
+                  {t.market.allIndiaOption}
+                </option>
                 {ALL_INDIA_STATES_AND_UTS.map((stateName) => (
-                  <option key={stateName} value={stateName}>
+                  <option
+                    key={stateName}
+                    value={stateName}
+                    className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100"
+                  >
                     {stateName}
                   </option>
                 ))}
@@ -656,7 +662,7 @@ export function MarketPricesView() {
           </form>
 
           {/* 7-Day Trend / Market Comparison Chart */}
-          <div className="agri-glass-card p-5">
+          <div className="agri-glass-card content-auto-section p-5">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="flex items-center gap-2 text-base font-extrabold text-[#064E3B] dark:text-emerald-300">

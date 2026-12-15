@@ -269,7 +269,7 @@ export function LocationAutocomplete({
             aria-autocomplete="list"
             className={`w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] font-semibold text-[var(--input-text)] shadow-xs placeholder:text-slate-400 transition-colors focus:border-[#064E3B] focus:outline-none dark:border-emerald-400/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] ${
               compact
-                ? "py-1.5 pl-8 pr-8 text-xs sm:text-sm"
+                ? "py-1.5 pl-8 pr-8 text-base sm:text-sm"
                 : "min-h-[44px] py-2.5 pl-10 pr-9 text-base sm:text-sm"
             }`}
           />
@@ -317,7 +317,7 @@ export function LocationAutocomplete({
         <ul
           id="location-suggestions-listbox"
           role="listbox"
-          className="absolute left-0 right-0 z-50 mt-1.5 max-h-64 overflow-y-auto rounded-2xl border border-emerald-950/10 bg-white/90 p-1.5 shadow-xl backdrop-blur-2xl dark:border-white/15 dark:bg-slate-900/90"
+          className="absolute left-0 right-0 z-50 mt-1.5 max-h-64 overflow-y-auto rounded-2xl border border-emerald-950/10 bg-white/95 p-1.5 shadow-xl backdrop-blur-2xl dark:border-white/[0.15] dark:bg-[#1A2430]/95"
         >
           {suggestions.map((loc, idx) => {
             const isHighlighted = idx === activeIndex;

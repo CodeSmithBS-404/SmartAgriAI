@@ -5,27 +5,27 @@
 :root {
   --bg-canvas: #e8f3ec;
   --bg-canvas-alt: #f1f8f3;
-  --bg-card: rgba(255, 255, 255, 0.62);
+  --bg-card: rgba(255, 255, 255, 0.92);
   --primary: #064e3b;
   --primary-hover: #043b2d;
   --secondary: #10b981;
   --amber: #d97706;
   --alert: #dc2626;
-  --border-soft: rgba(255, 255, 255, 0.75);
-  --input-bg: #eef5f0;
+  --border-soft: rgba(6, 78, 59, 0.12);
+  --input-bg: #ffffff;
   --input-text: #0f172a;
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
 }
 
 :root.dark {
-  --bg-canvas: #050c09;
-  --bg-canvas-alt: #0a1611;
-  --bg-card: rgba(15, 23, 42, 0.52);
+  --bg-canvas: #070b0e;
+  --bg-canvas-alt: #111820;
+  --bg-card: rgba(17, 24, 32, 0.95);
   --primary: #10b981;
   --primary-hover: #059669;
   --border-soft: rgba(255, 255, 255, 0.12);
-  --input-bg: #0a1510;
+  --input-bg: #1a2430;
   --input-text: #f8fafc;
   color-scheme: dark;
 }
@@ -68,8 +68,14 @@ body {
 
 :root.dark html,
 :root.dark body {
-  background-color: #050c09;
+  background-color: #070b0e;
   color: #f8fafc;
+}
+
+:root.dark select,
+:root.dark option {
+  background-color: #1a2430;
+  color: #f1f5f9;
 }
 
 @keyframes scan-laser {
@@ -150,6 +156,52 @@ body {
 
 .animate-dot-pulse {
   animation: dot-pulse 1.8s ease-in-out infinite;
+}
+
+/* Circular Dot Water-Ripple Wave for Leaf Scanner (GPU transform/opacity only) */
+@keyframes dot-ripple-wave {
+  0%,
+  100% {
+    transform: scale(0.55) translate3d(0, 0, 0);
+    opacity: 0.25;
+  }
+  42% {
+    transform: scale(1.45) translate3d(var(--dx, 0px), var(--dy, 0px), 0);
+    opacity: 1;
+  }
+  74% {
+    transform: scale(0.7) translate3d(0, 0, 0);
+    opacity: 0.35;
+  }
+}
+
+.animate-dot-ripple-wave {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: dot-ripple-wave 2.2s ease-in-out infinite;
+}
+
+/* Field grass horizon strip breeze sway (-2deg to +3deg) */
+@keyframes grass-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+.animate-grass-sway-a {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: grass-sway 4.4s ease-in-out infinite;
+}
+
+.animate-grass-sway-b {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: grass-sway 5.6s ease-in-out 0.7s infinite;
 }
 
 /* Bioluminescent Wave Scan overlay animations (GPU transform/opacity only) */
@@ -234,25 +286,33 @@ body {
 }
 
 @layer components {
+  /* Level 1: Primary Cards — Fast opaque-ish mobile surface, rich blurred glass on desktop md+ */
   .glass-surface,
   .agri-glass-card {
-    @apply rounded-2xl border border-white/75 bg-white/62 backdrop-blur-2xl backdrop-saturate-[180%] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.85),0_10px_32px_-10px_rgba(15,45,35,0.10)] transition-all duration-300 ease-[var(--ease-spring)] dark:border-white/12 dark:bg-slate-900/52 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.14),0_14px_38px_-12px_rgba(0,0,0,0.55)];
+    @apply rounded-2xl border border-emerald-950/10 bg-white/92 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.85),0_10px_28px_-10px_rgba(15,45,35,0.10)] transition-colors duration-200 ease-out md:bg-white/68 md:backdrop-blur-xl md:backdrop-saturate-[160%] dark:border-white/[0.12] dark:bg-[#111820]/95 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_12px_28px_-10px_rgba(0,0,0,0.6)] md:dark:bg-[#111820]/85;
   }
 
   .agri-glass-interactive {
-    @apply rounded-2xl border border-white/75 bg-white/62 backdrop-blur-2xl backdrop-saturate-[180%] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.85),0_10px_32px_-10px_rgba(15,45,35,0.10)] transition-all duration-300 ease-[var(--ease-spring)] hover:-translate-y-0.5 hover:border-emerald-400/50 hover:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.92),0_18px_38px_-12px_rgba(16,185,129,0.24)] active:scale-[0.97] dark:border-white/12 dark:bg-slate-900/52 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.14),0_14px_38px_-12px_rgba(0,0,0,0.55)] dark:hover:border-emerald-400/40;
+    @apply rounded-2xl border border-emerald-950/10 bg-white/92 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.85),0_10px_28px_-10px_rgba(15,45,35,0.10)] transition-[transform,colors,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-emerald-400/50 hover:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.92),0_16px_34px_-12px_rgba(16,185,129,0.22)] active:scale-[0.97] md:bg-white/68 md:backdrop-blur-xl md:backdrop-saturate-[160%] dark:border-white/[0.12] dark:bg-[#111820]/95 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_12px_28px_-10px_rgba(0,0,0,0.6)] md:dark:bg-[#111820]/85 dark:hover:border-emerald-400/40;
   }
 
+  /* Level 2: Nested Inner Boxes (slots, sub-cards, timeline frames, inputs) */
   .glass-panel {
-    @apply rounded-2xl border border-white/60 bg-white/45 backdrop-blur-xl backdrop-saturate-[160%] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.65)] transition-all duration-300 ease-[var(--ease-spring)] dark:border-white/10 dark:bg-slate-950/35 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)];
+    @apply rounded-2xl border border-emerald-950/10 bg-white/80 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.65)] transition-colors duration-200 ease-out md:bg-white/55 md:backdrop-blur-lg dark:border-white/[0.15] dark:bg-[#1A2430] dark:shadow-none;
   }
 
   .glass-pill {
-    @apply rounded-full border border-white/70 bg-white/55 backdrop-blur-xl backdrop-saturate-[180%] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.75),0_6px_18px_-8px_rgba(15,45,35,0.14)] transition-all duration-300 ease-[var(--ease-spring)] hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.97] dark:border-white/15 dark:bg-slate-900/55 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12),0_8px_20px_-8px_rgba(0,0,0,0.5)];
+    @apply rounded-full border border-emerald-950/12 bg-white/85 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.75),0_4px_14px_-6px_rgba(15,45,35,0.14)] transition-[transform,colors,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] md:bg-white/65 md:backdrop-blur-lg dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_6px_18px_-8px_rgba(0,0,0,0.5)];
   }
 
   .glass-hero {
-    @apply rounded-3xl border border-white/25 bg-gradient-to-br from-emerald-800/90 via-teal-800/85 to-emerald-950/90 text-white backdrop-blur-2xl backdrop-saturate-[180%] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_18px_40px_-14px_rgba(6,78,59,0.35)] transition-all duration-500 ease-[var(--ease-spring)] dark:from-emerald-900/75 dark:via-teal-950/80 dark:to-slate-950/85;
+    @apply rounded-3xl border border-white/25 bg-gradient-to-br from-emerald-800/95 via-teal-800/90 to-emerald-950/95 text-white shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_18px_36px_-14px_rgba(6,78,59,0.35)] transition-colors duration-300 ease-out md:backdrop-blur-xl dark:border-white/[0.14] dark:from-[#0C261E] dark:via-[#0F1E22] dark:to-[#111820];
+  }
+
+  /* Skip off-screen mobile layout/paint until scrolled near viewport */
+  .content-auto-section {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 420px;
   }
 
   .no-scrollbar {
@@ -310,58 +370,65 @@ body {
 }
 
 .animate-botanical-sway {
-  transform-origin: bottom center;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
   animation: botanical-sway 4.6s ease-in-out infinite;
 }
 
 .animate-botanical-sway-a {
-  transform-origin: bottom center;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
   animation: botanical-breeze 4.1s ease-in-out infinite;
 }
 
 .animate-botanical-sway-b {
-  transform-origin: bottom center;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
   animation: botanical-breeze 4.7s ease-in-out 0.6s infinite;
 }
 
 .animate-botanical-sway-c {
-  transform-origin: bottom center;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
   animation: botanical-breeze 5.3s ease-in-out 1.1s infinite;
 }
 
-/* Staggered breeze sways (4.2s - 6.5s) for AgriMotionBackground clusters */
+/* Staggered sinusoidal breeze sways (-2deg to +3.5deg left-to-right wind lean) anchored to stalk roots */
 @keyframes breeze-sway {
   0%,
   100% {
-    transform: rotate(-2.8deg);
+    transform: rotate(-2deg);
   }
   50% {
-    transform: rotate(3.1deg);
+    transform: rotate(3.5deg);
   }
 }
 
 .animate-breeze-1 {
-  transform-origin: bottom center;
-  animation: breeze-sway 4.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: breeze-sway 4.8s ease-in-out infinite;
 }
 
 .animate-breeze-2 {
-  transform-origin: bottom center;
-  animation: breeze-sway 5.4s ease-in-out 0.8s infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: breeze-sway 5.8s ease-in-out 0.8s infinite;
 }
 
 .animate-breeze-3 {
-  transform-origin: bottom center;
-  animation: breeze-sway 6.4s ease-in-out 1.6s infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: breeze-sway 6.8s ease-in-out 1.6s infinite;
 }
 
-/* Flowing wind streamlines & precision contours */
+/* Seamless flowing wind streamlines & precision contours (period divisible by 280) */
 @keyframes stream-flow {
   from {
     stroke-dashoffset: 0;
   }
   to {
-    stroke-dashoffset: -220;
+    stroke-dashoffset: -280;
   }
 }
 
@@ -495,6 +562,109 @@ body {
   animation: mote-drift 6.5s ease-in-out infinite;
 }
 
+/* Flowing horizontal center-gap breeze specks (left -> right, GPU transform only) */
+@keyframes wind-speck-a {
+  0% {
+    transform: translate3d(-8vw, 6px, 0) rotate(-6deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(108vw, -10px, 0) rotate(12deg);
+    opacity: 0;
+  }
+}
+
+@keyframes wind-speck-b {
+  0% {
+    transform: translate3d(-6vw, -4px, 0) rotate(4deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(106vw, 12px, 0) rotate(-10deg);
+    opacity: 0;
+  }
+}
+
+.animate-wind-speck-a {
+  animation: wind-speck-a 14s linear infinite;
+}
+
+.animate-wind-speck-b {
+  animation: wind-speck-b 17s linear infinite;
+}
+
+/* Full-width rolling cylindrical hay bale (physics-matched 28s travel + 1800deg roll + gentle ground bounce) */
+@keyframes hay-travel {
+  0% {
+    transform: translate3d(-150px, 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(100vw + 150px), 0, 0);
+  }
+}
+
+@keyframes hay-bounce {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes hay-roll {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(1800deg);
+  }
+}
+
+.animate-hay-travel {
+  animation: hay-travel 28s linear infinite;
+}
+
+.animate-hay-bounce {
+  animation: hay-bounce 1.8s ease-in-out infinite;
+}
+
+.animate-hay-roll {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: hay-roll 28s linear infinite;
+}
+
+/* Calm slow-breathing atmospheric backdrop for Login/Signup */
+@keyframes auth-breathe {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.04) translate3d(0, -6px, 0);
+    opacity: 0.95;
+  }
+}
+
+.animate-auth-breathe {
+  animation: auth-breathe 14s ease-in-out infinite;
+}
+
 /* Smooth fade-and-slide-up card/view entrance using spring curve */
 @keyframes fade-slide-up {
   from {
@@ -544,6 +714,12 @@ body {
   .animate-orb-b,
   .animate-orb-c,
   .animate-mote,
+  .animate-wind-speck-a,
+  .animate-wind-speck-b,
+  .animate-hay-travel,
+  .animate-hay-bounce,
+  .animate-hay-roll,
+  .animate-auth-breathe,
   .animate-fade-slide-up,
   .animate-glass-modal,
   .animate-scan-laser,
@@ -551,6 +727,9 @@ body {
   .animate-dot-spin-ccw,
   .animate-dot-ripple,
   .animate-dot-pulse,
+  .animate-dot-ripple-wave,
+  .animate-grass-sway-a,
+  .animate-grass-sway-b,
   .animate-wave-beam,
   .animate-wave-crest,
   .animate-wave-ripple,
@@ -574,60 +753,51 @@ input[type="range"].agri-slider {
   accent-color: #10b981;
 }
 
-/* Leaflet map font, custom SVG divIcon & Dark Mode basemap + popups */
+/* Leaflet map permanently locked to crisp Light Mode regardless of app theme */
 .leaflet-container {
   font-family: inherit;
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+.leaflet-tile-pane {
+  filter: none !important;
 }
 
 .leaflet-popup-content-wrapper {
-  border-radius: 1rem;
-  border: 1px solid rgba(6, 78, 59, 0.12);
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+  border-radius: 1rem !important;
+  border: 1px solid #e2e8f0 !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14) !important;
 }
 
 .leaflet-popup-tip {
-  background: rgba(255, 255, 255, 0.92);
+  background: #ffffff !important;
 }
 
-:root.dark .leaflet-tile-pane {
-  filter: brightness(0.82) invert(1) contrast(1.06) hue-rotate(196deg) saturate(0.45) brightness(0.9);
+.leaflet-popup-close-button {
+  color: #475569 !important;
 }
 
-:root.dark .leaflet-popup-content-wrapper {
-  border-color: rgba(255, 255, 255, 0.14);
-  background: rgba(15, 23, 42, 0.9);
-  color: #f8fafc;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+.leaflet-control-zoom a {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
 }
 
-:root.dark .leaflet-popup-tip {
-  background: rgba(15, 23, 42, 0.9);
+.leaflet-control-zoom a:hover {
+  background-color: #ecfdf5 !important;
+  color: #064e3b !important;
 }
 
-:root.dark .leaflet-popup-close-button {
-  color: #cbd5e1 !important;
+.leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #475569 !important;
 }
 
-:root.dark .leaflet-control-zoom a {
-  background-color: rgba(15, 23, 42, 0.85) !important;
-  color: #ecfdf5 !important;
-  border-color: rgba(255, 255, 255, 0.15) !important;
-  backdrop-filter: blur(12px);
-}
-
-:root.dark .leaflet-control-zoom a:hover {
-  background-color: rgba(6, 78, 59, 0.85) !important;
-}
-
-:root.dark .leaflet-control-attribution {
-  background: rgba(6, 13, 10, 0.72) !important;
-  color: #94a3b8 !important;
-}
-
-:root.dark .leaflet-control-attribution a {
-  color: #34d399 !important;
+.leaflet-control-attribution a {
+  color: #047857 !important;
 }
 
 @keyframes marker-ping-ring {

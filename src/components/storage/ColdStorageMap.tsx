@@ -213,7 +213,7 @@ export default function ColdStorageMap({
           : t.storage.approxLocationBadge;
 
   return (
-    <div className="relative isolate z-0 h-[380px] w-full overflow-hidden rounded-2xl border border-emerald-900/15 bg-slate-100 shadow-xs dark:border-emerald-400/20 dark:bg-[#0D1512] md:h-[460px]">
+    <div className="relative isolate z-0 h-[380px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 shadow-xs md:h-[460px]">
       <MapContainer
         center={[userLat, userLon]}
         zoom={10}
@@ -255,24 +255,24 @@ export default function ColdStorageMap({
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                     pinMode === "gps"
-                      ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800"
+                      ? "bg-emerald-50 text-[#064E3B] ring-1 ring-emerald-200"
                       : pinMode === "manual"
-                        ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-800"
-                        : "bg-sky-50 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800"
+                        ? "bg-amber-50 text-[#D97706] ring-1 ring-amber-200"
+                        : "bg-sky-50 text-sky-800 ring-1 ring-sky-200"
                   }`}
                 >
                   {badgeLabel}
                 </span>
               </div>
-              <p className="font-extrabold text-[#064E3B] dark:text-emerald-300">
+              <p className="font-extrabold text-[#064E3B]">
                 {t.storage.yourFarmLocation}
               </p>
               {locationLabel && (
-                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
+                <p className="text-[11px] font-medium text-slate-600">
                   {locationLabel}
                 </p>
               )}
-              <p className="pt-0.5 text-[10px] italic text-slate-500 dark:text-slate-400">
+              <p className="pt-0.5 text-[10px] italic text-slate-500">
                 {t.storage.dragOrTapHint}
               </p>
             </div>
@@ -305,27 +305,25 @@ export default function ColdStorageMap({
               <Popup>
                 <div className="min-w-[220px] space-y-1.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-[#064E3B] ring-1 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800">
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-[#064E3B] ring-1 ring-emerald-200">
                       {categoryLabel}
                     </span>
-                    <span className="font-bold text-[#D97706] dark:text-amber-300">
+                    <span className="font-bold text-[#D97706]">
                       {t("storage.kmAway", { km: fac.distanceKm })}
                     </span>
                   </div>
 
                   <div>
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${statusInfo.badgeClassName}`}
-                    >
+                    <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-800 ring-1 ring-slate-200">
                       {statusInfo.label}
                     </span>
                   </div>
 
-                  <p className="text-sm font-extrabold text-slate-900 dark:text-slate-50">
+                  <p className="text-sm font-extrabold text-slate-900">
                     {fac.name}
                   </p>
                   {fac.address && (
-                    <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-300">
+                    <p className="text-[11px] leading-snug text-slate-600">
                       {fac.address}
                     </p>
                   )}
@@ -335,7 +333,7 @@ export default function ColdStorageMap({
                       href={fac.googleMapsSearchUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 underline dark:text-sky-300"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-700 underline"
                     >
                       {t.storage.checkOnGoogleMaps}
                       <ExternalLink className="h-3 w-3" />
@@ -359,7 +357,7 @@ export default function ColdStorageMap({
         })}
       </MapContainer>
 
-      {/* Floating Recenter Button */}
+      {/* Floating Light-Locked Recenter Button */}
       <button
         type="button"
         onClick={(e) => {
@@ -367,7 +365,7 @@ export default function ColdStorageMap({
           onSelectFacility(null);
           setRecenterTrigger((n) => n + 1);
         }}
-        className="absolute bottom-3 right-3 z-[450] inline-flex items-center gap-1.5 rounded-xl border border-emerald-900/15 bg-white/95 px-3 py-2 text-xs font-bold text-[#064E3B] shadow-md backdrop-blur-xs transition hover:bg-emerald-50 dark:border-emerald-400/25 dark:bg-[#131E1A]/95 dark:text-emerald-300 dark:hover:bg-[#1B2A24]"
+        className="absolute bottom-3 right-3 z-[450] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-[#064E3B] shadow-md transition hover:bg-emerald-50"
       >
         <Crosshair className="h-3.5 w-3.5 text-[#10B981]" />
         <span>{t.storage.recenterLocation}</span>

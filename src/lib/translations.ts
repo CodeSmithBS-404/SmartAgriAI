@@ -19,6 +19,99 @@ export interface Translations {
     mobileStorage: string;
     mobileChat: string;
     mobileProfile: string;
+    mobileSuggestions: string;
+    groupCore: string;
+    groupIntelligence: string;
+    groupMarketsOps: string;
+  };
+  suggestionsHub: {
+    title: string;
+    subtitle: string;
+    tabAll: string;
+    tabSell: string;
+    tabStore: string;
+    tabField: string;
+    bestMandiLabel: string;
+    priceSpreadLabel: string;
+    extraProfitLabel: string;
+    verdictSellNow: string;
+    verdictHoldWatch: string;
+    verdictHoldStorage: string;
+    selloutChecklistTitle: string;
+    selloutTip1: string;
+    selloutTip2: string;
+    selloutTip3: string;
+    selloutTip4: string;
+    openProfitCalcCta: string;
+    storageRecTitle: string;
+    perishabilityLabel: string;
+    spoilageRiskLabel: string;
+    riskLow: string;
+    riskModerate: string;
+    riskHigh: string;
+    idealTempLabel: string;
+    idealRhLabel: string;
+    locateStorageCta: string;
+    storeHoldDesc: string;
+    storeSellDesc: string;
+    fieldCareTitle: string;
+    fieldStageAction: string;
+    fieldSprayWindow: string;
+    fieldDiseaseCheck: string;
+    openLeafScannerCta: string;
+    openCropAdvisorCta: string;
+    allInsightsHeading: string;
+    cropSelectorLabel: string;
+    syncedActiveBadge: string;
+    customCropBadge: string;
+    setDashboardCropBtn: string;
+    noLiveMandiNote: string;
+    shelfLifeLabel: string;
+    crop_onion: string;
+    crop_pumpkin: string;
+    crop_bitter_gourd: string;
+    crop_jute: string;
+    crop_brinjal: string;
+    crop_banana: string;
+    crop_ginger: string;
+    crop_chilli: string;
+    searchCropInsightsPlaceholder: string;
+    searchAndAddCrop: string;
+    recentCropsLabel: string;
+    allSupportedCropsLabel: string;
+    customCropInsightBadge: string;
+  };
+  smartSuggestions: {
+    title: string;
+    subtitle: string;
+    tabAll: string;
+    tabCropSpray: string;
+    tabMandiProfit: string;
+    tabStorageHealth: string;
+    urgentBadge: string;
+    rainSprayAlertTitle: string;
+    rainSprayAlertDesc: string;
+    calmSprayTitle: string;
+    calmSprayDesc: string;
+    cropStageTipTitle: string;
+    cropStageTipDesc: string;
+    irrigationTipTitle: string;
+    irrigationTipDesc: string;
+    mandiBestTitle: string;
+    mandiBestDesc: string;
+    mandiSpreadHoldTitle: string;
+    mandiSpreadHoldDesc: string;
+    storageCheckTitle: string;
+    storageCheckDesc: string;
+    latestScanFollowupTitle: string;
+    latestScanFollowupDesc: string;
+    noRecentScanTitle: string;
+    noRecentScanDesc: string;
+    ctaScanner: string;
+    ctaMandi: string;
+    ctaStorage: string;
+    ctaAdvisor: string;
+    ctaCropStage: string;
   };
   liveMode: string;
   demoMode: string;
@@ -136,6 +229,14 @@ export interface Translations {
     cautionSprayWindow: string;
     avoidSprayWindow: string;
     sprayVerdictLabel: string;
+    expectedRainMm: string;
+    dryWindow: string;
+    peakRainPrefix: string;
+    noRainPeaks: string;
+    dewPointShort: string;
+    gustsShort: string;
+    watchWindow: string;
+    clearSprayWindow: string;
   };
   sprayWindow: {
     title: string;
@@ -353,6 +454,7 @@ export interface Translations {
     cameraOpeningBtn: string;
     shareReport: string;
     scanSavedToast: string;
+    savedLocalFallbackToast: string;
     scanDeletedToast: string;
     filterAll: string;
     filterHealthy: string;
@@ -420,6 +522,17 @@ export interface Translations {
     nitrogenShort: string;
     phosphorusShort: string;
     potassiumShort: string;
+    levelLow: string;
+    levelOptimal: string;
+    levelHigh: string;
+    phZoneAcidic: string;
+    phZoneNeutral: string;
+    phZoneAlkaline: string;
+    syncedClimateTitle: string;
+    humidityLabel: string;
+    setActiveCropBtn: string;
+    activeCropSetToast: string;
+    soilBalanceTitle: string;
   };
   chat: {
     title: string;
@@ -432,6 +545,7 @@ export interface Translations {
     stopReading: string;
     quickPromptsTitle: string;
     clearChat: string;
+    newChat: string;
     translateChat: string;
     translating: string;
     translatedSuccess: string;
@@ -440,6 +554,54 @@ export interface Translations {
     geminiAi: string;
     thinking: string;
     speakQuery: string;
+    copyAnswer: string;
+    copiedToast: string;
+    followUpsTitle: string;
+    composerHint: string;
+    catPestTitle: string;
+    catPestPrompt: string;
+    catFertilizerTitle: string;
+    catFertilizerPrompt: string;
+    catIrrigationTitle: string;
+    catIrrigationPrompt: string;
+    catMandiTitle: string;
+    catMandiPrompt: string;
+    followUp1: string;
+    followUp2: string;
+    followUp3: string;
+    historyBtn: string;
+    historyTitle: string;
+    noSavedChats: string;
+    clearAllHistory: string;
+    deleteChat: string;
+    chatDeletedToast: string;
+    undoBtn: string;
+    convertingChat: string;
+    messagesCount: string;
+    chatLanguage: string;
+    searchChatsPlaceholder: string;
+    shareChat: string;
+    copyTranscript: string;
+    shareWhatsApp: string;
+    nativeShare: string;
+    transcriptCopiedToast: string;
+    todayGroup: string;
+    prev7DaysGroup: string;
+    earlierGroup: string;
+    toggleHistoryPanel: string;
+    clearAllBtn: string;
+    confirmClearAll: string;
+    savedChatsCount: string;
+    shareReply: string;
+    pinChat: string;
+    unpinChat: string;
+    renameChat: string;
+    moreActions: string;
+    saveRename: string;
+    cancelRename: string;
+    pinnedGroup: string;
+    showSidebar: string;
+    hideSidebar: string;
   };
   market: {
     title: string;
@@ -760,16 +922,110 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       dashboard: "Dashboard",
       scanner: "Leaf Scanner",
       advisor: "Crop Advisor",
-      chat: "AI Agronomist",
+      chat: "Agri Copilot",
       market: "Mandi & Profit",
       storage: "Post-Harvest & Storage",
+      suggestions: "Suggestions",
       history: "History & Profile",
       mobileHome: "Home",
       mobileScanner: "Scanner",
       mobileMandi: "Mandi",
       mobileStorage: "Storage",
-      mobileChat: "AI Chat",
+      mobileChat: "Copilot",
       mobileProfile: "Profile",
+      mobileSuggestions: "Insights",
+      groupCore: "Core",
+      groupIntelligence: "Intelligence",
+      groupMarketsOps: "Markets & Ops",
+    },
+    suggestionsHub: {
+      title: "Smart Agri Suggestions Hub",
+      subtitle: "Live market sellout strategies, cold storage guidance & field care prioritized for your farm",
+      tabAll: "All Insights",
+      tabSell: "Where to Sell",
+      tabStore: "Where to Store",
+      tabField: "Crop & Field Care",
+      bestMandiLabel: "Best Paying Mandi",
+      priceSpreadLabel: "Spread vs. Lowest",
+      extraProfitLabel: "Est. Extra Profit / Acre",
+      verdictSellNow: "Sell Now",
+      verdictHoldWatch: "Hold & Watch",
+      verdictHoldStorage: "Hold in Cold Storage",
+      selloutChecklistTitle: "Market Sellout Strategy Checklist",
+      selloutTip1: "Grade & sort produce into uniform lots before mandi weighing to capture top modal bids.",
+      selloutTip2: "Target early morning gate arrivals (6:00 AM – 8:30 AM) before peak trader auctions close.",
+      selloutTip3: "Keep transport under ₹{threshold}/qtl so inter-mandi arbitrage remains net-positive.",
+      selloutTip4: "Break-even alert: avoid selling below ₹{breakEvenQtl}/qtl (₹{breakEvenKg}/kg) at farm gate.",
+      openProfitCalcCta: "Open Profit Calculator →",
+      storageRecTitle: "Post-Harvest Storage Guidance",
+      perishabilityLabel: "Perishability",
+      spoilageRiskLabel: "Spoilage Risk",
+      riskLow: "Low",
+      riskModerate: "Moderate",
+      riskHigh: "High",
+      idealTempLabel: "Ideal Temp",
+      idealRhLabel: "Target RH",
+      locateStorageCta: "Locate Nearby Cold Storage →",
+      storeHoldDesc: "Cool weather or lower market spread favors storing {crop} in temperature-controlled storage.",
+      storeSellDesc: "Humidity ({humidity}%) & temperature ({temp}°C) raise spoilage risk for {crop} — pre-cool or sell early.",
+      fieldCareTitle: "Crop & Field Care Priorities",
+      fieldStageAction: "Active Stage Action",
+      fieldSprayWindow: "Spray & Weather Window",
+      fieldDiseaseCheck: "Preventive Leaf Health",
+      openLeafScannerCta: "Open Leaf Scanner →",
+      openCropAdvisorCta: "Open Crop Advisor →",
+      allInsightsHeading: "Top Priority Insights",
+      cropSelectorLabel: "Select Crop for Insights",
+      syncedActiveBadge: "Synced with Dashboard Active Crop",
+      customCropBadge: "Custom Crop View",
+      setDashboardCropBtn: "Set as Dashboard Active Crop",
+      noLiveMandiNote: "No live APMC arrivals loaded today for {crop} — showing regional benchmark & nearest comparable market insight.",
+      shelfLifeLabel: "Safe Shelf Life",
+      crop_onion: "Onion",
+      crop_pumpkin: "Pumpkin",
+      crop_bitter_gourd: "Bitter Gourd",
+      crop_jute: "Jute",
+      crop_brinjal: "Brinjal",
+      crop_banana: "Banana",
+      crop_ginger: "Ginger",
+      crop_chilli: "Chilli",
+      searchCropInsightsPlaceholder: "Search or type any crop (e.g., Brinjal, Ginger, Chilli)...",
+      searchAndAddCrop: '+ Search & add "{crop}" for insights',
+      recentCropsLabel: "Recent",
+      allSupportedCropsLabel: "Crops & Live Mandi Commodities",
+      customCropInsightBadge: "Regional Profile",
+    },
+    smartSuggestions: {
+      title: "Smart Suggestions",
+      subtitle: "Live cross-farm priorities tailored to your weather, crop & mandi rates",
+      tabAll: "All Priority",
+      tabCropSpray: "Crop & Spray",
+      tabMandiProfit: "Mandi & Profit",
+      tabStorageHealth: "Storage & Health",
+      urgentBadge: "Priority",
+      rainSprayAlertTitle: "Pause foliar spray — {rain}% rain risk",
+      rainSprayAlertDesc: "Hold sprays and verify field drains around {crop} plots.",
+      calmSprayTitle: "Ideal foliar spray window open",
+      calmSprayDesc: "Low wind ({wind} km/h) and {rain}% rain risk — safe for {crop} nutrition.",
+      cropStageTipTitle: "{crop}: {stage} Stage Action",
+      cropStageTipDesc: "{action} (Day {day} of {total}).",
+      irrigationTipTitle: "ET₀ Water Balance: {et0} mm/day",
+      irrigationTipDesc: "{temp}°C and {humidity}% RH — schedule light morning watering if dry.",
+      mandiBestTitle: "Top Mandi Rate: {commodity} at ₹{price}",
+      mandiBestDesc: "{market} leads loaded markets — check net returns after transport.",
+      mandiSpreadHoldTitle: "Compare markets or hold {commodity}",
+      mandiSpreadHoldDesc: "Modal price sits in the lower spread of ₹{min}–₹{max}.",
+      storageCheckTitle: "Check Nearby Cold Storage & e-NAM",
+      storageCheckDesc: "Locate facilities within 75 km before dispatching perishable produce.",
+      latestScanFollowupTitle: "Latest Leaf Scan: {disease}",
+      latestScanFollowupDesc: "Detected on {crop} ({severity}) — review organic/chemical follow-up.",
+      noRecentScanTitle: "Run a Preventive Leaf Check",
+      noRecentScanDesc: "Capture a leaf photo in daylight to spot early fungal or pest stress.",
+      ctaScanner: "Open Leaf Scanner →",
+      ctaMandi: "View Mandi →",
+      ctaStorage: "Find Cold Storage →",
+      ctaAdvisor: "Open Crop Advisor →",
+      ctaCropStage: "Adjust Crop Stage →",
     },
     liveMode: "Live API",
     demoMode: "Smart Demo",
@@ -832,7 +1088,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       scanLeafDesc: "Detect blight, blast & nutrient stress via AI vision",
       cropAdviceBtn: "Get Crop Advice",
       cropAdviceDesc: "Optimize NPK ratios & top-performing seasonal crops",
-      askAiBtn: "Ask AI Agronomist",
+      askAiBtn: "Ask Agri Copilot",
       askAiDesc: "Voice-enabled guidance in English, Hindi & Bengali",
       marketBtn: "Check Mandi Prices",
       marketDesc: "Live price trends & instant acreage profit estimator",
@@ -900,6 +1156,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cautionSprayWindow: "Caution",
       avoidSprayWindow: "Avoid Spraying",
       sprayVerdictLabel: "Spray Verdict",
+      expectedRainMm: "{mm} mm expected",
+      dryWindow: "Dry Window",
+      peakRainPrefix: "Peak:",
+      noRainPeaks: "No rain peaks today",
+      dewPointShort: "Dew",
+      gustsShort: "Gust",
+      watchWindow: "Watch Window",
+      clearSprayWindow: "Clear Spray Window",
     },
     sprayWindow: {
       title: "Spray & Field Window",
@@ -1132,6 +1396,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cameraOpeningBtn: "Opening camera...",
       shareReport: "Share Report",
       scanSavedToast: "Leaf scan saved to Cloudinary & Scan History",
+      savedLocalFallbackToast: "Scan saved locally to Scan History (cloud sync warning: {reason})",
       scanDeletedToast: "Scan removed from history",
       filterAll: "All",
       filterHealthy: "Healthy",
@@ -1201,30 +1466,90 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       nitrogenShort: "Nitrogen",
       phosphorusShort: "Phosphorus",
       potassiumShort: "Potassium",
+      levelLow: "Low",
+      levelOptimal: "Optimal",
+      levelHigh: "High",
+      phZoneAcidic: "Acidic",
+      phZoneNeutral: "Neutral",
+      phZoneAlkaline: "Alkaline",
+      syncedClimateTitle: "Synced Live Climate",
+      humidityLabel: "Humidity",
+      setActiveCropBtn: "Set as Active Crop →",
+      activeCropSetToast: "{crop} set as your active dashboard crop",
+      soilBalanceTitle: "N-P-K & pH Balance",
     },
     chat: {
-      title: "Voice-Enabled Multilingual AI Agronomist",
+      title: "Agri Copilot",
       subtitle:
-        "Ask field questions by typing or speaking. Replies adapt to your selected language.",
+        "Ask field questions using live farm weather, crop stage & soil context.",
       placeholder:
-        "Ask about leaf spots, irrigation, soil pH, or organic pest control...",
+        "Ask about leaf spots, fertilizer doses, irrigation, or mandi timing...",
       send: "Send",
       listening: "Listening... speak now",
       voiceNotSupported:
         "Voice input requires a Chromium/Edge/Safari browser with SpeechRecognition.",
-      readAloud: "Read Aloud",
+      readAloud: "Listen",
       stopReading: "Stop",
-      quickPromptsTitle: "Quick Agronomist Prompts",
-      clearChat: "Clear Chat",
+      quickPromptsTitle: "Quick Copilot Prompts",
+      clearChat: "Clear",
+      newChat: "New Chat",
       translateChat: "Translate Chat",
       translating: "Translating...",
       translatedSuccess: "Chat translated to {lang}",
-      readyTitle: "AgriSmart AI Agronomist Ready",
+      readyTitle: "Agri Copilot Ready",
       readyDesc:
-        "Tap a quick prompt above, type a field question, or press the microphone button to speak in {lang}. All messages sync to Supabase.",
+        "Choose a category card below, type a question, or tap the mic to speak in {lang}.",
       geminiAi: "Gemini AI",
-      thinking: "Thinking...",
+      thinking: "Analyzing field context...",
       speakQuery: "Speak query",
+      copyAnswer: "Copy",
+      copiedToast: "Answer copied to clipboard",
+      followUpsTitle: "Follow-up Questions",
+      composerHint: "Enter to send • Shift+Enter for new line",
+      catPestTitle: "Pest & Disease",
+      catPestPrompt: "Early blight or pest symptoms on {crop} leaves — how do I identify and treat safely?",
+      catFertilizerTitle: "Fertilizer & NPK",
+      catFertilizerPrompt: "What balanced NPK dosage and foliar spray should I apply for {crop} right now?",
+      catIrrigationTitle: "Irrigation & Weather",
+      catIrrigationPrompt: "With {temp}°C and {rain}% rain chance, how should I schedule irrigation for {crop}?",
+      catMandiTitle: "Mandi & Sell Timing",
+      catMandiPrompt: "Should I sell {crop} immediately at nearby mandis or store for better returns?",
+      followUp1: "Give exact organic dosage per acre for {crop}",
+      followUp2: "What weather precautions should I take before spraying?",
+      followUp3: "How does this affect harvest quality & storage life?",
+      historyBtn: "History",
+      historyTitle: "Chat History",
+      noSavedChats: "No saved chats yet",
+      clearAllHistory: "Clear All History",
+      deleteChat: "Delete Chat",
+      chatDeletedToast: "Chat deleted",
+      undoBtn: "Undo",
+      convertingChat: "Converting chat to {lang}...",
+      messagesCount: "{count} msgs",
+      chatLanguage: "Chat Language",
+      searchChatsPlaceholder: "Search chats...",
+      shareChat: "Share Chat",
+      copyTranscript: "Copy Transcript",
+      shareWhatsApp: "Share on WhatsApp",
+      nativeShare: "Share via Device",
+      transcriptCopiedToast: "Chat transcript copied to clipboard",
+      todayGroup: "Today",
+      prev7DaysGroup: "Previous 7 Days",
+      earlierGroup: "Earlier",
+      toggleHistoryPanel: "Toggle History Panel",
+      clearAllBtn: "Clear All",
+      confirmClearAll: "Confirm Clear",
+      savedChatsCount: "{count} saved chats",
+      shareReply: "Share",
+      pinChat: "Pin Chat",
+      unpinChat: "Unpin Chat",
+      renameChat: "Rename",
+      moreActions: "Chat options",
+      saveRename: "Save",
+      cancelRename: "Cancel",
+      pinnedGroup: "Pinned",
+      showSidebar: "Open chat sidebar",
+      hideSidebar: "Collapse chat sidebar",
     },
     market: {
       title: "Mandi Market Prices & Profit Calculator",
@@ -1578,16 +1903,110 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       dashboard: "डैशबोर्ड",
       scanner: "पत्ती स्कैनर",
       advisor: "फसल सलाहकार",
-      chat: "AI कृषि विशेषज्ञ",
+      chat: "कृषि को-पायलट",
       market: "मंडी और लाभ",
       storage: "कटाई-पश्चात और भंडारण",
+      suggestions: "स्मार्ट सुझाव",
       history: "इतिहास और प्रोफ़ाइल",
       mobileHome: "होम",
       mobileScanner: "स्कैनर",
       mobileMandi: "मंडी",
       mobileStorage: "भंडारण",
-      mobileChat: "AI चैट",
+      mobileChat: "को-पायलट",
       mobileProfile: "प्रोफ़ाइल",
+      mobileSuggestions: "सुझाव",
+      groupCore: "मुख्य",
+      groupIntelligence: "AI सलाह",
+      groupMarketsOps: "मंडी और भंडारण",
+    },
+    suggestionsHub: {
+      title: "स्मार्ट कृषि सुझाव केंद्र",
+      subtitle: "आपके खेत के लिए लाइव मंडी बिक्री रणनीति, कोल्ड स्टोरेज और फसल देखभाल",
+      tabAll: "सभी सुझाव",
+      tabSell: "कहाँ बेचें (मंडी)",
+      tabStore: "कहाँ स्टोर करें",
+      tabField: "फसल और खेत देखभाल",
+      bestMandiLabel: "सर्वश्रेष्ठ भुगतान मंडी",
+      priceSpreadLabel: "न्यूनतम से अंतर",
+      extraProfitLabel: "अनुमानित अतिरिक्त लाभ / एकड़",
+      verdictSellNow: "अभी बेचें",
+      verdictHoldWatch: "रोकें और देखें",
+      verdictHoldStorage: "कोल्ड स्टोरेज में रखें",
+      selloutChecklistTitle: "मंडी बिक्री रणनीति चेकलिस्ट",
+      selloutTip1: "शीर्ष मॉडल बोली पाने के लिए तौल से पहले उपज की ग्रेडिंग और छंटाई करें।",
+      selloutTip2: "मुख्य नीलामी बंद होने से पहले सुबह 6:00 – 8:30 बजे मंडी गेट पर पहुंचें।",
+      selloutTip3: "परिवहन लागत ₹{threshold}/क्विंटल से कम रखें ताकि मंडी अंतर लाभदायक रहे।",
+      selloutTip4: "ब्रेक-ईवन चेतावनी: ₹{breakEvenQtl}/क्विंटल (₹{breakEvenKg}/किग्रा) से नीचे न बेचें।",
+      openProfitCalcCta: "लाभ कैलकुलेटर खोलें →",
+      storageRecTitle: "कटाई-पश्चात भंडारण मार्गदर्शन",
+      perishabilityLabel: "खराब होने की गति",
+      spoilageRiskLabel: "खराब होने का जोखिम",
+      riskLow: "कम",
+      riskModerate: "मध्यम",
+      riskHigh: "उच्च",
+      idealTempLabel: "आदर्श तापमान",
+      idealRhLabel: "लक्ष्य आर्द्रता",
+      locateStorageCta: "नज़दीकी कोल्ड स्टोरेज खोजें →",
+      storeHoldDesc: "अनुकूल मौसम या कम बाजार अंतर {crop} को तापमान-नियंत्रित भंडारण में रखने के पक्ष में है।",
+      storeSellDesc: "{humidity}% आर्द्रता व {temp}°C तापमान से {crop} खराब होने का जोखिम बढ़ता है — प्री-कूल करें या जल्दी बेचें।",
+      fieldCareTitle: "फसल और खेत देखभाल प्राथमिकताएं",
+      fieldStageAction: "सक्रिय चरण कार्य",
+      fieldSprayWindow: "छिड़काव व मौसम समय",
+      fieldDiseaseCheck: "निवारक पत्ती स्वास्थ्य",
+      openLeafScannerCta: "पत्ती स्कैनर खोलें →",
+      openCropAdvisorCta: "फसल सलाहकार खोलें →",
+      allInsightsHeading: "शीर्ष प्राथमिकता वाले सुझाव",
+      cropSelectorLabel: "सुझावों के लिए फसल चुनें",
+      syncedActiveBadge: "डैशबोर्ड सक्रिय फसल से सिंक",
+      customCropBadge: "कस्टम फसल दृश्य",
+      setDashboardCropBtn: "डैशबोर्ड सक्रिय फसल सेट करें",
+      noLiveMandiNote: "{crop} के लिए आज लाइव APMC आवक उपलब्ध नहीं है — क्षेत्रीय बेंचमार्क और निकटतम बाजार सुझाव दिखाया जा रहा है।",
+      shelfLifeLabel: "सुरक्षित भंडारण अवधि",
+      crop_onion: "प्याज़",
+      crop_pumpkin: "कद्दू",
+      crop_bitter_gourd: "करेला",
+      crop_jute: "जूट",
+      crop_brinjal: "बैंगन",
+      crop_banana: "केला",
+      crop_ginger: "अदरक",
+      crop_chilli: "मिर्च",
+      searchCropInsightsPlaceholder: "कोई भी फसल खोजें या लिखें (जैसे बैंगन, अदरक, मिर्च)...",
+      searchAndAddCrop: '+ "{crop}" को सुझावों के लिए जोड़ें',
+      recentCropsLabel: "हालिया",
+      allSupportedCropsLabel: "फसलें व लाइव मंडी जिंस",
+      customCropInsightBadge: "क्षेत्रीय प्रोफ़ाइल",
+    },
+    smartSuggestions: {
+      title: "स्मार्ट सुझाव",
+      subtitle: "आपके मौसम, फसल और मंडी भाव के आधार पर त्वरित प्राथमिकताएं",
+      tabAll: "सभी प्राथमिकताएं",
+      tabCropSpray: "फसल व स्प्रे",
+      tabMandiProfit: "मंडी व लाभ",
+      tabStorageHealth: "भंडारण व स्वास्थ्य",
+      urgentBadge: "प्राथमिकता",
+      rainSprayAlertTitle: "पत्ती छिड़काव रोकें — {rain}% वर्षा जोखिम",
+      rainSprayAlertDesc: "{crop} खेत में दवा छिड़काव टालें और जल निकासी जांचें।",
+      calmSprayTitle: "छिड़काव के लिए उत्तम समय खुला है",
+      calmSprayDesc: "धीमी हवा ({wind} किमी/घंटा) और {rain}% वर्षा जोखिम — {crop} पोषण के लिए सुरक्षित।",
+      cropStageTipTitle: "{crop}: {stage} चरण कार्य",
+      cropStageTipDesc: "{action} (दिन {day} / {total})।",
+      irrigationTipTitle: "ET₀ जल संतुलन: {et0} मिमी/दिन",
+      irrigationTipDesc: "{temp}°C तापमान और {humidity}% नमी — आवश्यकता अनुसार सुबह सिंचाई करें।",
+      mandiBestTitle: "शीर्ष मंडी भाव: {commodity} ₹{price}",
+      mandiBestDesc: "{market} अभी सबसे ऊंचा भाव दे रहा है — परिवहन के बाद लाभ जांचें।",
+      mandiSpreadHoldTitle: "{commodity} भाव तुलना करें या रोकें",
+      mandiSpreadHoldDesc: "मॉडल भाव आज की ₹{min}–₹{max} सीमा के निचले हिस्से में है।",
+      storageCheckTitle: "नज़दीकी कोल्ड स्टोरेज और e-NAM जांचें",
+      storageCheckDesc: "खराब होने वाली उपज भेजने से पहले 75 किमी के भीतर कोल्ड स्टोरेज देखें।",
+      latestScanFollowupTitle: "नवीनतम पत्ती जांच: {disease}",
+      latestScanFollowupDesc: "{crop} पर पहचाना गया ({severity}) — उपचार या दोबारा जांच देखें।",
+      noRecentScanTitle: "निवारक पत्ती स्वास्थ्य जांच करें",
+      noRecentScanDesc: "फफूंद या कीट तनाव जल्दी पकड़ने के लिए दिन की रोशनी में पत्ती स्कैन करें।",
+      ctaScanner: "पत्ती स्कैनर खोलें →",
+      ctaMandi: "मंडी भाव देखें →",
+      ctaStorage: "कोल्ड स्टोरेज खोजें →",
+      ctaAdvisor: "फसल सलाहकार खोलें →",
+      ctaCropStage: "फसल चरण बदलें →",
     },
     liveMode: "लाइव API",
     demoMode: "स्मार्ट डेमो",
@@ -1648,7 +2067,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       scanLeafDesc: "AI विज़न से रोग और पोषक कमी पहचानें",
       cropAdviceBtn: "फसल सलाह लें",
       cropAdviceDesc: "NPK संतुलन और मौसमी सर्वोत्तम फसल चुनें",
-      askAiBtn: "AI विशेषज्ञ से पूछें",
+      askAiBtn: "कृषि को-पायलट से पूछें",
       askAiDesc: "अंग्रेज़ी, हिन्दी और बांग्ला में वॉयस सहायता",
       marketBtn: "मंडी भाव देखें",
       marketDesc: "7-दिन का ट्रेंड और प्रति एकड़ लाभ कैलकुलेटर",
@@ -1716,6 +2135,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cautionSprayWindow: "सावधानी रखें",
       avoidSprayWindow: "छिड़काव न करें",
       sprayVerdictLabel: "स्प्रे सलाह",
+      expectedRainMm: "{mm} मिमी अनुमानित",
+      dryWindow: "शुष्क मौसम",
+      peakRainPrefix: "शीर्ष:",
+      noRainPeaks: "आज बारिश का शिखर नहीं",
+      dewPointShort: "ओस",
+      gustsShort: "झोंका",
+      watchWindow: "सतर्क रहें",
+      clearSprayWindow: "छिड़काव के लिए साफ़",
     },
     sprayWindow: {
       title: "छिड़काव और खेत गतिविधि समय",
@@ -1950,6 +2377,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cameraOpeningBtn: "कैमरा खुल रहा है...",
       shareReport: "रिपोर्ट साझा करें",
       scanSavedToast: "पत्ती स्कैन Cloudinary और स्कैन इतिहास में सहेजा गया",
+      savedLocalFallbackToast: "स्कैन इतिहास में स्थानीय रूप से सहेजा गया (क्लाउड चेतावनी: {reason})",
       scanDeletedToast: "स्कैन इतिहास से हटाया गया",
       filterAll: "सभी",
       filterHealthy: "स्वस्थ",
@@ -2019,13 +2447,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       nitrogenShort: "नाइट्रोजन",
       phosphorusShort: "फॉस्फोरस",
       potassiumShort: "पोटाश",
+      levelLow: "कम",
+      levelOptimal: "आदर्श",
+      levelHigh: "उच्च",
+      phZoneAcidic: "अम्लीय",
+      phZoneNeutral: "उदासीन",
+      phZoneAlkaline: "क्षारीय",
+      syncedClimateTitle: "सिंक किया गया लाइव मौसम",
+      humidityLabel: "आर्द्रता",
+      setActiveCropBtn: "सक्रिय फसल के रूप में सेट करें →",
+      activeCropSetToast: "{crop} को आपकी सक्रिय डैशबोर्ड फसल के रूप में सेट किया गया",
+      soilBalanceTitle: "N-P-K और pH संतुलन",
     },
     chat: {
-      title: "वॉयस-सक्षम बहुभाषी AI कृषि विशेषज्ञ",
+      title: "कृषि को-पायलट",
       subtitle:
-        "बोलकर या लिखकर खेती के सवाल पूछें। आपकी चुनी हुई भाषा में उत्तर मिलेगा।",
+        "खेत के लाइव मौसम, फसल चरण और मिट्टी के संदर्भ में सवाल पूछें।",
       placeholder:
-        "धान की पत्तियों के धब्बे, सिंचाई या जैविक कीट नियंत्रण के बारे में पूछें...",
+        "पत्तियों के धब्बे, उर्वरक मात्रा, सिंचाई या मंडी समय के बारे में पूछें...",
       send: "भेजें",
       listening: "सुन रहे हैं... अभी बोलें",
       voiceNotSupported:
@@ -2033,16 +2472,65 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       readAloud: "सुनें",
       stopReading: "रोकें",
       quickPromptsTitle: "त्वरित प्रश्न",
-      clearChat: "चैट साफ़ करें",
+      clearChat: "साफ़ करें",
+      newChat: "नई चैट",
       translateChat: "चैट अनुवाद करें",
       translating: "अनुवाद हो रहा है...",
       translatedSuccess: "चैट का {lang} में अनुवाद हो गया",
-      readyTitle: "AgriSmart AI कृषि विशेषज्ञ तैयार है",
+      readyTitle: "कृषि को-पायलट तैयार है",
       readyDesc:
-        "ऊपर दिया कोई त्वरित प्रश्न चुनें, अपना सवाल लिखें, या {lang} में बोलने के लिए माइक बटन दबाएं। सभी संदेश Supabase में सहेजे जाते हैं।",
+        "नीचे दिया कोई विषय कार्ड चुनें, सवाल लिखें या {lang} में बोलने के लिए माइक दबाएं।",
       geminiAi: "Gemini AI",
-      thinking: "सोच रहा हूँ...",
+      thinking: "खेत के डेटा का विश्लेषण हो रहा है...",
       speakQuery: "बोलकर पूछें",
+      copyAnswer: "कॉपी करें",
+      copiedToast: "उत्तर क्लिपबोर्ड पर कॉपी हो गया",
+      followUpsTitle: "आगे के सुझावित प्रश्न",
+      composerHint: "भेजने के लिए Enter • नई पंक्ति के लिए Shift+Enter",
+      catPestTitle: "कीट एवं रोग",
+      catPestPrompt: "{crop} की पत्तियों पर धब्बे या कीट के लक्षण दिखने पर सुरक्षित पहचान और उपचार कैसे करें?",
+      catFertilizerTitle: "उर्वरक एवं NPK",
+      catFertilizerPrompt: "अभी {crop} के लिए संतुलित NPK मात्रा और पर्णीय छिड़काव क्या होना चाहिए?",
+      catIrrigationTitle: "सिंचाई एवं मौसम",
+      catIrrigationPrompt: "{temp}°C तापमान और {rain}% बारिश की संभावना में {crop} की सिंचाई कैसे करें?",
+      catMandiTitle: "मंडी एवं बिक्री समय",
+      catMandiPrompt: "क्या मुझे नज़दीकी मंडी में {crop} अभी बेचनी चाहिए या बेहतर दाम के लिए स्टोर करें?",
+      followUp1: "{crop} के लिए प्रति एकड़ सटीक जैविक मात्रा बताएं",
+      followUp2: "छिड़काव से पहले मौसम की कौन-सी सावधानियाँ रखें?",
+      followUp3: "इसका उपज गुणवत्ता और भंडारण अवधि पर क्या असर होगा?",
+      historyBtn: "इतिहास",
+      historyTitle: "चैट इतिहास",
+      noSavedChats: "अभी कोई सहेजी गई चैट नहीं",
+      clearAllHistory: "सारा इतिहास साफ़ करें",
+      deleteChat: "चैट हटाएं",
+      chatDeletedToast: "चैट हटाई गई",
+      undoBtn: "पूर्ववत करें",
+      convertingChat: "चैट को {lang} में बदला जा रहा है...",
+      messagesCount: "{count} संदेश",
+      chatLanguage: "चैट भाषा",
+      searchChatsPlaceholder: "चैट खोजें...",
+      shareChat: "चैट साझा करें",
+      copyTranscript: "पूरी चैट कॉपी करें",
+      shareWhatsApp: "WhatsApp पर भेजें",
+      nativeShare: "डिवाइस से साझा करें",
+      transcriptCopiedToast: "चैट ट्रांसक्रिप्ट क्लिपबोर्ड पर कॉपी हो गई",
+      todayGroup: "आज",
+      prev7DaysGroup: "पिछले 7 दिन",
+      earlierGroup: "पहले",
+      toggleHistoryPanel: "इतिहास पैनल खोलें/बंद करें",
+      clearAllBtn: "सभी हटाएं",
+      confirmClearAll: "पुष्टि करें",
+      savedChatsCount: "{count} सहेजी गई चैट",
+      shareReply: "साझा करें",
+      pinChat: "चैट पिन करें",
+      unpinChat: "पिन हटाएं",
+      renameChat: "नाम बदलें",
+      moreActions: "चैट विकल्प",
+      saveRename: "सहेजें",
+      cancelRename: "रद्द करें",
+      pinnedGroup: "पिन की गई",
+      showSidebar: "चैट इतिहास साइडबार खोलें",
+      hideSidebar: "चैट इतिहास साइडबार समेटें",
     },
     market: {
       title: "मंडी बाजार भाव और लाभ कैलकुलेटर",
@@ -2393,16 +2881,110 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       dashboard: "ড্যাশবোর্ড",
       scanner: "পাতা স্ক্যানার",
       advisor: "ফসল পরামর্শ",
-      chat: "AI কৃষিবিদ",
+      chat: "কৃষি কো-পাইলট",
       market: "মান্ডি ও লাভ",
       storage: "ফসল-পরবর্তী ও হিমঘর",
+      suggestions: "স্মার্ট পরামর্শ",
       history: "ইতিহাস ও প্রোফাইল",
       mobileHome: "হোম",
       mobileScanner: "স্ক্যানার",
       mobileMandi: "মান্ডি",
       mobileStorage: "হিমঘর",
-      mobileChat: "AI চ্যাট",
+      mobileChat: "কো-পাইলট",
       mobileProfile: "প্রোফাইল",
+      mobileSuggestions: "পরামর্শ",
+      groupCore: "মূল অংশ",
+      groupIntelligence: "AI পরামর্শ",
+      groupMarketsOps: "বাজার ও সংরক্ষণ",
+    },
+    suggestionsHub: {
+      title: "স্মার্ট কৃষি পরামর্শ কেন্দ্র",
+      subtitle: "আপনার খামারের জন্য লাইভ মান্ডি বিক্রয় কৌশল, হিমঘর নির্দেশিকা ও ফসলের যত্ন",
+      tabAll: "সব পরামর্শ",
+      tabSell: "কোথায় বিক্রি করবেন",
+      tabStore: "কোথায় সংরক্ষণ করবেন",
+      tabField: "ফসল ও মাঠের যত্ন",
+      bestMandiLabel: "সর্বোচ্চ দরের মান্ডি",
+      priceSpreadLabel: "সর্বনিম্ন থেকে পার্থক্য",
+      extraProfitLabel: "সম্ভাব্য অতিরিক্ত লাভ / একর",
+      verdictSellNow: "এখনই বিক্রি করুন",
+      verdictHoldWatch: "অপেক্ষা ও নজর রাখুন",
+      verdictHoldStorage: "হিমঘরে রাখুন",
+      selloutChecklistTitle: "বাজার বিক্রয় কৌশল তালিকা",
+      selloutTip1: "সর্বোচ্চ মডাল দর পেতে ওজনের আগে ফসল গ্রেডিং ও বাছাই করুন।",
+      selloutTip2: "নিলাম শেষ হওয়ার আগে সকাল ৬:০০ – ৮:৩০টার মধ্যে মান্ডি গেটে পৌঁছানোর চেষ্টা করুন।",
+      selloutTip3: "পরিবহন খরচ ₹{threshold}/কুইন্টালের নিচে রাখুন যাতে অন্য মান্ডিতে লাভ থাকে।",
+      selloutTip4: "ব্রেক-ইভেন সতর্কতা: ₹{breakEvenQtl}/কুইন্টাল (₹{breakEvenKg}/কেজি)-এর নিচে বিক্রি করবেন না।",
+      openProfitCalcCta: "লাভ ক্যালকুলেটর খুলুন →",
+      storageRecTitle: "ফসল-পরবর্তী সংরক্ষণ নির্দেশিকা",
+      perishabilityLabel: "নষ্ট হওয়ার প্রবণতা",
+      spoilageRiskLabel: "পচনের ঝুঁকি",
+      riskLow: "কম",
+      riskModerate: "মাঝারি",
+      riskHigh: "উচ্চ",
+      idealTempLabel: "আদর্শ তাপমাত্রা",
+      idealRhLabel: "লক্ষ্য আর্দ্রতা",
+      locateStorageCta: "নিকটস্থ হিমঘর খুঁজুন →",
+      storeHoldDesc: "শীতল আবহাওয়া বা কম বাজার দর {crop} হিমঘরে সংরক্ষণের পক্ষে অনুকূল।",
+      storeSellDesc: "{humidity}% আর্দ্রতা ও {temp}°C তাপমাত্রায় {crop} নষ্ট হওয়ার ঝুঁকি বাড়ে — দ্রুত প্রি-কুল করুন বা বিক্রি করুন।",
+      fieldCareTitle: "ফসল ও মাঠের যত্নের অগ্রাধিকার",
+      fieldStageAction: "সক্রিয় ধাপের করণীয়",
+      fieldSprayWindow: "স্প্রে ও আবহাওয়ার সময়",
+      fieldDiseaseCheck: "প্রতিরোধমূলক পাতার স্বাস্থ্য",
+      openLeafScannerCta: "লিফ স্ক্যানার খুলুন →",
+      openCropAdvisorCta: "ক্রপ অ্যাডভাইজার খুলুন →",
+      allInsightsHeading: "শীর্ষ অগ্রাধিকারের পরামর্শ",
+      cropSelectorLabel: "পরামর্শের জন্য ফসল বাছুন",
+      syncedActiveBadge: "ড্যাশবোর্ড সক্রিয় ফসলের সাথে সিঙ্ক",
+      customCropBadge: "কাস্টম ফসল দৃশ্য",
+      setDashboardCropBtn: "ড্যাশবোর্ড সক্রিয় ফসল সেট করুন",
+      noLiveMandiNote: "আজ {crop}-এর লাইভ APMC দর লোড হয়নি — আঞ্চলিক মানদণ্ড ও নিকটতম বাজার তথ্য দেখানো হচ্ছে।",
+      shelfLifeLabel: "নিরাপদ সংরক্ষণ সময়",
+      crop_onion: "পেঁয়াজ",
+      crop_pumpkin: "কুমড়ো",
+      crop_bitter_gourd: "করলা",
+      crop_jute: "পাট",
+      crop_brinjal: "বেগুন",
+      crop_banana: "কলা",
+      crop_ginger: "আদা",
+      crop_chilli: "মরিচ",
+      searchCropInsightsPlaceholder: "যেকোনো ফসল খুঁজুন বা লিখুন (যেমন বেগুন, আদা, মরিচ)...",
+      searchAndAddCrop: '+ "{crop}" পরামর্শের জন্য যোগ করুন',
+      recentCropsLabel: "সাম্প্রতিক",
+      allSupportedCropsLabel: "ফসল ও লাইভ মান্ডি পণ্য",
+      customCropInsightBadge: "আঞ্চলিক প্রোফাইল",
+    },
+    smartSuggestions: {
+      title: "স্মার্ট পরামর্শ",
+      subtitle: "আবহাওয়া, ফসল ও মান্ডি দরের উপর ভিত্তি করে অগ্রাধিকারমূলক করণীয়",
+      tabAll: "সব অগ্রাধিকার",
+      tabCropSpray: "ফসল ও স্প্রে",
+      tabMandiProfit: "মান্ডি ও লাভ",
+      tabStorageHealth: "সংরক্ষণ ও স্বাস্থ্য",
+      urgentBadge: "অগ্রাধিকার",
+      rainSprayAlertTitle: "পাতায় স্প্রে স্থগিত রাখুন — {rain}% বৃষ্টির ঝুঁকি",
+      rainSprayAlertDesc: "{crop} জমিতে স্প্রে এড়িয়ে চলুন এবং জল নিকাশী পরীক্ষা করুন।",
+      calmSprayTitle: "স্প্রে করার সেরা সময় খোলা আছে",
+      calmSprayDesc: "কম বাতাস ({wind} কিমি/ঘণ্টা) ও {rain}% বৃষ্টির ঝুঁকি — {crop}-এ স্প্রে নিরাপদ।",
+      cropStageTipTitle: "{crop}: {stage} ধাপের করণীয়",
+      cropStageTipDesc: "{action} (দিন {day} / {total})।",
+      irrigationTipTitle: "ET₀ জলের ভারসাম্য: {et0} মিমি/দিন",
+      irrigationTipDesc: "{temp}°C ও {humidity}% আর্দ্রতা — শুষ্ক হলে সকালে হালকা সেচ দিন।",
+      mandiBestTitle: "সেরা মান্ডি দর: {commodity} ₹{price}",
+      mandiBestDesc: "{market} বর্তমানে সর্বোচ্চ দর দিচ্ছে — পরিবহন খরচ বাদে লাভ যাচাই করুন।",
+      mandiSpreadHoldTitle: "{commodity} দর তুলনা করুন বা সংরক্ষণ করুন",
+      mandiSpreadHoldDesc: "মডাল দর আজকের ₹{min}–₹{max} পরিসরের নিচের দিকে রয়েছে।",
+      storageCheckTitle: "নিকটস্থ কোল্ড স্টোরেজ ও e-NAM দেখুন",
+      storageCheckDesc: "পচনশীল ফসল পাঠানোর আগে ৭৫ কিমির মধ্যে কোল্ড স্টোরেজ যাচাই করুন।",
+      latestScanFollowupTitle: "সর্বশেষ পাতা স্ক্যান: {disease}",
+      latestScanFollowupDesc: "{crop}-এ শনাক্ত ({severity}) — জৈব/রাসায়নিক পরামর্শ দেখুন।",
+      noRecentScanTitle: "প্রতিরোধমূলক পাতার স্বাস্থ্য পরীক্ষা করুন",
+      noRecentScanDesc: "ছত্রাক বা পোকার আক্রমণ দ্রুত ধরতে দিনের আলোয় পাতার ছবি তুলুন।",
+      ctaScanner: "লিফ স্ক্যানার খুলুন →",
+      ctaMandi: "মান্ডি দেখুন →",
+      ctaStorage: "কোল্ড স্টোরেজ খুঁজুন →",
+      ctaAdvisor: "ক্রপ অ্যাডভাইজার খুলুন →",
+      ctaCropStage: "ফসলের ধাপ বদলান →",
     },
     liveMode: "লাইভ API",
     demoMode: "স্মার্ট ডেমো",
@@ -2465,7 +3047,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       scanLeafDesc: "AI ভিশনে রোগ ও পুষ্টির অভাব শনাক্ত করুন",
       cropAdviceBtn: "ফসলের পরামর্শ নিন",
       cropAdviceDesc: "NPK অনুপাত ও মৌসুমি সেরা ফসল নির্ধারণ করুন",
-      askAiBtn: "AI কৃষিবিদকে জিজ্ঞাসা",
+      askAiBtn: "কৃষি কো-পাইলটকে জিজ্ঞাসা",
       askAiDesc: "ইংরেজি, হিন্দি ও বাংলায় ভয়েস সহায়তা",
       marketBtn: "বাজার দর দেখুন",
       marketDesc: "৭-দিনের দামের ট্রেন্ড ও একর প্রতি লাভ হিসাব",
@@ -2533,6 +3115,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cautionSprayWindow: "সতর্কতা",
       avoidSprayWindow: "স্প্রে এড়িয়ে চলুন",
       sprayVerdictLabel: "স্প্রে পরামর্শ",
+      expectedRainMm: "{mm} মিমি সম্ভাব্য",
+      dryWindow: "শুষ্ক আবহাওয়া",
+      peakRainPrefix: "সর্বোচ্চ:",
+      noRainPeaks: "আজ বৃষ্টির তীব্রতা নেই",
+      dewPointShort: "শিশির",
+      gustsShort: "দমকা",
+      watchWindow: "নজর রাখুন",
+      clearSprayWindow: "স্প্রের উপযুক্ত সময়",
     },
     sprayWindow: {
       title: "স্প্রে এবং মাঠের কাজের সময়সূচী",
@@ -2767,6 +3357,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cameraOpeningBtn: "ক্যামেরা খোলা হচ্ছে...",
       shareReport: "রিপোর্ট শেয়ার করুন",
       scanSavedToast: "পাতার স্ক্যান Cloudinary ও স্ক্যান ইতিহাসে সংরক্ষিত হয়েছে",
+      savedLocalFallbackToast: "স্ক্যান ইতিহাসে স্থানীয়ভাবে সংরক্ষিত হয়েছে (ক্লাউড সতর্কতা: {reason})",
       scanDeletedToast: "স্ক্যান ইতিহাস থেকে মুছে ফেলা হয়েছে",
       filterAll: "সব",
       filterHealthy: "সুস্থ",
@@ -2836,13 +3427,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       nitrogenShort: "নাইট্রোজেন",
       phosphorusShort: "ফসফরাস",
       potassiumShort: "পটাশিয়াম",
+      levelLow: "কম",
+      levelOptimal: "আদর্শ",
+      levelHigh: "বেশি",
+      phZoneAcidic: "অম্লীয়",
+      phZoneNeutral: "নিরপেক্ষ",
+      phZoneAlkaline: "ক্ষারীয়",
+      syncedClimateTitle: "সিঙ্ক করা লাইভ আবহাওয়া",
+      humidityLabel: "আর্দ্রতা",
+      setActiveCropBtn: "সক্রিয় ফসল হিসেবে সেট করুন →",
+      activeCropSetToast: "{crop} আপনার ড্যাশবোর্ডের সক্রিয় ফসল হিসেবে সেট হয়েছে",
+      soilBalanceTitle: "N-P-K ও pH ভারসাম্য",
     },
     chat: {
-      title: "ভয়েস-সক্ষম বহুভাষিক AI কৃষিবিদ",
+      title: "কৃষি কো-পাইলট",
       subtitle:
-        "টাইপ করে বা কথা বলে প্রশ্ন করুন। নির্বাচিত ভাষায় উত্তর পাবেন।",
+        "লাইভ আবহাওয়া, ফসলের ধাপ ও মাটির তথ্যের ভিত্তিতে প্রশ্ন করুন।",
       placeholder:
-        "ধানের পাতায় দাগ, সেচ বা জৈব কীটনাশক সম্পর্কে জিজ্ঞাসা করুন...",
+        "পাতার দাগ, সারের মাত্রা, সেচ বা মান্ডি বিক্রির সময় সম্পর্কে জিজ্ঞাসা করুন...",
       send: "পাঠান",
       listening: "শুনছি... এখন বলুন",
       voiceNotSupported:
@@ -2850,16 +3452,65 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       readAloud: "শুনুন",
       stopReading: "থামান",
       quickPromptsTitle: "দ্রুত প্রশ্ন",
-      clearChat: "চ্যাট মুছুন",
+      clearChat: "মুছুন",
+      newChat: "নতুন চ্যাট",
       translateChat: "চ্যাট অনুবাদ করুন",
       translating: "অনুবাদ হচ্ছে...",
       translatedSuccess: "চ্যাট {lang} ভাষায় অনুবাদ হয়েছে",
-      readyTitle: "AgriSmart AI কৃষিবিদ প্রস্তুত",
+      readyTitle: "কৃষি কো-পাইলট প্রস্তুত",
       readyDesc:
-        "উপরের একটি দ্রুত প্রশ্ন বাছুন, আপনার প্রশ্ন লিখুন বা {lang} ভাষায় কথা বলতে মাইক্রোফোন বোতাম চাপুন। সব বার্তা Supabase-এ সংরক্ষিত হয়।",
+        "নিচের যেকোনো বিষয় কার্ড বাছুন, প্রশ্ন লিখুন বা {lang} ভাষায় বলতে মাইক বোতামে চাপ দিন।",
       geminiAi: "Gemini AI",
-      thinking: "ভাবছি...",
+      thinking: "মাঠের তথ্য বিশ্লেষণ করা হচ্ছে...",
       speakQuery: "কথা বলে প্রশ্ন করুন",
+      copyAnswer: "কপি",
+      copiedToast: "উত্তর ক্লিপবোর্ডে কপি হয়েছে",
+      followUpsTitle: "পরবর্তী সম্ভাব্য প্রশ্ন",
+      composerHint: "পাঠাতে Enter • নতুন লাইনে Shift+Enter",
+      catPestTitle: "রোগ ও পোকামাকড়",
+      catPestPrompt: "{crop} গাছে রোগ বা পোকামাকড়ের লক্ষণ দেখা দিলে কীভাবে নিরাপদ চিকিৎসা করব?",
+      catFertilizerTitle: "সার ও NPK",
+      catFertilizerPrompt: "এখন {crop}-এর জন্য সঠিক NPK মাত্রা ও পাতার স্প্রে কী হওয়া উচিত?",
+      catIrrigationTitle: "সেচ ও আবহাওয়া",
+      catIrrigationPrompt: "{temp}°C তাপমাত্রা ও {rain}% বৃষ্টির সম্ভাবনায় {crop}-এর সেচ কীভাবে দেব?",
+      catMandiTitle: "মান্ডি ও বিক্রির সময়",
+      catMandiPrompt: "নিকটস্থ মান্ডিতে {crop} এখনই বিক্রি করা ভালো হবে নাকি সংরক্ষণ করা উচিত?",
+      followUp1: "{crop}-এর জন্য প্রতি একরে সঠিক জৈব মাত্রা জানান",
+      followUp2: "স্প্রে করার আগে আবহাওয়ার কী কী সতর্কতা মানা উচিত?",
+      followUp3: "এতে ফসলের গুণমান ও সংরক্ষণ সময়সীমায় কী প্রভাব পড়বে?",
+      historyBtn: "ইতিহাস",
+      historyTitle: "চ্যাট ইতিহাস",
+      noSavedChats: "এখনও কোনো সংরক্ষিত চ্যাট নেই",
+      clearAllHistory: "সব ইতিহাস মুছুন",
+      deleteChat: "চ্যাট মুছুন",
+      chatDeletedToast: "চ্যাট মুছে ফেলা হয়েছে",
+      undoBtn: "ফিরিয়ে আনুন",
+      convertingChat: "চ্যাট {lang}-এ রূপান্তর হচ্ছে...",
+      messagesCount: "{count}টি বার্তা",
+      chatLanguage: "চ্যাটের ভাষা",
+      searchChatsPlaceholder: "চ্যাট খুঁজুন...",
+      shareChat: "চ্যাট শেয়ার করুন",
+      copyTranscript: "সম্পূর্ণ চ্যাট কপি করুন",
+      shareWhatsApp: "WhatsApp-এ পাঠান",
+      nativeShare: "ডিভাইস থেকে শেয়ার করুন",
+      transcriptCopiedToast: "চ্যাট ট্রান্সক্রিপ্ট ক্লিপবোর্ডে কপি হয়েছে",
+      todayGroup: "আজ",
+      prev7DaysGroup: "গত ৭ দিন",
+      earlierGroup: "আগে",
+      toggleHistoryPanel: "ইতিহাস প্যানেল খুলুন/বন্ধ করুন",
+      clearAllBtn: "সব মুছুন",
+      confirmClearAll: "নিশ্চিত করুন",
+      savedChatsCount: "{count}টি সংরক্ষিত চ্যাট",
+      shareReply: "শেয়ার",
+      pinChat: "চ্যাট পিন করুন",
+      unpinChat: "আনপিন করুন",
+      renameChat: "নাম পরিবর্তন",
+      moreActions: "চ্যাট বিকল্প",
+      saveRename: "সংরক্ষণ",
+      cancelRename: "বাতিল",
+      pinnedGroup: "পিন করা",
+      showSidebar: "চ্যাট সাইডবার খুলুন",
+      hideSidebar: "চ্যাট সাইডবার ছোট করুন",
     },
     market: {
       title: "মান্ডি বাজার দর ও লাভ ক্যালকুলেটর",

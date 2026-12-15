@@ -10,6 +10,7 @@ import {
   stripJsonFences,
 } from "@/lib/language";
 import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
+import { createSafeUUID } from "@/lib/uuid";
 import type { CropAdvisorResult, SoilAdvisorInput } from "@/lib/types";
 
 export async function POST(request: NextRequest) {
@@ -50,6 +51,7 @@ export async function POST(request: NextRequest) {
   try {
     const prompt = `${languageRule}
 
+Respond exclusively in ${targetLanguage}. Do not switch or mix languages unless the user explicitly asks.
 You are a precision agronomist. Given these farm soil & climate metrics:
 - Nitrogen (N): ${input.nitrogen} kg/ha
 - Phosphorus (P): ${input.phosphorus} kg/ha
@@ -132,7 +134,7 @@ ${languageRule}`;
     }
 
     const result: CropAdvisorResult = {
-      id: crypto.randomUUID(),
+      id: createSafeUUID(),
       timestamp: new Date().toISOString(),
       language,
       input,

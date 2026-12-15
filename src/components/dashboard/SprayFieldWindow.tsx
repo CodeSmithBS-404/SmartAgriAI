@@ -195,26 +195,26 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
   return (
     <section className="agri-glass-card relative overflow-hidden p-5 sm:p-6">
       {/* Header */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
-        <div>
-          <h2 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-slate-900 dark:text-slate-100 sm:text-lg">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 text-[#064E3B] dark:text-emerald-300">
+      <div className="mb-4 flex flex-col items-start gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-slate-900 dark:text-slate-50 sm:text-lg">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-[#064E3B] dark:text-emerald-300">
               <Wind className="h-4 w-4" />
             </span>
-            {t.sprayWindow.title}
+            <span className="break-words">{t.sprayWindow.title}</span>
           </h2>
-          <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
             {t.sprayWindow.subtitle}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-950/10 bg-white/70 px-3 py-1 text-xs font-bold text-slate-700 backdrop-blur-xs dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-200">
-            <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span className="text-slate-500 dark:text-slate-400">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
+          <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-emerald-950/12 bg-white/85 px-3 py-1 text-xs font-bold text-slate-700 dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200">
+            <Clock className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <span className="text-slate-600 dark:text-slate-300">
               {t.sprayWindow.nextBestWindow}:
             </span>
-            <span className="text-[#064E3B] dark:text-emerald-300">
+            <span className="truncate text-[#064E3B] dark:text-emerald-300">
               {nextBestWindow ?? t.sprayWindow.noWindow48h}
             </span>
           </span>
@@ -401,9 +401,9 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
         </div>
       </div>
 
-      {/* Spacious Frosted Inner Frame for 24-Hour Spray Timeline */}
+      {/* Spacious Frosted Inner Frame (Level 2) for 24-Hour Spray Timeline */}
       {slots24h.length > 0 && (
-        <div className="mt-4 rounded-2xl border border-white/60 bg-white/45 p-3.5 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/35">
+        <div className="glass-panel mt-4 p-3.5">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
@@ -481,10 +481,10 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
                   key={`${slot.timeIso}-${idx}`}
                   type="button"
                   onClick={() => setSelectedSlotIdx(idx)}
-                  className={`flex min-h-[144px] w-[156px] shrink-0 snap-start flex-col justify-between rounded-2xl border p-3.5 text-left transition-all duration-300 ease-[var(--ease-spring)] sm:w-[172px] ${
+                  className={`flex min-h-[144px] w-[156px] shrink-0 snap-start flex-col justify-between rounded-2xl border p-3.5 text-left transition-[transform,colors,border-color] duration-200 ease-out sm:w-[172px] ${
                     isSelected
                       ? "border-emerald-400 bg-emerald-500/15 shadow-[inset_0_0_0_1.5px_rgba(52,211,153,0.65)] dark:bg-emerald-500/20"
-                      : "border-white/70 bg-white/75 hover:-translate-y-0.5 hover:border-emerald-400/50 dark:border-white/10 dark:bg-slate-900/65 dark:hover:bg-slate-900/85"
+                      : "border-emerald-950/10 bg-white/90 hover:-translate-y-0.5 hover:border-emerald-400/50 dark:border-white/[0.14] dark:bg-[#111820] dark:hover:border-emerald-400/40"
                   }`}
                 >
                   <div className="flex w-full items-center justify-between gap-1.5">
@@ -530,7 +530,7 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
 
           {/* Separated Selected Slot Telemetry Summary Panel */}
           {activeSlot && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-white/60 bg-white/70 p-3.5 text-xs backdrop-blur-md dark:border-white/10 dark:bg-slate-950/60">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-emerald-950/10 bg-white/90 p-3.5 text-xs dark:border-white/[0.14] dark:bg-[#111820]">
               <div className="flex flex-wrap items-center gap-3 font-bold text-slate-700 dark:text-slate-200">
                 <span className="inline-flex items-center gap-1">
                   <Thermometer className="h-3.5 w-3.5 text-amber-500" />

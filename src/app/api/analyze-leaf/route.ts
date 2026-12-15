@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { uploadLeafScanToCloudinary } from "@/lib/cloudinary";
+import { uploadLeafScanWithMeta } from "@/lib/cloudinary";
 import {
   formatGeminiErrorMessage,
   GeminiBusyError,
@@ -11,6 +11,7 @@ import {
   stripJsonFences,
 } from "@/lib/language";
 import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
+import { createSafeUUID } from "@/lib/uuid";
 import type { ConditionType, DiagnosisReport, Language } from "@/lib/types";
 
 const LEAF_FALLBACKS: Record<
@@ -147,6 +148,7 @@ export async function POST(request: NextRequest) {
   try {
     const prompt = `${languageRule}
 
+Respond exclusively in ${targetLanguage}. Do not switch or mix languages unless the user explicitly asks.
 You are a senior plant pathologist and precision agronomist. Perform a multi-stage visual inspection of this uploaded image.${farmerHintContext}
 
 Stage 1 — Object & Plant Validation:
@@ -256,26 +258,26 @@ ${languageRule}`;
           ? "Low"
           : "Moderate";
 
-    const scanId = crypto.randomUUID();
+    const scanId = createSafeUUID();
     const timestamp = new Date().toISOString();
     let persistedImageUrl = body.imageDataUrl || "";
+    let cloudinaryPublicId: string | undefined;
     let savedToHistory = false;
+    let saveError: string | undefined;
 
     if (isPlant) {
       const mimeType = body.mimeType || "image/jpeg";
       const uploadSource =
         persistedImageUrl.trim() ||
         `data:${mimeType};base64,${body.rasterBase64}`;
-      const cloudinaryUrl = await uploadLeafScanToCloudinary(
-        uploadSource,
-        scanId
-      );
-      if (cloudinaryUrl) {
-        persistedImageUrl = cloudinaryUrl;
+      const cloudRes = await uploadLeafScanWithMeta(uploadSource, scanId);
+      if (cloudRes) {
+        persistedImageUrl = cloudRes.secureUrl;
+        cloudinaryPublicId = cloudRes.publicId;
       }
     }
 
-    const report: DiagnosisReport = {
+    const report: DiagnosisReport & { saveError?: string } = {
       id: scanId,
       timestamp,
       language,
@@ -311,7 +313,7 @@ ${languageRule}`;
     };
 
     if (isPlant) {
-      const { error: dbError } = await supabase.from("scan_history").upsert({
+      const rowPayload = {
         id: report.id,
         user_id: user.id,
         crop_name: report.cropName,
@@ -326,24 +328,51 @@ ${languageRule}`;
           organicTreatment: report.organicTreatment,
           chemicalTreatment: report.chemicalTreatment,
           preventionSteps: report.preventionSteps,
+          language,
+          cloudinaryPublicId,
+          cropHint: body.cropHint || undefined,
+          affectedPart: body.affectedPart || undefined,
         },
         image_data_url: persistedImageUrl,
         created_at: report.timestamp,
-      });
+      };
+
+      const { error: dbError } = await supabase
+        .from("scan_history")
+        .upsert(rowPayload);
 
       if (dbError) {
-        console.error("[analyze-leaf] Failed to persist scan_history row:", {
+        console.error("[analyze-leaf] Primary scan_history upsert failed:", {
           userId: user.id,
           scanId: report.id,
           code: dbError.code,
           message: dbError.message,
         });
+        // Retry without oversized inline base64 data URI if primary insert hit payload/timeout limits
+        if (persistedImageUrl.startsWith("data:")) {
+          const { error: retryErr } = await supabase
+            .from("scan_history")
+            .upsert({
+              ...rowPayload,
+              image_data_url: "",
+            });
+          if (!retryErr) {
+            savedToHistory = true;
+          } else {
+            saveError = `${retryErr.message} (${retryErr.code ?? "db_error"})`;
+          }
+        } else {
+          saveError = `${dbError.message} (${dbError.code ?? "db_error"})`;
+        }
       } else {
         savedToHistory = true;
       }
     }
 
     report.savedToHistory = savedToHistory;
+    if (saveError) {
+      report.saveError = saveError;
+    }
     return NextResponse.json(report);
   } catch (err) {
     if (err instanceof GeminiBusyError) {

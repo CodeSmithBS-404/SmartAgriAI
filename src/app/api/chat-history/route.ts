@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import { createSafeUUID } from "@/lib/uuid";
 
 export async function GET() {
   if (!isSupabaseConfigured()) {
@@ -83,7 +84,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { error } = await supabase.from("chat_messages").insert({
-    id: body.id || crypto.randomUUID(),
+    id: body.id || createSafeUUID(),
     user_id: user.id,
     role: body.role,
     content: body.content,

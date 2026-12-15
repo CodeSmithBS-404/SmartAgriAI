@@ -294,22 +294,22 @@ export const WeatherForecastChart = React.memo(function WeatherForecastChart() {
 
   return (
     <section className="agri-glass-card relative overflow-hidden p-5 sm:p-6">
-      <LeafSproutFlourish className="absolute -right-2 -top-2 h-24 w-24 text-emerald-700 opacity-[0.18] dark:text-emerald-400 dark:opacity-[0.14]" />
+      <LeafSproutFlourish className="absolute -right-2 -top-2 hidden h-24 w-24 text-emerald-700 opacity-[0.18] dark:text-emerald-400 dark:opacity-[0.14] sm:block" />
 
       {/* Top Header: Title + Legend + View Filter Pills */}
-      <div className="relative z-10 mb-4 flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
-        <div>
-          <h2 className="text-lg font-extrabold text-slate-900 dark:text-slate-50">
+      <div className="relative z-10 mb-4 flex flex-col items-start justify-between gap-3 lg:flex-row lg:items-center">
+        <div className="min-w-0">
+          <h2 className="break-words text-lg font-extrabold text-slate-900 dark:text-slate-50">
             {t.forecast7d.title}
           </h2>
-          <p className="text-xs text-slate-600 dark:text-slate-400 sm:text-sm">
+          <p className="text-xs text-slate-600 dark:text-slate-300 sm:text-sm">
             {t.forecast7d.subtitle}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
           {/* Legend Pills */}
-          <div className="flex flex-wrap items-center gap-2 rounded-full border border-emerald-950/10 bg-white/65 px-3 py-1.5 text-[11px] font-bold text-slate-700 dark:border-white/10 dark:bg-slate-950/45 dark:text-slate-200">
+          <div className="flex flex-wrap items-center gap-2 rounded-full border border-emerald-950/10 bg-white/80 px-3 py-1.5 text-[11px] font-bold text-slate-700 dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200">
             <span className="inline-flex items-center gap-1.5">
               <span
                 className="h-2.5 w-2.5 rounded-full"
@@ -333,7 +333,7 @@ export const WeatherForecastChart = React.memo(function WeatherForecastChart() {
           <div
             role="group"
             aria-label={t.dashboard.sprayStatus}
-            className="flex items-center rounded-full border border-emerald-950/10 bg-white/65 p-0.5 dark:border-white/10 dark:bg-slate-950/45"
+            className="no-scrollbar flex max-w-full items-center overflow-x-auto rounded-full border border-emerald-950/10 bg-white/80 p-0.5 dark:border-white/[0.15] dark:bg-[#1A2430]"
           >
             {(
               [
@@ -516,8 +516,8 @@ export const WeatherForecastChart = React.memo(function WeatherForecastChart() {
         </ResponsiveContainer>
       </div>
 
-      {/* Inner Scrollable Frame for Large 7-Day Forecast Cards */}
-      <div className="relative z-10 mt-4 rounded-2xl border border-emerald-950/10 bg-slate-50/70 p-3 dark:border-white/10 dark:bg-slate-950/40">
+      {/* Inner Scrollable Frame (Level 2) for Large 7-Day Forecast Cards */}
+      <div className="glass-panel relative z-10 mt-4 p-3">
         <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t.forecast7d.title}
@@ -560,10 +560,10 @@ export const WeatherForecastChart = React.memo(function WeatherForecastChart() {
                 key={day.date}
                 type="button"
                 onClick={() => setSelectedDayIdx(idx)}
-                className={`flex min-h-[172px] w-[160px] shrink-0 snap-start flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-200 sm:w-[178px] ${
+                className={`flex min-h-[172px] w-[160px] shrink-0 snap-start flex-col justify-between rounded-2xl border p-4 text-left transition-[transform,colors,border-color] duration-200 sm:w-[178px] ${
                   isSelected
-                    ? "border-emerald-400 bg-emerald-500/12 shadow-[0_0_0_2px_rgba(52,211,153,0.35)] dark:border-emerald-400 dark:bg-emerald-500/15"
-                    : "border-emerald-950/10 bg-white/80 hover:-translate-y-0.5 hover:border-emerald-500/35 hover:bg-white dark:border-white/10 dark:bg-slate-900/75 dark:hover:bg-slate-900"
+                    ? "border-emerald-400 bg-emerald-500/12 shadow-[inset_0_0_0_1.5px_rgba(52,211,153,0.5)] dark:border-emerald-400 dark:bg-emerald-500/18"
+                    : "border-emerald-950/10 bg-white/90 hover:-translate-y-0.5 hover:border-emerald-500/35 hover:bg-white dark:border-white/[0.14] dark:bg-[#111820] dark:hover:border-emerald-400/35"
                 }`}
               >
                 <div className="flex w-full items-start justify-between gap-2">
@@ -612,7 +612,7 @@ export const WeatherForecastChart = React.memo(function WeatherForecastChart() {
 
       {/* Expanded 1-Row Summary Bar for Selected Day */}
       {selectedDay && (
-        <div className="relative z-10 mt-3.5 flex flex-col justify-between gap-2.5 rounded-2xl border border-emerald-950/10 bg-white/70 px-4 py-3 text-xs backdrop-blur-sm dark:border-white/10 dark:bg-slate-950/55 lg:flex-row lg:items-center">
+        <div className="glass-panel relative z-10 mt-3.5 flex flex-col justify-between gap-2.5 px-4 py-3 text-xs lg:flex-row lg:items-center">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-bold text-slate-700 dark:text-slate-200">
             <span className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[11px] font-extrabold text-white dark:bg-emerald-500">
               {selectedDay.localizedDayLabel}

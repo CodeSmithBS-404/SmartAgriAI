@@ -20,6 +20,7 @@ import {
 import { getTargetLanguageLabel } from "@/lib/language";
 import {
   ACTIVE_CROP_IDS,
+  computeCropStageMetrics,
   CROP_PROFILE_NAME_EN,
   CROP_STAGE_ORDER,
   inferCropId,
@@ -32,9 +33,11 @@ import {
 } from "@/lib/india-states";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { createSafeUUID } from "@/lib/uuid";
 import type {
   ActiveCropState,
   ChatMessage,
+  ChatSession,
   CropAdvisorResult,
   DiagnosisReport,
   FarmProfile,
@@ -69,6 +72,7 @@ export type MandiPriceUnit = "qtl" | "kg";
 
 const LOCATION_STORAGE_KEY = "agrismart_global_location_v1";
 const LANGUAGE_STORAGE_KEY = "agrismart_language_v1";
+const CHAT_LANGUAGE_STORAGE_KEY = "smartagri_chat_lang";
 const ACTIVE_CROP_STORAGE_KEY = "agrismart_active_crop_v1";
 const PRICE_UNIT_STORAGE_KEY = "agrismart_price_unit_v1";
 const THEME_STORAGE_KEY = "agrismart_theme_v1";
@@ -129,6 +133,26 @@ function readLanguageFromLocalStorage(): Language | null {
 function saveLanguageToLocalStorage(lang: Language) {
   try {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function readChatLanguageFromLocalStorage(): Language | null {
+  try {
+    const raw = localStorage.getItem(CHAT_LANGUAGE_STORAGE_KEY);
+    if (raw === "en" || raw === "hi" || raw === "bn") {
+      return raw;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveChatLanguageToLocalStorage(lang: Language) {
+  try {
+    localStorage.setItem(CHAT_LANGUAGE_STORAGE_KEY, lang);
   } catch {
     // Ignore storage errors
   }
@@ -325,6 +349,7 @@ interface AppContextValue {
   scansLoading: boolean;
   scansError: string | null;
   refreshScans: (force?: boolean) => Promise<void>;
+  recordCompletedScan: (report: DiagnosisReport) => void;
   saveScan: (report: DiagnosisReport) => Promise<boolean>;
   deleteScan: (id: string) => Promise<void>;
   // Mandi Market
@@ -343,8 +368,26 @@ interface AppContextValue {
   // Crop Advisor
   latestCropPlan: CropAdvisorResult | null;
   setLatestCropPlan: (plan: CropAdvisorResult | null) => void;
-  // Chat
+  // Chat & Multi-Session History
+  chatLanguage: Language;
+  setChatLanguage: (lang: Language) => void;
   chatMessages: ChatMessage[];
+  chatSessions: ChatSession[];
+  activeChatSessionId: string;
+  loadChatSession: (sessionId: string) => void;
+  renameChatSession: (sessionId: string, newTitle: string) => void;
+  togglePinChatSession: (sessionId: string) => void;
+  deleteChatSession: (sessionId: string) => Promise<ChatSession | null>;
+  restoreDeletedChatSession: (session: ChatSession) => Promise<void>;
+  clearAllChatSessions: () => Promise<void>;
+  chatDraft: string;
+  setChatDraft: (val: string | ((prev: string) => string)) => void;
+  chatTranslations: Record<Language, Record<string, string>>;
+  setChatTranslations: React.Dispatch<
+    React.SetStateAction<Record<Language, Record<string, string>>>
+  >;
+  chatHiddenBeforeIso: string | null;
+  startNewChat: () => void;
   chatLoading: boolean;
   chatLoadError: string | null;
   refreshChatHistory: (force?: boolean) => Promise<void>;
@@ -431,6 +474,151 @@ function mapChatRow(row: ChatMessageRow): ChatMessage {
     timestamp: row.created_at,
     contextTag: row.context_tag ?? undefined,
   };
+}
+
+const LOCAL_SCANS_PREFIX = "agrismart_scan_history_v1_";
+const LOCAL_SESSIONS_PREFIX = "agrismart_chat_sessions_v1_";
+const GLOBAL_CHAT_SESSIONS_KEY = "smartagri_chat_sessions";
+const LOCAL_CHAT_TRANS_KEY = "agrismart_chat_translations_v1";
+
+function readLocalScans(userId?: string | null): DiagnosisReport[] {
+  if (!userId) return [];
+  try {
+    const raw = localStorage.getItem(`${LOCAL_SCANS_PREFIX}${userId}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as DiagnosisReport[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalScans(userId: string | undefined | null, scans: DiagnosisReport[]) {
+  if (!userId) return;
+  try {
+    // Cap mirror to latest 30 entries and skip overly large un-uploaded data URIs if storage is tight
+    localStorage.setItem(
+      `${LOCAL_SCANS_PREFIX}${userId}`,
+      JSON.stringify(scans.slice(0, 30))
+    );
+  } catch {
+    try {
+      const compact = scans.slice(0, 20).map((s) => ({
+        ...s,
+        imageDataUrl: s.imageDataUrl.startsWith("data:") ? "" : s.imageDataUrl,
+      }));
+      localStorage.setItem(`${LOCAL_SCANS_PREFIX}${userId}`, JSON.stringify(compact));
+    } catch {
+      // Ignore quota exceeded errors
+    }
+  }
+}
+
+function mergeScans(
+  remote: DiagnosisReport[],
+  local: DiagnosisReport[]
+): DiagnosisReport[] {
+  const map = new Map<string, DiagnosisReport>();
+  for (const item of local) {
+    map.set(item.id, item);
+  }
+  for (const item of remote) {
+    const existing = map.get(item.id);
+    map.set(item.id, {
+      ...existing,
+      ...item,
+      imageDataUrl: item.imageDataUrl || existing?.imageDataUrl || "",
+    });
+  }
+  return Array.from(map.values())
+    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
+    .slice(0, 40);
+}
+
+function sortSessions(sessions: ChatSession[]): ChatSession[] {
+  return [...sessions]
+    .sort((a, b) => {
+      const pinDiff = Number(Boolean(b.pinned)) - Number(Boolean(a.pinned));
+      if (pinDiff !== 0) return pinDiff;
+      return Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
+    })
+    .slice(0, 40);
+}
+
+function readLocalSessions(userId?: string | null): ChatSession[] {
+  const results: ChatSession[] = [];
+  try {
+    if (userId) {
+      const rawUser = localStorage.getItem(`${LOCAL_SESSIONS_PREFIX}${userId}`);
+      if (rawUser) {
+        const parsed = JSON.parse(rawUser) as ChatSession[];
+        if (Array.isArray(parsed)) results.push(...parsed);
+      }
+    }
+    const rawGlobal = localStorage.getItem(GLOBAL_CHAT_SESSIONS_KEY);
+    if (rawGlobal) {
+      const parsedGlobal = JSON.parse(rawGlobal) as ChatSession[];
+      if (Array.isArray(parsedGlobal) && results.length === 0) {
+        results.push(...parsedGlobal);
+      }
+    }
+  } catch {
+    return [];
+  }
+  return sortSessions(results);
+}
+
+function writeLocalSessions(
+  userId: string | undefined | null,
+  sessions: ChatSession[]
+) {
+  const sorted = sortSessions(sessions);
+  try {
+    localStorage.setItem(GLOBAL_CHAT_SESSIONS_KEY, JSON.stringify(sorted));
+    if (userId) {
+      localStorage.setItem(
+        `${LOCAL_SESSIONS_PREFIX}${userId}`,
+        JSON.stringify(sorted)
+      );
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function mergeSessions(
+  remote: ChatSession[],
+  local: ChatSession[]
+): ChatSession[] {
+  const map = new Map<string, ChatSession>();
+  for (const s of local) map.set(s.id, s);
+  for (const s of remote) {
+    const existing = map.get(s.id);
+    if (!existing || Date.parse(s.updatedAt) >= Date.parse(existing.updatedAt)) {
+      map.set(s.id, {
+        ...s,
+        pinned: Boolean(s.pinned || (existing?.pinned && Date.parse(existing.updatedAt) >= Date.parse(s.updatedAt))),
+      });
+    }
+  }
+  return sortSessions(Array.from(map.values()));
+}
+
+function readLocalChatTranslations(): Record<Language, Record<string, string>> {
+  try {
+    const raw = localStorage.getItem(LOCAL_CHAT_TRANS_KEY);
+    if (!raw) return { en: {}, hi: {}, bn: {} };
+    const parsed = JSON.parse(raw) as Partial<
+      Record<Language, Record<string, string>>
+    >;
+    return {
+      en: parsed.en ?? {},
+      hi: parsed.hi ?? {},
+      bn: parsed.bn ?? {},
+    };
+  } catch {
+    return { en: {}, hi: {}, bn: {} };
+  }
 }
 
 function saveLocationToLocalStorage(loc: GlobalLocation) {
@@ -678,8 +866,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     null
   );
 
-  // Chat state
+  // Chat state (multi-session + persisted across tab switches & session reloads)
+  const [chatLanguage, setChatLanguageState] = useState<Language>("en");
+  const chatLanguageRef = useRef<Language>("en");
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
+  const chatSessionsRef = useRef<ChatSession[]>([]);
+  const hasHydratedChatSessionsRef = useRef<boolean>(false);
+  const [activeChatSessionId, setActiveChatSessionId] = useState<string>("");
+  const [chatDraft, setChatDraftState] = useState<string>("");
+  const [chatHiddenBeforeIso, setChatHiddenBeforeIso] = useState<string | null>(
+    null
+  );
+  const [chatTranslations, setChatTranslations] = useState<
+    Record<Language, Record<string, string>>
+  >(() =>
+    typeof window !== "undefined"
+      ? readLocalChatTranslations()
+      : { en: {}, hi: {}, bn: {} }
+  );
   const [chatLoading, setChatLoading] = useState(false);
   const [chatLoadError, setChatLoadError] = useState<string | null>(null);
   const [chatSending, setChatSending] = useState(false);
@@ -830,7 +1035,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           const localLang = readLanguageFromLocalStorage();
           if (userChangedLangRef.current) {
             // Preserve active session choice made before profile finished loading
-          } else if (localLang && mapped.preferredLanguage === "en" && localLang !== "en") {
+          } else if (localLang) {
             setLanguageState(localLang);
           } else {
             setLanguageState(mapped.preferredLanguage);
@@ -867,11 +1072,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (savedLang) {
         setLanguageState(savedLang);
       }
+      const savedChatLang = readChatLanguageFromLocalStorage();
+      const initialChatLang = savedChatLang ?? savedLang ?? "en";
+      chatLanguageRef.current = initialChatLang;
+      setChatLanguageState(initialChatLang);
       const savedCrop = readActiveCropFromLocalStorage();
       if (savedCrop) {
         activeCropRef.current = savedCrop;
         setActiveCrop(savedCrop);
       }
+      try {
+        const savedDraft = sessionStorage.getItem("agrismart_chat_draft_v1");
+        if (savedDraft) setChatDraftState(savedDraft);
+        const savedCutoff = sessionStorage.getItem(
+          "agrismart_chat_cutoff_v1"
+        );
+        if (savedCutoff) setChatHiddenBeforeIso(savedCutoff);
+      } catch {
+        // Ignore sessionStorage restrictions
+      }
+      setActiveChatSessionId((prev) => prev || createSafeUUID());
       setLocationReady(true);
     });
     return () => {
@@ -897,11 +1117,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         profileFetchedAtRef.current = null;
         scansFetchedAtRef.current = null;
         chatFetchedAtRef.current = null;
+        hasHydratedChatSessionsRef.current = false;
+        chatSessionsRef.current = [];
         profileRef.current = DEFAULT_PROFILE;
         authUserRef.current = null;
         setAuthUser(null);
         setFarmProfile(DEFAULT_PROFILE);
         setSavedScans([]);
+        setChatSessions([]);
         setChatMessages([]);
         setLatestCropPlan(null);
         setInspectedScan(null);
@@ -1232,7 +1455,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Automatic tab-switch fetching for History & Chat with AbortController
   const loadScans = useCallback(
     async (force = false, signal?: AbortSignal) => {
-      if (!authUserRef.current) return;
+      const userId = authUserRef.current?.id;
+      if (!userId) return;
+      const localMirrored = readLocalScans(userId);
+      if (localMirrored.length > 0) {
+        setSavedScans((prev) => mergeScans(prev, localMirrored));
+      }
       if (!force && isFresh(scansFetchedAtRef.current)) return;
 
       setScansLoading(true);
@@ -1246,14 +1474,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!res.ok) {
           throw new Error(json.error || "Failed to load scan history.");
         }
-        setSavedScans((json.scans ?? []).map(mapScanRow));
+        const remote = (json.scans ?? []).map(mapScanRow);
+        const merged = mergeScans(remote, readLocalScans(userId));
+        setSavedScans(merged);
+        writeLocalScans(userId, merged);
         scansFetchedAtRef.current = Date.now();
       } catch (err) {
         if (isAbortError(err)) return;
         const msg =
           err instanceof Error ? err.message : "Failed to load scan history.";
         setScansError(msg);
-        showError(`Scan history load failed: ${msg}`);
+        if (localMirrored.length === 0) {
+          showError(`Scan history load failed: ${msg}`);
+        }
       } finally {
         if (!signal?.aborted) setScansLoading(false);
       }
@@ -1263,37 +1496,82 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const loadChatHistory = useCallback(
     async (force = false, signal?: AbortSignal) => {
-      if (!authUserRef.current) return;
+      const userId = authUserRef.current?.id;
+      if (!userId) return;
+      const localSessions = readLocalSessions(userId);
+      if (localSessions.length > 0 || !hasHydratedChatSessionsRef.current) {
+        const seeded = mergeSessions(chatSessionsRef.current, localSessions);
+        chatSessionsRef.current = seeded;
+        hasHydratedChatSessionsRef.current = true;
+        setChatSessions(seeded);
+      }
       if (!force && isFresh(chatFetchedAtRef.current)) return;
 
       setChatLoading(true);
       setChatLoadError(null);
       try {
-        const res = await fetch("/api/chat-history", {
+        const res = await fetch("/api/agronomist/history", {
           cache: "no-store",
           signal,
         });
         const json = (await res.json().catch(() => ({}))) as {
-          messages?: ChatMessageRow[];
+          sessions?: ChatSession[];
+          tableMissing?: boolean;
           error?: string;
         };
         if (!res.ok) {
           throw new Error(json.error || "Failed to load chat history.");
         }
-        setChatMessages((json.messages ?? []).map(mapChatRow));
+        const merged = mergeSessions(
+          json.sessions ?? [],
+          mergeSessions(chatSessionsRef.current, readLocalSessions(userId))
+        );
+        hasHydratedChatSessionsRef.current = true;
+        chatSessionsRef.current = merged;
+        setChatSessions(merged);
+        writeLocalSessions(userId, merged);
+
+        // Fallback to legacy single-stream chat_messages if no sessions yet
+        if (merged.length === 0) {
+          const legacyRes = await fetch("/api/chat-history", {
+            cache: "no-store",
+            signal,
+          }).catch(() => null);
+          if (legacyRes?.ok) {
+            const legacyJson = (await legacyRes.json().catch(() => ({}))) as {
+              messages?: ChatMessageRow[];
+            };
+            const legacyMsgs = (legacyJson.messages ?? []).map(mapChatRow);
+            if (legacyMsgs.length > 0) {
+              setChatMessages(legacyMsgs);
+            }
+          }
+        }
         chatFetchedAtRef.current = Date.now();
       } catch (err) {
         if (isAbortError(err)) return;
         const msg =
           err instanceof Error ? err.message : "Failed to load chat history.";
         setChatLoadError(msg);
-        showError(`Chat history load failed: ${msg}`);
+        if (localSessions.length === 0) {
+          showError(`Chat history load failed: ${msg}`);
+        }
       } finally {
         if (!signal?.aborted) setChatLoading(false);
       }
     },
     [showError]
   );
+
+  // Hydrate saved chat history as soon as authUser is ready (even before opening Agri Copilot)
+  useEffect(() => {
+    if (!authUserId) return;
+    const controller = new AbortController();
+    void loadChatHistory(false, controller.signal);
+    return () => {
+      controller.abort();
+    };
+  }, [authUserId, loadChatHistory]);
   useEffect(() => {
     if (!authUser) return;
     const controller = new AbortController();
@@ -1587,13 +1865,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [authUser]
   );
 
+  const recordCompletedScan = useCallback((report: DiagnosisReport) => {
+    const userId = authUserRef.current?.id;
+    setSavedScans((prev) => {
+      const next = [report, ...prev.filter((item) => item.id !== report.id)].slice(
+        0,
+        40
+      );
+      writeLocalScans(userId, next);
+      return next;
+    });
+    scansFetchedAtRef.current = Date.now();
+  }, []);
+
   const saveScan = useCallback(
     async (report: DiagnosisReport): Promise<boolean> => {
-      if (!authUser) return false;
+      const userId = authUserRef.current?.id ?? authUser?.id;
+      if (!userId) return false;
+
+      // Immediately persist in state + localStorage mirror so scan is never lost
+      recordCompletedScan(report);
+
       try {
         const ok = await ensureAuthSession();
         if (!ok) {
-          showError("Authentication required to save scan.");
           return false;
         }
 
@@ -1608,77 +1903,326 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         };
 
         if (!res.ok) {
-          showError(
-            `Failed to save scan to Supabase: ${data.error || res.statusText}`
-          );
+          console.warn("[saveScan] Cloud upsert returned non-OK:", data.error);
           return false;
         }
 
         const savedItem = data.scan ? mapScanRow(data.scan) : report;
-        setSavedScans((prev) => [
-          savedItem,
-          ...prev.filter((item) => item.id !== savedItem.id),
-        ]);
-        scansFetchedAtRef.current = Date.now();
-        showToast("Leaf diagnosis saved to scan history", "success");
+        recordCompletedScan(savedItem);
         return true;
       } catch (err) {
-        showError(
-          err instanceof Error ? err.message : "Failed to save scan."
-        );
+        console.warn("[saveScan] Cloud upsert exception:", err);
         return false;
       }
     },
-    [authUser, ensureAuthSession, showError, showToast]
+    [authUser, ensureAuthSession, recordCompletedScan]
   );
 
   const deleteScan = useCallback(
     async (id: string) => {
-      if (!authUser) return;
+      const userId = authUserRef.current?.id ?? authUser?.id;
+      if (!userId) return;
+
+      // Remove immediately from UI + localStorage mirror
+      setSavedScans((prev) => {
+        const next = prev.filter((item) => item.id !== id);
+        writeLocalScans(userId, next);
+        return next;
+      });
+
+      const tr = createTranslator(language);
+      showToast(tr.scanner.scanDeletedToast, "info");
+
       try {
         const res = await fetch(
           `/api/scans?id=${encodeURIComponent(id)}`,
           { method: "DELETE" }
         );
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
         if (!res.ok) {
-          showError(
-            `Failed to delete scan: ${data.error || res.statusText}`
-          );
-          return;
+          const data = (await res.json().catch(() => ({}))) as { error?: string };
+          console.warn("[deleteScan] Cloud delete non-OK:", data.error);
         }
-        setSavedScans((prev) => prev.filter((item) => item.id !== id));
-        const tr = createTranslator(language);
-        showToast(tr.scanner.scanDeletedToast, "info");
       } catch (err) {
-        showError(
-          err instanceof Error ? err.message : "Failed to delete scan."
-        );
+        console.warn("[deleteScan] Cloud delete exception:", err);
       }
     },
-    [authUser, language, showError, showToast]
+    [authUser, language, showToast]
   );
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LOCAL_CHAT_TRANS_KEY, JSON.stringify(chatTranslations));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [chatTranslations]);
+
+  const setChatLanguage = useCallback((lang: Language) => {
+    chatLanguageRef.current = lang;
+    saveChatLanguageToLocalStorage(lang);
+    setChatLanguageState(lang);
+  }, []);
+
+  const persistChatSessionState = useCallback(
+    (sessionId: string, messagesToSave: ChatMessage[], langToSave: Language) => {
+      const userId = authUserRef.current?.id;
+      if (messagesToSave.length === 0) return;
+
+      const resolvedId = sessionId || createSafeUUID();
+      const firstUser = messagesToSave.find((m) => m.role === "user");
+      const rawTitle = firstUser?.content.trim() || "Agronomist Chat";
+      const fallbackTitle =
+        rawTitle.length > 48 ? `${rawTitle.slice(0, 48).trim()}...` : rawTitle;
+      const nowIso = new Date().toISOString();
+
+      const currentSessions = chatSessionsRef.current;
+      const existing = currentSessions.find((s) => s.id === resolvedId);
+      const updated: ChatSession = {
+        id: resolvedId,
+        title: existing?.title || fallbackTitle,
+        language: langToSave,
+        messages: messagesToSave,
+        pinned: existing?.pinned ?? false,
+        createdAt: existing?.createdAt || nowIso,
+        updatedAt: nowIso,
+      };
+
+      const next = sortSessions([
+        updated,
+        ...currentSessions.filter((s) => s.id !== resolvedId),
+      ]);
+
+      hasHydratedChatSessionsRef.current = true;
+      chatSessionsRef.current = next;
+      setChatSessions(next);
+      writeLocalSessions(userId, next);
+
+      if (userId) {
+        void fetch("/api/agronomist/history", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updated),
+        }).catch(() => {});
+      }
+    },
+    []
+  );
+
+  const setChatDraft = useCallback(
+    (val: string | ((prev: string) => string)) => {
+      setChatDraftState((prev) => {
+        const next = typeof val === "function" ? val(prev) : val;
+        try {
+          if (next) sessionStorage.setItem("agrismart_chat_draft_v1", next);
+          else sessionStorage.removeItem("agrismart_chat_draft_v1");
+        } catch {
+          // Ignore sessionStorage restrictions
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  const startNewChat = useCallback(() => {
+    const newId = createSafeUUID();
+    setActiveChatSessionId(newId);
+    setChatMessages([]);
+    setChatHiddenBeforeIso(null);
+    setChatError(null);
+    setPendingRetryChat(null);
+    try {
+      sessionStorage.removeItem("agrismart_chat_cutoff_v1");
+    } catch {
+      // Ignore sessionStorage restrictions
+    }
+  }, []);
+
+  const loadChatSession = useCallback(
+    (sessionId: string) => {
+      const target = chatSessionsRef.current.find((s) => s.id === sessionId);
+      if (!target) return;
+      setActiveChatSessionId(target.id);
+      setChatMessages(target.messages);
+      setChatHiddenBeforeIso(null);
+      setChatError(null);
+      setPendingRetryChat(null);
+    },
+    []
+  );
+
+  const renameChatSession = useCallback(
+    (sessionId: string, newTitle: string) => {
+      const cleanTitle = newTitle.trim().slice(0, 80);
+      if (!cleanTitle) return;
+      const userId = authUserRef.current?.id;
+      const target = chatSessionsRef.current.find((s) => s.id === sessionId);
+      if (!target) return;
+
+      const nowIso = new Date().toISOString();
+      const updatedSession: ChatSession = {
+        ...target,
+        title: cleanTitle,
+        updatedAt: nowIso,
+      };
+      const next = sortSessions(
+        chatSessionsRef.current.map((s) =>
+          s.id === sessionId ? updatedSession : s
+        )
+      );
+      hasHydratedChatSessionsRef.current = true;
+      chatSessionsRef.current = next;
+      setChatSessions(next);
+      writeLocalSessions(userId, next);
+
+      if (userId) {
+        void fetch(`/api/agronomist/history/${encodeURIComponent(sessionId)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: cleanTitle }),
+        }).catch(() => {});
+      }
+    },
+    []
+  );
+
+  const togglePinChatSession = useCallback((sessionId: string) => {
+    const userId = authUserRef.current?.id;
+    const target = chatSessionsRef.current.find((s) => s.id === sessionId);
+    if (!target) return;
+
+    const nextPinned = !Boolean(target.pinned);
+    const nowIso = new Date().toISOString();
+    const updatedSession: ChatSession = {
+      ...target,
+      pinned: nextPinned,
+      updatedAt: nowIso,
+    };
+    const next = sortSessions(
+      chatSessionsRef.current.map((s) =>
+        s.id === sessionId ? updatedSession : s
+      )
+    );
+    hasHydratedChatSessionsRef.current = true;
+    chatSessionsRef.current = next;
+    setChatSessions(next);
+    writeLocalSessions(userId, next);
+
+    if (userId) {
+      void fetch(`/api/agronomist/history/${encodeURIComponent(sessionId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pinned: nextPinned }),
+      }).catch(() => {});
+    }
+  }, []);
+
+  const deleteChatSession = useCallback(
+    async (sessionId: string): Promise<ChatSession | null> => {
+      const userId = authUserRef.current?.id;
+      const target =
+        chatSessionsRef.current.find((s) => s.id === sessionId) ?? null;
+
+      const next = chatSessionsRef.current.filter((s) => s.id !== sessionId);
+      hasHydratedChatSessionsRef.current = true;
+      chatSessionsRef.current = next;
+      setChatSessions(next);
+      writeLocalSessions(userId, next);
+
+      if (activeChatSessionId === sessionId) {
+        setActiveChatSessionId(createSafeUUID());
+        setChatMessages([]);
+      }
+
+      if (userId) {
+        void fetch(
+          `/api/agronomist/history/${encodeURIComponent(sessionId)}`,
+          {
+            method: "DELETE",
+          }
+        ).catch(() => {});
+      }
+
+      return target;
+    },
+    [activeChatSessionId]
+  );
+
+  const restoreDeletedChatSession = useCallback(async (session: ChatSession) => {
+    const userId = authUserRef.current?.id;
+    const next = mergeSessions([session], chatSessionsRef.current);
+    hasHydratedChatSessionsRef.current = true;
+    chatSessionsRef.current = next;
+    setChatSessions(next);
+    writeLocalSessions(userId, next);
+    if (userId) {
+      void fetch("/api/agronomist/history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(session),
+      }).catch(() => {});
+    }
+  }, []);
+
+  const clearAllChatSessions = useCallback(async () => {
+    const userId = authUserRef.current?.id;
+    hasHydratedChatSessionsRef.current = true;
+    chatSessionsRef.current = [];
+    setChatSessions([]);
+    writeLocalSessions(userId, []);
+    setActiveChatSessionId(createSafeUUID());
+    setChatMessages([]);
+    setChatHiddenBeforeIso(null);
+    setChatTranslations({ en: {}, hi: {}, bn: {} });
+    setChatDraft("");
+    try {
+      sessionStorage.removeItem("agrismart_chat_cutoff_v1");
+    } catch {
+      // Ignore
+    }
+    if (userId) {
+      await fetch("/api/agronomist/history", { method: "DELETE" }).catch(
+        () => {}
+      );
+    }
+  }, [setChatDraft]);
 
   const executeChatCompletion = useCallback(
     async (
       messageText: string,
-      historySnapshot: { role: "user" | "assistant"; content: string }[]
+      historySnapshot: { role: "user" | "assistant"; content: string }[],
+      targetSessionId: string,
+      priorMessages: ChatMessage[]
     ) => {
       if (!authUser) return;
+      const activeChatLang = chatLanguageRef.current;
       setChatSending(true);
       setChatError(null);
       try {
-        const res = await fetch("/api/chat", {
+        const liveCrop = activeCropRef.current;
+        const stageMetrics = computeCropStageMetrics(
+          liveCrop.cropId,
+          liveCrop.stageKey,
+          liveCrop.sowingDate
+        );
+        const tr = createTranslator(activeChatLang);
+        const liveCropLabel = tr.cropStage[`crop_${liveCrop.cropId}`];
+        const liveStageLabel =
+          tr.cropStage[`stage_${stageMetrics.effectiveStage}`];
+        const weatherCue = weather
+          ? `, Live Weather: ${Math.round(weather.currentTemp)}C, ${Math.round(weather.rainRiskPercent)}% rain risk, ${Math.round(weather.humidity)}% humidity, Wind ${Math.round(weather.windKmh)} km/h`
+          : "";
+        const res = await fetch("/api/agronomist", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message: messageText,
             history: historySnapshot,
-            language: getTargetLanguageLabel(language),
+            language: getTargetLanguageLabel(activeChatLang),
             locationName:
               location.label ||
               [location.city, location.state].filter(Boolean).join(", "),
-            farmContext: `${farmProfile.primaryCrop} (${farmProfile.cropStage}), ${farmProfile.soilType}, ${farmProfile.acreage} acres`,
+            farmContext: `Active Crop: ${liveCropLabel} (${liveStageLabel}, Day ${stageMetrics.daysElapsed} of ${stageMetrics.totalDays}), Soil: ${farmProfile.soilType}, Farm Area: ${farmProfile.acreage} acres${weatherCue}`,
           }),
         });
 
@@ -1693,28 +2237,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
 
         const aiMsg: ChatMessage = {
-          id: crypto.randomUUID(),
+          id: createSafeUUID(),
           role: "assistant",
           content: data.reply,
           timestamp: new Date().toISOString(),
         };
 
-        const saveAiRes = await fetch("/api/chat-history", {
+        void fetch("/api/chat-history", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(aiMsg),
-        });
-        if (!saveAiRes.ok) {
-          const errJson = (await saveAiRes.json().catch(() => ({}))) as {
-            error?: string;
-          };
-          showError(
-            `Failed to save AI reply: ${errJson.error || saveAiRes.statusText}`
-          );
-        }
+        }).catch(() => {});
 
+        const nextMessages = [...priorMessages, aiMsg];
         setPendingRetryChat(null);
-        setChatMessages((prev) => [...prev, aiMsg]);
+        setChatMessages(nextMessages);
+        persistChatSessionState(targetSessionId, nextMessages, activeChatLang);
         chatFetchedAtRef.current = Date.now();
       } catch (err) {
         const msg =
@@ -1731,14 +2269,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [
       authUser,
       farmProfile.acreage,
-      farmProfile.cropStage,
-      farmProfile.primaryCrop,
       farmProfile.soilType,
-      language,
       location.city,
       location.label,
       location.state,
+      persistChatSessionState,
       showError,
+      weather,
     ]
   );
 
@@ -1747,84 +2284,90 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const trimmed = text.trim();
       if (!trimmed || chatSending || !authUser) return;
 
+      const activeChatLang = chatLanguageRef.current;
+      const sessionId = activeChatSessionId || createSafeUUID();
+      if (!activeChatSessionId) {
+        setActiveChatSessionId(sessionId);
+      }
+
       const userMsg: ChatMessage = {
-        id: crypto.randomUUID(),
+        id: createSafeUUID(),
         role: "user",
         content: trimmed,
         timestamp: new Date().toISOString(),
         contextTag,
       };
 
-      const historySnapshot = [...chatMessages, userMsg]
-        .slice(-10)
-        .map((m) => ({
-          role: m.role,
-          content: m.content,
-        }));
+      const visibleHistory = chatHiddenBeforeIso
+        ? chatMessages.filter((m) => m.timestamp >= chatHiddenBeforeIso)
+        : chatMessages;
+      const nextMessages = [...visibleHistory, userMsg];
+      const historySnapshot = nextMessages.slice(-10).map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
 
-      setChatMessages((prev) => [...prev, userMsg]);
+      setChatMessages(nextMessages);
       setChatError(null);
+      persistChatSessionState(sessionId, nextMessages, activeChatLang);
 
-      const saveUserRes = await fetch("/api/chat-history", {
+      void fetch("/api/chat-history", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(userMsg),
-      }).catch(() => null);
+      }).catch(() => {});
 
-      if (saveUserRes && !saveUserRes.ok) {
-        const errJson = (await saveUserRes.json().catch(() => ({}))) as {
-          error?: string;
-        };
-        showError(
-          `Failed to save message: ${errJson.error || saveUserRes.statusText}`
-        );
-      }
-
-      await executeChatCompletion(trimmed, historySnapshot);
+      await executeChatCompletion(
+        trimmed,
+        historySnapshot,
+        sessionId,
+        nextMessages
+      );
     },
-    [authUser, chatMessages, chatSending, executeChatCompletion, showError]
+    [
+      activeChatSessionId,
+      authUser,
+      chatHiddenBeforeIso,
+      chatMessages,
+      chatSending,
+      executeChatCompletion,
+      persistChatSessionState,
+    ]
   );
 
   const retryLastChatMessage = useCallback(async () => {
     if (!pendingRetryChat || chatSending) return;
     await executeChatCompletion(
       pendingRetryChat.message,
-      pendingRetryChat.historySnapshot
+      pendingRetryChat.historySnapshot,
+      activeChatSessionId,
+      chatMessages
     );
-  }, [chatSending, executeChatCompletion, pendingRetryChat]);
+  }, [
+    activeChatSessionId,
+    chatMessages,
+    chatSending,
+    executeChatCompletion,
+    pendingRetryChat,
+  ]);
 
   const clearChatHistory = useCallback(async () => {
-    if (!authUser) return;
-    try {
-      const res = await fetch("/api/chat-history", { method: "DELETE" });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        showError(
-          `Failed to clear chat history: ${data.error || res.statusText}`
-        );
-        return;
-      }
-      setChatMessages([]);
-      chatFetchedAtRef.current = Date.now();
-    } catch (err) {
-      showError(
-        err instanceof Error ? err.message : "Failed to clear chat history."
-      );
-    }
-  }, [authUser, showError]);
+    await clearAllChatSessions();
+  }, [clearAllChatSessions]);
 
   const askFollowUpInChat = useCallback(
     (report: DiagnosisReport) => {
+      const targetLang = chatLanguageRef.current;
       const prompt =
-        language === "hi"
+        targetLang === "hi"
           ? `मेरी ${report.cropName} की पत्ती की जांच में "${report.diseaseName}" (${report.confidence}% विश्वसनीयता) मिला है। इस सप्ताह मुझे तुरंत कौन-से जैविक और मौसम-सुरक्षित कदम उठाने चाहिए?`
-          : language === "bn"
+          : targetLang === "bn"
             ? `আমার ${report.cropName} পাতার পরীক্ষায় "${report.diseaseName}" (${report.confidence}% নির্ভরযোগ্যতা) শনাক্ত হয়েছে। এই সপ্তাহে আমার কোন জৈব ও আবহাওয়া-নিরাপদ পদক্ষেপ নেওয়া উচিত?`
             : `My ${report.cropName} leaf scan detected "${report.diseaseName}" (${report.confidence}% confidence, ${report.severity} severity). What immediate organic & weather-safe steps should I take this week?`;
       setActiveTab("chat");
       void sendChatMessage(prompt, `${report.cropName} • ${report.diseaseName}`);
     },
-    [language, sendChatMessage, setActiveTab]
+    [sendChatMessage, setActiveTab]
   );
 
   const signOut = useCallback(
@@ -1849,7 +2392,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setAuthLoading(false);
       setFarmProfile(DEFAULT_PROFILE);
       setSavedScans([]);
+      hasHydratedChatSessionsRef.current = false;
+      chatSessionsRef.current = [];
       setChatMessages([]);
+      setChatSessions([]);
+      setActiveChatSessionId(createSafeUUID());
+      setChatDraftState("");
+      setChatHiddenBeforeIso(null);
+      setChatTranslations({ en: {}, hi: {}, bn: {} });
+      try {
+        sessionStorage.removeItem("agrismart_chat_draft_v1");
+        sessionStorage.removeItem("agrismart_chat_cutoff_v1");
+        localStorage.removeItem(GLOBAL_CHAT_SESSIONS_KEY);
+      } catch {
+        // Ignore
+      }
       setWeather(null);
       setMandiData(null);
       setLatestCropPlan(null);
@@ -1960,6 +2517,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         scansLoading,
         scansError,
         refreshScans,
+        recordCompletedScan,
         saveScan,
         deleteScan,
         mandiData,
@@ -1973,7 +2531,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           fetchMandiPrices(filters, force, undefined, manual),
         latestCropPlan,
         setLatestCropPlan,
+        chatLanguage,
+        setChatLanguage,
         chatMessages,
+        chatSessions,
+        activeChatSessionId,
+        loadChatSession,
+        renameChatSession,
+        togglePinChatSession,
+        deleteChatSession,
+        restoreDeletedChatSession,
+        clearAllChatSessions,
+        chatDraft,
+        setChatDraft,
+        chatTranslations,
+        setChatTranslations,
+        chatHiddenBeforeIso,
+        startNewChat,
         chatLoading,
         chatLoadError,
         refreshChatHistory,

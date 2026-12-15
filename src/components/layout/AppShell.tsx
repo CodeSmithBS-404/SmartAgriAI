@@ -8,14 +8,19 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  CloudRain,
   History,
   Info,
   LayoutDashboard,
+  Lightbulb,
   LogOut,
+  MapPin,
   MessageSquareText,
+  Moon,
   ScanLine,
   SlidersHorizontal,
   Sprout,
+  Sun,
   TrendingUp,
   Warehouse,
   WifiOff,
@@ -24,20 +29,41 @@ import {
 import { InactivityGuard } from "@/components/auth/InactivityGuard";
 import { AgriMotionBackground } from "@/components/common/AgriMotionBackground";
 import { useApp } from "@/context/AppContext";
+import { computeCropStageMetrics } from "@/lib/crop-stages";
+import { LANGUAGE_LABELS } from "@/lib/i18n";
 import type { NavTab } from "@/lib/types";
 import { TopBar } from "./TopBar";
 
-const DESKTOP_NAV_ITEMS: {
-  id: NavTab;
-  icon: React.ComponentType<{ className?: string }>;
-}[] = [
-  { id: "dashboard", icon: LayoutDashboard },
-  { id: "scanner", icon: ScanLine },
-  { id: "advisor", icon: SlidersHorizontal },
-  { id: "chat", icon: MessageSquareText },
-  { id: "market", icon: TrendingUp },
-  { id: "storage", icon: Warehouse },
-  { id: "history", icon: History },
+const DESKTOP_NAV_GROUPS: Array<{
+  groupKey: "groupCore" | "groupIntelligence" | "groupMarketsOps";
+  items: {
+    id: NavTab;
+    icon: React.ComponentType<{ className?: string }>;
+  }[];
+}> = [
+  {
+    groupKey: "groupCore",
+    items: [
+      { id: "dashboard", icon: LayoutDashboard },
+      { id: "scanner", icon: ScanLine },
+    ],
+  },
+  {
+    groupKey: "groupIntelligence",
+    items: [
+      { id: "suggestions", icon: Lightbulb },
+      { id: "advisor", icon: SlidersHorizontal },
+      { id: "chat", icon: MessageSquareText },
+    ],
+  },
+  {
+    groupKey: "groupMarketsOps",
+    items: [
+      { id: "market", icon: TrendingUp },
+      { id: "storage", icon: Warehouse },
+      { id: "history", icon: History },
+    ],
+  },
 ];
 
 // Thumb-friendly primary tabs on mobile bottom navigation
@@ -46,6 +72,7 @@ const MOBILE_NAV_ITEMS: {
   labelKey:
     | "mobileHome"
     | "mobileScanner"
+    | "mobileSuggestions"
     | "mobileMandi"
     | "mobileStorage"
     | "mobileChat"
@@ -54,6 +81,7 @@ const MOBILE_NAV_ITEMS: {
 }[] = [
   { id: "dashboard", labelKey: "mobileHome", icon: LayoutDashboard },
   { id: "scanner", labelKey: "mobileScanner", icon: ScanLine },
+  { id: "suggestions", labelKey: "mobileSuggestions", icon: Lightbulb },
   { id: "market", labelKey: "mobileMandi", icon: TrendingUp },
   { id: "storage", labelKey: "mobileStorage", icon: Warehouse },
   { id: "chat", labelKey: "mobileChat", icon: MessageSquareText },
@@ -74,7 +102,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     activeTab,
     setActiveTab,
     t,
-    farmProfile,
+    theme,
+    toggleTheme,
+    language,
+    location,
+    weather,
+    activeCrop,
     savedScans,
     authUser,
     displayName,
@@ -83,6 +116,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     clearError,
   } = useApp();
   const [collapsed, setCollapsed] = useState(false);
+
+  const cropMetrics = computeCropStageMetrics(
+    activeCrop.cropId,
+    activeCrop.stageKey,
+    activeCrop.sowingDate,
+  );
 
   const isOnline = useSyncExternalStore(
     subscribeOnlineStatus,
@@ -95,33 +134,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div
       style={
         {
-          "--sidebar-width": collapsed ? "80px" : "256px",
+          "--sidebar-width": collapsed ? "76px" : "256px",
         } as React.CSSProperties
       }
-      className="relative flex min-h-[100dvh] max-w-full overflow-x-hidden bg-[#E8F3EC] text-slate-900 dark:bg-[#050C09] dark:text-slate-50"
+      className="relative flex min-h-[100dvh] max-w-full overflow-x-hidden bg-[#E8F3EC] text-slate-900 dark:bg-[#070B0E] dark:text-slate-50"
     >
       <InactivityGuard />
-      {/* Desktop Collapsible Sidebar — Frosted Sage-Pearl / Obsidian Glass */}
+      {/* Desktop Pinned Floating-Rail Sidebar (w-[256px] expanded / w-[76px] icon rail) */}
       <aside
-        className={`relative z-20 hidden md:flex md:flex-col md:border-r md:border-emerald-950/10 md:bg-white/65 md:text-slate-800 md:backdrop-blur-2xl md:backdrop-saturate-[180%] md:shadow-[inset_-1px_0_0_0_rgba(255,255,255,0.6)] md:transition-all md:duration-300 md:ease-[var(--ease-spring)] dark:md:border-white/10 dark:md:bg-slate-950/65 dark:md:text-slate-100 dark:md:shadow-none ${
-          collapsed ? "md:w-20" : "md:w-64"
+        className={`fixed left-0 top-0 z-30 hidden h-[100dvh] md:flex md:flex-col md:border-r md:border-emerald-950/10 md:bg-white/90 md:text-slate-800 md:backdrop-blur-xl md:transition-[width] md:duration-200 md:ease-out dark:md:border-white/[0.08] dark:md:bg-[#0D131A]/95 dark:md:text-slate-100 ${
+          collapsed ? "md:w-[76px]" : "md:w-[256px]"
         }`}
       >
-        <div className="flex items-center justify-between border-b border-emerald-950/10 px-4 py-4 dark:border-white/10">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-emerald-950/10 px-3.5 py-4 dark:border-white/[0.08]">
           <Link
             href="/dashboard"
             onClick={() => setActiveTab("dashboard")}
-            className="group flex cursor-pointer items-center gap-3 overflow-hidden rounded-xl transition duration-300 hover:opacity-90"
+            className="group flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl transition-opacity duration-200 hover:opacity-90"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-gradient-to-br from-[#064E3B] to-[#10B981] text-white shadow-sm transition-transform duration-300 ease-[var(--ease-spring)] group-hover:scale-105">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-gradient-to-br from-[#064E3B] to-[#10B981] text-white shadow-sm transition-transform duration-200 group-hover:scale-105">
               <Sprout className="h-5 w-5" />
             </div>
             {!collapsed && (
               <div className="min-w-0">
-                <p className="truncate text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
+                <p className="whitespace-nowrap text-sm font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
                   {t.appName}
                 </p>
-                <p className="truncate text-xs text-slate-500 dark:text-emerald-200/75">
+                <p className="whitespace-nowrap text-[11px] leading-tight text-slate-600 dark:text-slate-400">
                   {t.tagline}
                 </p>
               </div>
@@ -131,7 +170,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="rounded-lg p-1.5 text-slate-500 transition-all duration-200 hover:bg-emerald-950/8 hover:text-[#064E3B] active:scale-95 dark:text-emerald-200 dark:hover:bg-white/10 dark:hover:text-white"
+            className="shrink-0 rounded-lg p-1.5 text-slate-600 transition-colors duration-200 hover:bg-emerald-50/80 hover:text-[#064E3B] active:scale-95 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
           >
             {collapsed ? (
               <ChevronRight className="h-4 w-4" />
@@ -141,89 +180,162 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1.5 px-3 py-4" aria-label="Main navigation">
-          {DESKTOP_NAV_ITEMS.map(({ id, icon: Icon }) => {
-            const active = activeTab === id;
-            const badge =
-              id === "history" && savedScans.length > 0 ? savedScans.length : null;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setActiveTab(id)}
-                title={collapsed ? t.nav[id] : undefined}
-                className={`relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-300 ease-[var(--ease-spring)] active:scale-[0.97] ${
-                  active
-                    ? "text-white"
-                    : "text-slate-700 hover:bg-emerald-950/[0.06] hover:text-[#064E3B] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="desktop-nav-pill"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-gradient-to-r from-emerald-600/95 via-emerald-600/90 to-teal-600/95 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.28),0_8px_20px_-6px_rgba(16,185,129,0.45)] dark:from-emerald-500/85 dark:to-teal-600/85"
-                  />
-                )}
-                <Icon
-                  className={`relative z-10 h-5 w-5 shrink-0 transition-transform duration-200 ${
-                    active ? "text-white" : "text-emerald-700 dark:text-emerald-400"
-                  }`}
-                />
-                {!collapsed && (
-                  <span className="relative z-10 flex-1 truncate text-left">
-                    {t.nav[id]}
-                  </span>
-                )}
-                {!collapsed && badge !== null && (
-                  <span
-                    className={`relative z-10 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+        <nav className="flex-1 space-y-4 overflow-y-auto px-2.5 py-3.5" aria-label="Main navigation">
+          {DESKTOP_NAV_GROUPS.map((group, groupIdx) => (
+            <div key={group.groupKey} className="space-y-1">
+              {!collapsed ? (
+                <p className="px-3 pb-0.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                  {t.nav[group.groupKey]}
+                </p>
+              ) : (
+                groupIdx > 0 && (
+                  <div className="mx-3 my-1.5 h-px bg-slate-200/80 dark:bg-white/[0.08]" />
+                )
+              )}
+              {group.items.map(({ id, icon: Icon }) => {
+                const active = activeTab === id;
+                const badge =
+                  id === "history" && savedScans.length > 0 ? savedScans.length : null;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setActiveTab(id)}
+                    title={collapsed ? t.nav[id] : undefined}
+                    className={`relative flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold transition-colors duration-200 active:scale-[0.98] ${
                       active
-                        ? "bg-white/25 text-white"
-                        : "bg-emerald-500/15 text-[#064E3B] dark:bg-emerald-400/20 dark:text-emerald-200"
+                        ? "text-white"
+                        : "text-slate-700 hover:bg-emerald-50/80 hover:text-[#064E3B] dark:text-slate-200 dark:hover:bg-white/[0.06] dark:hover:text-white"
                     }`}
                   >
-                    {badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+                    {active && (
+                      <motion.span
+                        layoutId="desktop-nav-pill"
+                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 flex items-center rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 shadow-[0_6px_18px_-6px_rgba(5,150,105,0.55)]"
+                      >
+                        <span className="ml-1 h-4 w-1 rounded-full bg-emerald-100/90" />
+                      </motion.span>
+                    )}
+                    <Icon
+                      className={`relative z-10 h-[18px] w-[18px] shrink-0 ${
+                        active
+                          ? "text-white"
+                          : "text-emerald-700 dark:text-emerald-400"
+                      }`}
+                    />
+                    {!collapsed && (
+                      <span className="relative z-10 flex-1 truncate text-left">
+                        {t.nav[id]}
+                      </span>
+                    )}
+                    {!collapsed && badge !== null && (
+                      <span
+                        className={`relative z-10 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          active
+                            ? "bg-white/25 text-white"
+                            : "bg-emerald-500/15 text-[#064E3B] dark:bg-emerald-400/20 dark:text-emerald-200"
+                        }`}
+                      >
+                        {badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
-        {/* Sidebar Farm Summary & Sign Out */}
-        {!collapsed && (
-          <div className="m-3 rounded-2xl border border-emerald-950/10 bg-white/55 p-3.5 text-xs backdrop-blur-xl shadow-[inset_0_1px_0_0_rgba(255,255,255,0.75)] dark:border-white/12 dark:bg-white/[0.06] dark:shadow-none">
-            <p className="truncate font-bold text-slate-900 dark:text-white">
-              {farmProfile.farmName}
-            </p>
-            <p className="mt-0.5 truncate text-slate-600 dark:text-emerald-100/85">
-              {farmProfile.primaryCrop} • {farmProfile.acreage} {t.common.acreShort}
-            </p>
-            <p className="mt-2 inline-flex rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#064E3B] ring-1 ring-emerald-500/20 dark:bg-emerald-500/20 dark:text-emerald-200 dark:ring-emerald-400/25">
-              {farmProfile.soilType}
-            </p>
-            {authUser && (
-              <div className="mt-3 flex items-center justify-between border-t border-emerald-950/10 pt-2.5 dark:border-white/15">
-                <span className="max-w-[125px] truncate text-[11px] font-semibold text-slate-700 dark:text-emerald-100">
-                  {displayName}
+        {/* Bottom Live Farm Pulse Card anchored at bottom of viewport */}
+        {!collapsed ? (
+          <div className="m-2.5 mt-auto shrink-0 rounded-2xl border border-emerald-950/10 bg-white/85 p-3 text-xs shadow-xs dark:border-white/[0.12] dark:bg-[#1A2430]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex min-w-0 items-center gap-1 font-bold text-slate-900 dark:text-slate-50">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span className="truncate">{location.city}</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-500/12 px-2 py-0.5 text-[10px] font-bold text-sky-800 dark:bg-sky-500/20 dark:text-sky-300">
+                <CloudRain className="h-3 w-3" />
+                {weather ? `${Math.round(weather.currentTemp)}°C · ${Math.round(weather.rainRiskPercent)}%` : "--°C"}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("dashboard")}
+              className="mt-2.5 w-full rounded-xl border border-emerald-950/10 bg-emerald-50/70 p-2 text-left transition-colors hover:bg-emerald-100/70 dark:border-white/[0.08] dark:bg-[#111820] dark:hover:bg-white/[0.06]"
+            >
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="inline-flex min-w-0 items-center gap-1 text-[11px] font-bold text-[#064E3B] dark:text-emerald-300">
+                  <Sprout className="h-3.5 w-3.5 shrink-0 text-[#10B981]" />
+                  <span className="truncate">
+                    {t.cropStage[`crop_${activeCrop.cropId}`]} · {t.cropStage[`stage_${cropMetrics.effectiveStage}`]}
+                  </span>
                 </span>
+                <span className="shrink-0 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400">
+                  {cropMetrics.progressPercent}%
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-emerald-950/10 dark:bg-white/10">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-teal-500 transition-[width] duration-300"
+                  style={{ width: `${cropMetrics.progressPercent}%` }}
+                />
+              </div>
+            </button>
+
+            <div className="mt-2.5 flex items-center justify-between gap-1.5 border-t border-slate-200/80 pt-2 dark:border-white/[0.10]">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label="Toggle Light/Dark theme"
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-700 transition-colors hover:bg-emerald-50 active:scale-[0.97] dark:border-white/[0.15] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-white/10"
+              >
+                {theme === "dark" ? (
+                  <Moon className="h-3 w-3 text-emerald-400" />
+                ) : (
+                  <Sun className="h-3 w-3 text-amber-500" />
+                )}
+                <span>
+                  {theme === "dark" ? t.common.darkModeName : t.common.lightModeName} · {LANGUAGE_LABELS[language].code}
+                </span>
+              </button>
+
+              {authUser && (
                 <button
                   type="button"
                   onClick={() => void signOut()}
-                  className="inline-flex items-center gap-1 rounded-full border border-emerald-950/10 bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition-all hover:bg-emerald-50 active:scale-[0.97] dark:border-white/15 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
+                  title={displayName}
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-700 transition-colors hover:bg-rose-50 hover:text-rose-700 active:scale-[0.97] dark:border-white/[0.15] dark:bg-[#111820] dark:text-slate-200 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
                 >
                   <LogOut className="h-3 w-3" />
-                  {t.common.signOut}
+                  <span>{t.common.signOut}</span>
                 </button>
-              </div>
-            )}
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="m-2.5 mt-auto flex shrink-0 flex-col items-center gap-2 border-t border-slate-200/80 pt-2.5 dark:border-white/[0.08]">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={theme === "dark" ? t.common.darkModeName : t.common.lightModeName}
+              aria-label="Toggle Light/Dark theme"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-950/10 bg-white/85 text-slate-700 transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10"
+            >
+              {theme === "dark" ? (
+                <Moon className="h-4 w-4 text-emerald-400" />
+              ) : (
+                <Sun className="h-4 w-4 text-amber-500" />
+              )}
+            </button>
           </div>
         )}
       </aside>
 
-      {/* Main Content Area */}
-      <div className="relative flex min-w-0 flex-1 flex-col bg-transparent">
+      {/* Main Content Area offset by pinned sidebar width */}
+      <div className="relative flex min-w-0 flex-1 flex-col bg-transparent md:pl-[var(--sidebar-width,256px)] md:transition-[padding-left] md:duration-200 md:ease-out">
         <AgriMotionBackground />
         {/* Offline / Weak-Signal Banner */}
         {!isOnline && (
@@ -282,14 +394,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </AnimatePresence>
 
-        <main className="relative z-10 mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-hidden bg-transparent px-4 pb-28 pt-4 sm:px-6 sm:pt-5 md:pb-10">
+        <main className="relative z-10 mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-hidden bg-transparent px-4 pb-24 pt-4 sm:px-6 sm:pt-5 md:pb-8">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
-              initial={{ opacity: 0, y: 8 }}
+              initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             >
               {children}
             </motion.div>
@@ -297,9 +409,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {/* Mobile Floating Frosted-Glass Bottom Navigation Dock */}
+      {/* Mobile Floating Bottom Navigation Dock (lightweight blur only on fixed nav bar) */}
       <nav
-        className="fixed bottom-2.5 left-3 right-3 z-40 grid grid-cols-6 rounded-2xl border border-white/75 bg-white/68 px-1.5 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.85),0_12px_32px_rgba(15,45,35,0.14)] backdrop-blur-2xl backdrop-saturate-[180%] dark:border-white/12 dark:bg-slate-900/65 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12),0_14px_34px_rgba(0,0,0,0.55)] md:hidden"
+        className="fixed bottom-2.5 left-2 right-2 z-40 grid grid-cols-7 rounded-2xl border border-emerald-950/10 bg-white/95 px-1 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_12px_32px_rgba(15,45,35,0.14)] backdrop-blur-md dark:border-white/[0.12] dark:bg-[#111820]/95 dark:shadow-[0_14px_34px_rgba(0,0,0,0.65)] md:hidden"
         aria-label="Mobile navigation"
       >
         {MOBILE_NAV_ITEMS.map(({ id, labelKey, icon: Icon }) => {
@@ -309,7 +421,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={id}
               type="button"
               onClick={() => setActiveTab(id)}
-              className={`relative flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-bold transition-all duration-200 active:scale-[0.96] ${
+              className={`relative flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[9px] font-bold transition-colors duration-200 active:scale-[0.96] ${
                 active
                   ? "text-[#064E3B] dark:text-emerald-300"
                   : "text-slate-600 hover:text-[#064E3B] dark:text-slate-400 dark:hover:text-emerald-300"
@@ -323,11 +435,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 />
               )}
               <Icon
-                className={`relative z-10 h-5 w-5 ${
+                className={`relative z-10 h-4 w-4 shrink-0 ${
                   active ? "text-[#10B981]" : "text-slate-500 dark:text-slate-400"
                 }`}
               />
-              <span className="relative z-10 truncate">{t.nav[labelKey]}</span>
+              <span className="relative z-10 max-w-full truncate px-0.5">
+                {t.nav[labelKey]}
+              </span>
             </button>
           );
         })}

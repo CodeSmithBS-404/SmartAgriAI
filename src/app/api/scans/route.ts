@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import { createSafeUUID } from "@/lib/uuid";
 
 export async function GET() {
   if (!isSupabaseConfigured()) {
@@ -137,7 +138,7 @@ export async function POST(request: NextRequest) {
   const { data, error } = await supabase
     .from("scan_history")
     .upsert({
-      id: body.id || crypto.randomUUID(),
+      id: body.id || createSafeUUID(),
       user_id: user.id,
       crop_name: body.cropName || "Unknown Crop",
       disease_detected: body.diseaseName || "Leaf Diagnosis",

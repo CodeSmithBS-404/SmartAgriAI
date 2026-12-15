@@ -7,6 +7,7 @@ export type NavTab =
   | "chat"
   | "market"
   | "storage"
+  | "suggestions"
   | "history";
 
 export type SpraySuitability = "Good" | "Caution" | "Avoid";
@@ -326,4 +327,14 @@ export interface ColdStorageFacility {
   businessStatus?: string | null;
   is24Hours?: boolean;
   source?: "ola" | "overpass" | "nominatim";
+}
+
+export interface ChatSession {
+  id: string;
+  title: string;
+  language: Language;
+  messages: ChatMessage[];
+  pinned?: boolean;
+  createdAt: string;
+  updatedAt: string;
 }

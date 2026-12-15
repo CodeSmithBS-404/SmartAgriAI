@@ -75,6 +75,14 @@ const HistoryProfileView = dynamic(
   { loading: () => <TabViewSkeleton /> }
 );
 
+const SuggestionsView = dynamic(
+  () =>
+    import("@/components/suggestions/SuggestionsView").then(
+      (m) => m.SuggestionsView
+    ),
+  { loading: () => <TabViewSkeleton /> }
+);
+
 export function HomeClient({ initialUser }: { initialUser: AuthUser }) {
   const { activeTab, setInitialAuthUser } = useApp();
 
@@ -90,6 +98,7 @@ export function HomeClient({ initialUser }: { initialUser: AuthUser }) {
       {activeTab === "chat" && <AgronomistChatView />}
       {activeTab === "market" && <MarketPricesView />}
       {activeTab === "storage" && <PostHarvestStorageView />}
+      {activeTab === "suggestions" && <SuggestionsView />}
       {activeTab === "history" && <HistoryProfileView />}
     </AppShell>
   );

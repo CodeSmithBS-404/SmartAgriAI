@@ -54,6 +54,37 @@ const CROP_HINT_IDS: CropHintId[] = [
 
 const AFFECTED_PART_IDS: AffectedPartId[] = ["leaf", "stem", "fruit"];
 
+const RIPPLE_RING_CONFIGS = [
+  { radius: 22, count: 10, baseDelay: 0, color: "#6EE7B7", r: 2.3 },
+  { radius: 40, count: 16, baseDelay: 0.22, color: "#34D399", r: 2.2 },
+  { radius: 58, count: 22, baseDelay: 0.44, color: "#2DD4BF", r: 2.1 },
+  { radius: 76, count: 28, baseDelay: 0.66, color: "#34D399", r: 2.0 },
+  { radius: 94, count: 36, baseDelay: 0.88, color: "#6EE7B7", r: 1.9 },
+] as const;
+
+const WATER_RIPPLE_DOTS = RIPPLE_RING_CONFIGS.flatMap((ring, ringIdx) =>
+  Array.from({ length: ring.count }, (_, dotIdx) => {
+    const angle = (dotIdx / ring.count) * Math.PI * 2;
+    const cx = Number((110 + Math.cos(angle) * ring.radius).toFixed(2));
+    const cy = Number((110 + Math.sin(angle) * ring.radius).toFixed(2));
+    const dx = Number((Math.cos(angle) * 3.5).toFixed(2));
+    const dy = Number((Math.sin(angle) * 3.5).toFixed(2));
+    const delay = Number(
+      (ring.baseDelay + (dotIdx / ring.count) * 0.12).toFixed(2)
+    );
+    return {
+      id: `r${ringIdx}-d${dotIdx}`,
+      cx,
+      cy,
+      dx: `${dx}px`,
+      dy: `${dy}px`,
+      delay: `${delay}s`,
+      color: ring.color,
+      r: ring.r,
+    };
+  })
+);
+
 async function analyzeImageClarity(dataUrl: string): Promise<ClarityStatus> {
   return new Promise((resolve) => {
     const img = new Image();
@@ -178,6 +209,8 @@ export function LeafScannerView() {
     scansLoading,
     scansError,
     refreshScans,
+    recordCompletedScan,
+    saveScan,
     deleteScan,
     showToast,
     showError,
@@ -430,9 +463,13 @@ export function LeafScannerView() {
         );
       }
 
-      let data: (DiagnosisReport & { error?: string }) | null = null;
+      let data: (DiagnosisReport & { error?: string; saveError?: string }) | null =
+        null;
       try {
-        data = (await res.json()) as DiagnosisReport & { error?: string };
+        data = (await res.json()) as DiagnosisReport & {
+          error?: string;
+          saveError?: string;
+        };
       } catch {
         throw new Error("Received an unreadable response from the server. Please retry.");
       }
@@ -441,12 +478,33 @@ export function LeafScannerView() {
         throw new Error(data?.error || "Leaf diagnosis request failed.");
       }
 
-      setPreviewUrl(data.imageDataUrl || compressed.jpegDataUrl);
-      setReport(data);
-      if (data.isPlant) {
-        void refreshScans(true);
-        if (data.savedToHistory) {
+      const finalReport: DiagnosisReport = {
+        ...data,
+        imageDataUrl: data.imageDataUrl || compressed.jpegDataUrl,
+      };
+      setPreviewUrl(finalReport.imageDataUrl);
+      setReport(finalReport);
+
+      if (finalReport.isPlant) {
+        // Immediately mirror into AppContext & localStorage so Scan History updates reliably
+        recordCompletedScan(finalReport);
+
+        if (finalReport.savedToHistory) {
           showToast(t.scanner.scanSavedToast, "success");
+          void refreshScans(true);
+        } else {
+          const clientSaved = await saveScan(finalReport);
+          if (clientSaved) {
+            showToast(t.scanner.scanSavedToast, "success");
+            void refreshScans(true);
+          } else {
+            showToast(
+              t("scanner.savedLocalFallbackToast", {
+                reason: data.saveError || "cloud_sync_pending",
+              }),
+              "info"
+            );
+          }
         }
       }
     } catch (err) {
@@ -769,49 +827,59 @@ export function LeafScannerView() {
 
               {analyzing && (
                 <div className="pointer-events-none absolute inset-0 overflow-hidden bg-slate-950/35 backdrop-blur-[2px]">
-                  {/* Concentric Expanding Bioluminescent Pulse Ripples */}
-                  <div className="absolute inset-0 flex items-center justify-center">
+                  {/* Centered Circular Dot Water-Ripple Wave Matrix */}
+                  <div className="absolute inset-0 flex items-center justify-center pb-8">
+                    {/* 2 Soft Companion Translucent Water-Ripple Rings */}
                     <div
                       aria-hidden="true"
-                      className="animate-wave-ripple h-36 w-36 rounded-full border-2 border-emerald-300/60 bg-emerald-400/10 shadow-[0_0_24px_rgba(52,211,153,0.4)]"
+                      className="animate-wave-ripple absolute h-44 w-44 rounded-full border border-emerald-400/45 bg-emerald-400/5 shadow-[0_0_24px_rgba(52,211,153,0.3)] sm:h-52 sm:w-52"
                     />
                     <div
                       aria-hidden="true"
-                      className="animate-wave-ripple-delayed absolute h-36 w-36 rounded-full border border-cyan-300/55 bg-cyan-400/10"
+                      className="animate-wave-ripple-delayed absolute h-44 w-44 rounded-full border border-teal-300/40 bg-teal-400/5 sm:h-52 sm:w-52"
                     />
-                  </div>
 
-                  {/* Sweeping Emerald-to-Cyan Light-Wave Beam */}
-                  <div className="animate-wave-beam absolute inset-x-0 top-0 h-20">
-                    <div className="h-14 w-full bg-gradient-to-b from-transparent via-emerald-400/25 to-cyan-300/45 blur-[2px]" />
-                    <div className="relative h-6 w-full overflow-hidden">
-                      <svg
-                        viewBox="0 0 400 24"
-                        preserveAspectRatio="none"
-                        className="animate-wave-crest h-6 w-[200%]"
-                        aria-hidden="true"
-                      >
-                        <defs>
-                          <linearGradient id="leafWaveBeamGrad" x1="0" y1="0" x2="1" y2="0">
-                            <stop offset="0%" stopColor="#34D399" />
-                            <stop offset="50%" stopColor="#22D3EE" />
-                            <stop offset="100%" stopColor="#34D399" />
-                          </linearGradient>
-                        </defs>
-                        <path
-                          d="M0 12 Q 25 2, 50 12 T 100 12 T 150 12 T 200 12 T 250 12 T 300 12 T 350 12 T 400 12"
-                          fill="none"
-                          stroke="url(#leafWaveBeamGrad)"
-                          strokeWidth="3"
+                    {/* 5 Concentric Dot Rings (10, 16, 22, 28, 36 dots) with Outward Water-Ripple Crest */}
+                    <svg
+                      viewBox="0 0 220 220"
+                      aria-hidden="true"
+                      className="h-52 w-52 sm:h-64 sm:w-64"
+                      style={{
+                        filter: "drop-shadow(0 0 6px rgba(52, 211, 153, 0.55))",
+                      }}
+                    >
+                      {/* Luminous center water-drop origin */}
+                      <circle
+                        cx="110"
+                        cy="110"
+                        r="4.5"
+                        fill="#6EE7B7"
+                        className="animate-dot-pulse"
+                      />
+                      {WATER_RIPPLE_DOTS.map((dot) => (
+                        <circle
+                          key={dot.id}
+                          cx={dot.cx}
+                          cy={dot.cy}
+                          r={dot.r}
+                          fill={dot.color}
+                          className="animate-dot-ripple-wave"
+                          style={
+                            {
+                              animationDelay: dot.delay,
+                              "--dx": dot.dx,
+                              "--dy": dot.dy,
+                            } as React.CSSProperties
+                          }
                         />
-                      </svg>
-                    </div>
+                      ))}
+                    </svg>
                   </div>
 
                   {/* Floating Live Stage Telemetry Pill */}
                   <div className="absolute inset-x-3 bottom-3 flex flex-col items-center gap-1.5">
-                    <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/40 bg-slate-900/55 px-4 py-1.5 text-xs font-bold text-white shadow-[0_8px_24px_rgba(0,0,0,0.3)] ring-1 ring-inset ring-white/25 backdrop-blur-xl">
-                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-cyan-300" />
+                    <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/40 bg-slate-900/60 px-4 py-1.5 text-xs font-bold text-white shadow-[0_8px_24px_rgba(0,0,0,0.3)] ring-1 ring-inset ring-white/25 backdrop-blur-xl">
+                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-emerald-300" />
                       <span className="truncate">{scanSteps[scanStepIndex]}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -820,7 +888,7 @@ export function LeafScannerView() {
                           key={step}
                           className={`h-1.5 rounded-full transition-all duration-300 ${
                             step === scanStepIndex
-                              ? "w-5 bg-cyan-300"
+                              ? "w-5 bg-emerald-300"
                               : step < scanStepIndex
                                 ? "w-2 bg-emerald-300/80"
                                 : "w-2 bg-white/40"
