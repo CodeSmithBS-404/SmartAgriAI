@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  checkRateLimit,
+  MAX_PROMPT_CHARS,
+  RATE_LIMIT_TRANSLATE_MANDI,
+  rateLimitResponse,
+} from "@/lib/apiSecurity";
+import {
   formatGeminiErrorMessage,
+  GEMINI_FAST_TRANSLATE_MODELS,
   GeminiBusyError,
   generateWithGeminiFallback,
 } from "@/lib/gemini";
-import {
-  buildCriticalLanguageRule,
-  resolveLanguage,
-  stripJsonFences,
-} from "@/lib/language";
+import { resolveLanguage, stripJsonFences } from "@/lib/language";
 import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
 
 interface TranslateChatItem {
@@ -17,8 +20,19 @@ interface TranslateChatItem {
 }
 
 export async function POST(request: NextRequest) {
-  const { errorResponse } = await requireAuthenticatedUser();
-  if (errorResponse) return errorResponse;
+  const { user, errorResponse } = await requireAuthenticatedUser(request);
+  if (errorResponse || !user) {
+    return (
+      errorResponse ??
+      NextResponse.json({ error: "Authentication required." }, { status: 401 })
+    );
+  }
+
+  const rl = checkRateLimit(
+    `translate:chat:${user.id}`,
+    RATE_LIMIT_TRANSLATE_MANDI
+  );
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -41,14 +55,23 @@ export async function POST(request: NextRequest) {
   }
 
   const items = Array.isArray(body.messages)
-    ? body.messages.filter(
-        (m): m is TranslateChatItem =>
-          Boolean(m) && typeof m.id === "string" && typeof m.text === "string"
-      )
+    ? body.messages
+        .filter(
+          (m): m is TranslateChatItem =>
+            Boolean(m) && typeof m.id === "string" && typeof m.text === "string"
+        )
+        .slice(0, 24)
+        .map((m) => ({
+          id: m.id.slice(0, 80),
+          text: m.text.slice(0, MAX_PROMPT_CHARS),
+        }))
     : [];
 
   const chips = Array.isArray(body.followUpChips)
-    ? body.followUpChips.filter((c): c is string => typeof c === "string")
+    ? body.followUpChips
+        .filter((c): c is string => typeof c === "string")
+        .slice(0, 8)
+        .map((c) => c.slice(0, 120))
     : [];
 
   if (items.length === 0 && chips.length === 0) {
@@ -56,38 +79,23 @@ export async function POST(request: NextRequest) {
   }
 
   const { targetLanguage } = resolveLanguage(body.targetLanguage);
-  const languageRule = buildCriticalLanguageRule(targetLanguage, {
-    fields: "every translated message string and follow-up chip string",
-    enumNote:
-      'Keep ONLY the JSON property keys ("translations", message id keys, and "translatedChips") unchanged. Preserve Markdown headings, lists, bold dosages, and tables.',
-  });
+  const leanInstruction = `Translate every message string and followUpChips item strictly into ${targetLanguage} (native script only). Preserve Markdown (**bold**, lists, tables) and units (₹, °C, kg, %). Return JSON: {"translations":{"<id>":"<text>"},"translatedChips":["<chip>"]}.`;
 
   try {
-    const prompt = `${languageRule}
+    const prompt = JSON.stringify({ messages: items, followUpChips: chips });
 
-CRITICAL: Output language MUST be strictly ${targetLanguage}. Never reply in any other language.
-
-Translate each item in "messages" and each string in "followUpChips" into ${targetLanguage}.
-Return strictly valid JSON (no markdown fences) matching:
-{
-  "translations": {
-    "<id>": "<translated text in ${targetLanguage}>"
-  },
-  "translatedChips": ["<translated chip in ${targetLanguage}>"]
-}
-
-Input:
-${JSON.stringify({ messages: items, followUpChips: chips })}
-
-${languageRule}`;
-
-    const { response } = await generateWithGeminiFallback(apiKey, {
-      contents: prompt,
-      config: {
-        systemInstruction: languageRule,
-        responseMimeType: "application/json",
+    const { response } = await generateWithGeminiFallback(
+      apiKey,
+      {
+        contents: prompt,
+        config: {
+          systemInstruction: leanInstruction,
+          responseMimeType: "application/json",
+          temperature: 0.1,
+        },
       },
-    });
+      { models: GEMINI_FAST_TRANSLATE_MODELS, fallbackOnModelError: true }
+    );
 
     const raw = stripJsonFences(response.text || "");
     const parsed = JSON.parse(raw) as {

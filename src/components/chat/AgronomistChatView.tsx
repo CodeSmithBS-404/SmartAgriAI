@@ -390,6 +390,7 @@ export function AgronomistChatView() {
 
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const bottomAnchorRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const langBtnRef = useRef<HTMLButtonElement>(null);
   const langPopoverRef = useRef<HTMLDivElement>(null);
@@ -397,6 +398,7 @@ export function AgronomistChatView() {
   const renameInputRef = useRef<HTMLInputElement>(null);
   const translationsRef = useRef(chatTranslations);
   const inFlightBatchRef = useRef<string>("");
+  const activeTranslateAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     translationsRef.current = chatTranslations;
@@ -534,7 +536,9 @@ export function AgronomistChatView() {
     [cropNameChat, tChat]
   );
 
-  // Auto-convert active visible messages whenever global language changes (cached per (messageId, language))
+  // Auto-convert active visible messages whenever chatLanguage changes:
+  // 1) Check instant 0ms sessionStorage cache (${sessionId}:${lang}:${msgId}) & state cache
+  // 2) Prioritize recent 6 messages + follow-up chips first, then older messages in background
   const convertVisibleMessagesToLanguage = useCallback(
     async (
       targetLang: Language,
@@ -543,42 +547,100 @@ export function AgronomistChatView() {
     ) => {
       if (msgs.length === 0) return;
 
+      const sessionKeyPrefix = activeChatSessionId || "active";
+      let sessionCache: Record<string, string> = {};
+      try {
+        const raw = sessionStorage.getItem("smartagri_chat_trans_v2");
+        if (raw) {
+          sessionCache = JSON.parse(raw) as Record<string, string>;
+        }
+      } catch {
+        sessionCache = {};
+      }
+
+      const writeSessionCache = (entries: Record<string, string>) => {
+        try {
+          const raw = sessionStorage.getItem("smartagri_chat_trans_v2");
+          const current = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+          const merged = { ...current, ...entries };
+          // Keep sessionStorage cache bounded neatly
+          const keys = Object.keys(merged);
+          if (keys.length > 250) {
+            for (const oldKey of keys.slice(0, keys.length - 250)) {
+              delete merged[oldKey];
+            }
+          }
+          sessionStorage.setItem("smartagri_chat_trans_v2", JSON.stringify(merged));
+        } catch {
+          // Ignore sessionStorage restrictions
+        }
+      };
+
       const existingMap = translationsRef.current[targetLang] ?? {};
-      const nativeAdditions: Record<string, string> = {};
+      const immediateAdditions: Record<string, string> = {};
       const pending: { id: string; text: string }[] = [];
 
       for (const msg of msgs) {
         if (existingMap[msg.id]) continue;
+        const scKey = `${sessionKeyPrefix}:${targetLang}:${msg.id}`;
+        if (sessionCache[scKey]) {
+          immediateAdditions[msg.id] = sessionCache[scKey];
+          continue;
+        }
         const detected = detectMessageLanguage(msg.content);
         if (detected === targetLang) {
-          nativeAdditions[msg.id] = msg.content;
+          immediateAdditions[msg.id] = msg.content;
         } else {
           pending.push({ id: msg.id, text: msg.content });
         }
       }
 
-      if (Object.keys(nativeAdditions).length > 0) {
+      if (Object.keys(immediateAdditions).length > 0) {
+        const scEntries: Record<string, string> = {};
+        for (const [id, text] of Object.entries(immediateAdditions)) {
+          scEntries[`${sessionKeyPrefix}:${targetLang}:${id}`] = text;
+        }
+        writeSessionCache(scEntries);
         setChatTranslations((prev) => ({
           ...prev,
-          [targetLang]: { ...prev[targetLang], ...nativeAdditions },
+          [targetLang]: { ...prev[targetLang], ...immediateAdditions },
         }));
       }
 
       if (pending.length === 0) return;
 
-      const batchKey = `${targetLang}:${pending.map((p) => p.id).join(",")}`;
+      const batchKey = `${sessionKeyPrefix}:${targetLang}:${pending
+        .map((p) => p.id)
+        .join(",")}`;
       if (inFlightBatchRef.current === batchKey) return;
       inFlightBatchRef.current = batchKey;
 
-      setTranslatingChat(true);
-      try {
+      const recentBatch = pending.slice(-6);
+      const olderBatch = pending.slice(0, -6);
+
+      const sourceByLang: Partial<Record<Language, Record<string, string>>> = {};
+      const sourceSessionEntries: Record<string, string> = {};
+      for (const msg of msgs) {
+        const detected = detectMessageLanguage(msg.content);
+        if (!translationsRef.current[detected]?.[msg.id]) {
+          sourceByLang[detected] = sourceByLang[detected] ?? {};
+          sourceByLang[detected]![msg.id] = msg.content;
+          sourceSessionEntries[`${sessionKeyPrefix}:${detected}:${msg.id}`] =
+            msg.content;
+        }
+      }
+
+      const translateBatch = async (
+        batch: { id: string; text: string }[],
+        includeChips: boolean
+      ) => {
         const res = await fetch("/api/translate-chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           signal,
           body: JSON.stringify({
-            messages: pending,
-            followUpChips,
+            messages: batch,
+            followUpChips: includeChips ? followUpChips : [],
             targetLanguage: getTargetLanguageLabel(targetLang),
           }),
         });
@@ -591,15 +653,11 @@ export function AgronomistChatView() {
           throw new Error(data.error || "Failed to translate chat.");
         }
 
-        const sourceByLang: Partial<Record<Language, Record<string, string>>> =
-          {};
-        for (const msg of msgs) {
-          const detected = detectMessageLanguage(msg.content);
-          if (!translationsRef.current[detected]?.[msg.id]) {
-            sourceByLang[detected] = sourceByLang[detected] ?? {};
-            sourceByLang[detected]![msg.id] = msg.content;
-          }
+        const targetEntries: Record<string, string> = {};
+        for (const [id, val] of Object.entries(data.translations)) {
+          targetEntries[`${sessionKeyPrefix}:${targetLang}:${id}`] = val;
         }
+        writeSessionCache({ ...sourceSessionEntries, ...targetEntries });
 
         setChatTranslations((prev) => {
           const next = { ...prev };
@@ -611,11 +669,22 @@ export function AgronomistChatView() {
           }
           next[targetLang] = {
             ...next[targetLang],
-            ...nativeAdditions,
+            ...immediateAdditions,
             ...data.translations,
           };
           return next;
         });
+      };
+
+      setTranslatingChat(true);
+      try {
+        await translateBatch(recentBatch, true);
+        if (!signal?.aborted) {
+          setTranslatingChat(false);
+        }
+        if (olderBatch.length > 0 && !signal?.aborted) {
+          void translateBatch(olderBatch, false).catch(() => {});
+        }
       } catch (err) {
         if (
           (err instanceof DOMException && err.name === "AbortError") ||
@@ -636,12 +705,16 @@ export function AgronomistChatView() {
         }
       }
     },
-    [followUpChips, setChatTranslations, showError]
+    [activeChatSessionId, followUpChips, setChatTranslations, showError]
   );
 
   useEffect(() => {
     if (visibleMessages.length === 0) return;
+    if (activeTranslateAbortRef.current) {
+      activeTranslateAbortRef.current.abort();
+    }
     const controller = new AbortController();
+    activeTranslateAbortRef.current = controller;
     const run = async () => {
       await Promise.resolve();
       if (controller.signal.aborted) return;
@@ -654,6 +727,9 @@ export function AgronomistChatView() {
     void run();
     return () => {
       controller.abort();
+      if (activeTranslateAbortRef.current === controller) {
+        activeTranslateAbortRef.current = null;
+      }
     };
   }, [chatLanguage, convertVisibleMessagesToLanguage, visibleMessages]);
 
@@ -670,11 +746,14 @@ export function AgronomistChatView() {
   );
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({
-      top: scrollRef.current.scrollHeight,
-      behavior: "smooth",
-    });
-  }, [visibleMessages.length, sending]);
+    const timer = window.setTimeout(() => {
+      bottomAnchorRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "end",
+      });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [visibleMessages.length, sending, chatTranslations, chatLanguage]);
 
   useEffect(() => {
     return () => {
@@ -1147,7 +1226,7 @@ export function AgronomistChatView() {
   );
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-148px)] min-h-[540px] w-full max-w-7xl flex-col gap-3 md:h-[calc(100dvh-104px)]">
+    <div className="mx-auto flex h-[calc(100dvh-132px)] min-h-[460px] w-full max-w-7xl flex-col gap-3 md:h-[calc(100dvh-104px)]">
       {/* 2-Column Workspace Layout */}
       <div className="flex min-h-0 flex-1 gap-4">
         {/* Desktop Embedded Left Chat History Rail */}
@@ -1164,7 +1243,7 @@ export function AgronomistChatView() {
               className="fixed inset-0 bg-black/50 backdrop-blur-xs"
               onClick={() => setMobileHistoryOpen(false)}
             />
-            <aside className="relative z-10 flex h-full w-[296px] max-w-[85vw] flex-col rounded-r-[28px] border-r border-slate-200/80 bg-white dark:border-white/[0.12] dark:bg-[#111820]">
+            <aside className="relative z-10 flex h-full w-[86vw] max-w-[320px] flex-col rounded-r-[28px] border-r border-slate-200/80 bg-white dark:border-white/[0.12] dark:bg-[#111820]">
               {renderRailBody(true)}
             </aside>
           </div>
@@ -1172,10 +1251,10 @@ export function AgronomistChatView() {
 
         {/* Right Main Chat Box */}
         <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/88 shadow-sm md:backdrop-blur-xl dark:border-white/[0.12] dark:bg-[#111820]/95">
-          {/* Compact Top Studio Bar (NO History button here — rail toggle lives in left rail & sleek rail icon on left when collapsed) */}
-          <header className="shrink-0 border-b border-slate-200/80 px-4 py-3.5 dark:border-white/[0.08] sm:px-5">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex min-w-0 items-center gap-2.5">
+          {/* Compact Top Studio Bar */}
+          <header className="shrink-0 border-b border-slate-200/80 px-3.5 py-3 dark:border-white/[0.08] sm:px-5 sm:py-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
                 {/* Minimal Sidebar-Rail Open Icon on left when desktop rail collapsed or on mobile/tablet */}
                 {!desktopRailOpen && (
                   <button
@@ -1199,16 +1278,16 @@ export function AgronomistChatView() {
                   <PanelLeftOpen className="h-4 w-4" />
                 </button>
 
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#064E3B] to-teal-600 text-white shadow-xs">
+                <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#064E3B] to-teal-600 text-white shadow-xs sm:flex">
                   <Bot className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h1 className="truncate text-base font-extrabold text-slate-900 dark:text-slate-50 sm:text-lg">
+                    <h1 className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-50 sm:text-lg">
                       {chatTr("chat.title")}
                     </h1>
                     {translatingChat && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-[#064E3B] dark:text-emerald-300">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-[#064E3B] dark:text-emerald-300">
                         <Loader2 className="h-3 w-3 animate-spin" />
                         <span className="hidden sm:inline">
                           {chatTr("chat.convertingChat", {
@@ -1218,32 +1297,11 @@ export function AgronomistChatView() {
                       </span>
                     )}
                   </div>
-                  {/* Compact Live Farm Context Chips */}
-                  <div className="no-scrollbar mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
-                    <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300">
-                      <MapPin className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                      {location.city}
-                    </span>
-                    <span className="text-slate-300 dark:text-slate-600">
-                      •
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[#064E3B] dark:text-emerald-300">
-                      <Sprout className="h-3 w-3" />
-                      {cropNameChat} ({stageNameChat})
-                    </span>
-                    <span className="text-slate-300 dark:text-slate-600">
-                      •
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-300">
-                      <CloudRain className="h-3 w-3" />
-                      {tempVal}°C / {rainVal}%
-                    </span>
-                  </div>
                 </div>
               </div>
 
               {/* Studio Action Controls: Scoped Chat Language Dropdown, + New Chat, Share Chat */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 {/* Chat-Only Language Selector (updates ONLY chatLanguage, never global UI language) */}
                 <button
                   ref={langBtnRef}
@@ -1262,7 +1320,7 @@ export function AgronomistChatView() {
                     }
                     setLangMenuOpen((o) => !o);
                   }}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100 dark:hover:bg-white/10"
+                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100 dark:hover:bg-white/10 sm:gap-1.5 sm:px-3.5"
                 >
                   <Globe className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span className="hidden text-[10px] font-semibold text-slate-500 dark:text-slate-400 md:inline">
@@ -1279,7 +1337,11 @@ export function AgronomistChatView() {
                 <button
                   type="button"
                   onClick={startNewChat}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/12 px-3.5 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
+                  aria-label={chatTr("chat.newChat")}
+                  title={chatTr("chat.newChat")}
+                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/12 px-2.5 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-500/20 dark:text-emerald-300 sm:px-3 ${
+                    desktopRailOpen ? "lg:hidden" : ""
+                  }`}
                 >
                   <MessageSquarePlus className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">{chatTr("chat.newChat")}</span>
@@ -1295,7 +1357,8 @@ export function AgronomistChatView() {
                         messages: visibleMessages,
                       })
                     }
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10"
+                    aria-label={chatTr("chat.shareChat")}
+                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10 sm:px-3.5"
                   >
                     <Share2 className="h-3.5 w-3.5" />
                     <span className="hidden sm:inline">{chatTr("chat.shareChat")}</span>
@@ -1303,12 +1366,30 @@ export function AgronomistChatView() {
                 )}
               </div>
             </div>
+
+            {/* Compact Live Farm Context Chips */}
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 sm:text-xs">
+              <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300">
+                <MapPin className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                {location.city}
+              </span>
+              <span className="text-slate-300 dark:text-slate-600">•</span>
+              <span className="inline-flex items-center gap-1 text-[#064E3B] dark:text-emerald-300">
+                <Sprout className="h-3 w-3" />
+                {cropNameChat} ({stageNameChat})
+              </span>
+              <span className="text-slate-300 dark:text-slate-600">•</span>
+              <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-300">
+                <CloudRain className="h-3 w-3" />
+                {tempVal}°C / {rainVal}%
+              </span>
+            </div>
           </header>
 
           {/* Scrollable Message Stream */}
           <div
             ref={scrollRef}
-            className="agri-thin-scrollbar flex-1 space-y-4 overflow-y-auto p-4 sm:p-6"
+            className="agri-thin-scrollbar flex-1 space-y-4 overflow-y-auto px-4 pt-4 pb-10 sm:px-6 sm:pt-6 sm:pb-12"
           >
             {chatLoadError && (
               <div
@@ -1546,6 +1627,7 @@ export function AgronomistChatView() {
                 </div>
               </div>
             )}
+            <div ref={bottomAnchorRef} className="h-2 shrink-0" />
           </div>
 
           {chatError && (

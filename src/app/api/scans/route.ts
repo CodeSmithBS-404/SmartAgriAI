@@ -71,7 +71,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const { user, supabase, errorResponse } = await requireAuthenticatedUser();
+  const { user, supabase, errorResponse } = await requireAuthenticatedUser(request);
   if (errorResponse || !user || !supabase) {
     return (
       errorResponse ??
@@ -204,7 +204,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const { user, supabase, errorResponse } = await requireAuthenticatedUser();
+  const { user, supabase, errorResponse } = await requireAuthenticatedUser(request);
   if (errorResponse || !user || !supabase) {
     return (
       errorResponse ??

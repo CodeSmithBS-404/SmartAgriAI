@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveCropAliases } from "@/lib/cropPlaceParser";
 import {
   getAgmarknetStateQueryCandidates,
   normalizeIndianStateName,
@@ -167,7 +168,7 @@ function buildAgmarknetUrl(
     url.searchParams.set("filters[district]", toTitleCase(filters.district));
   }
   if (filters.commodity) {
-    url.searchParams.set("filters[commodity]", toTitleCase(filters.commodity));
+    url.searchParams.set("filters[commodity]", filters.commodity.trim());
   }
   if (filters.market) {
     url.searchParams.set("filters[market]", toTitleCase(filters.market));
@@ -184,31 +185,58 @@ async function queryAgmarknet(
   total: number;
   error?: string;
 }> {
-  const res = await fetchWithRetry(buildAgmarknetUrl(apiKey, filters));
-  if (!res.ok) {
-    return {
-      ok: false,
-      records: [],
-      total: 0,
-      error: `HTTP ${res.status}`,
-    };
-  }
-  const data = (await res.json()) as DataGovResponse;
-  if (data.error) {
-    return {
-      ok: false,
-      records: [],
-      total: 0,
-      error: data.error,
-    };
-  }
-  const records = normalizeRecords(
-    Array.isArray(data.records) ? data.records : []
+  const commodityAliases = filters.commodity.trim()
+    ? resolveCropAliases(filters.commodity).agmarknetAliases
+    : [""];
+
+  const batches = await Promise.all(
+    commodityAliases.slice(0, 3).map(async (alias) => {
+      const res = await fetchWithRetry(
+        buildAgmarknetUrl(apiKey, { ...filters, commodity: alias })
+      );
+      if (!res.ok) {
+        return {
+          ok: false,
+          records: [] as MandiPriceRecord[],
+          total: 0,
+          error: `HTTP ${res.status}`,
+        };
+      }
+      const data = (await res.json()) as DataGovResponse;
+      if (data.error) {
+        return {
+          ok: false,
+          records: [] as MandiPriceRecord[],
+          total: 0,
+          error: data.error,
+        };
+      }
+      const records = normalizeRecords(
+        Array.isArray(data.records) ? data.records : []
+      );
+      return {
+        ok: true,
+        records,
+        total: Number(data.total) || records.length,
+      };
+    })
   );
+
+  const ok = batches.some((b) => b.ok);
+  const combined = batches.flatMap((b) => b.records);
+  const total = batches.reduce((acc, b) => Math.max(acc, b.total), 0);
+  if (!ok) {
+    return {
+      ok: false,
+      records: [],
+      total: 0,
+      error: batches[0]?.error || "Upstream error",
+    };
+  }
   return {
     ok: true,
-    records,
-    total: Number(data.total) || records.length,
+    records: combined,
+    total: total || combined.length,
   };
 }
 

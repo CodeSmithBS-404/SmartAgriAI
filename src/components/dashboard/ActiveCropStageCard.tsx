@@ -120,19 +120,19 @@ export const ActiveCropStageCard = React.memo(function ActiveCropStageCard() {
 
   return (
     <>
-      <div className="agri-glass-interactive relative flex h-full min-w-0 flex-col justify-between overflow-hidden bg-gradient-to-br from-emerald-500/[0.08] via-teal-500/[0.04] to-transparent p-4 dark:from-emerald-500/[0.08] dark:via-teal-500/[0.03] dark:to-transparent sm:p-5">
-        <LeafSproutFlourish className="absolute -bottom-3 -right-3 hidden h-24 w-24 text-emerald-700 opacity-[0.18] dark:text-emerald-300 dark:opacity-[0.14] sm:block" />
+      <div className="agri-glass-interactive relative flex h-full w-full min-w-0 flex-col justify-between gap-2 overflow-hidden bg-gradient-to-br from-emerald-500/[0.08] via-teal-500/[0.04] to-transparent p-3.5 sm:p-5 dark:from-emerald-500/[0.08] dark:via-teal-500/[0.03] dark:to-transparent">
+        <LeafSproutFlourish className="absolute -bottom-2 -right-2 h-16 w-16 text-emerald-700 opacity-[0.14] dark:text-emerald-300 dark:opacity-[0.12] sm:-bottom-3 sm:-right-3 sm:h-24 sm:w-24 sm:opacity-[0.18] dark:sm:opacity-[0.14]" />
 
-        <div className="relative z-10 flex items-center justify-between gap-2">
-          <span className="min-w-0 truncate text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+        <div className="relative z-10 flex items-start justify-between gap-1.5">
+          <span className="min-w-0 text-[10px] font-semibold uppercase leading-tight tracking-wide text-slate-600 dark:text-slate-300 sm:text-xs sm:font-bold">
             {t.cropStage.cardTitle}
           </span>
-          <div className="shrink-0 rounded-xl bg-emerald-500/15 p-2 text-[#10B981]">
-            <Sprout className="h-4 w-4" />
+          <div className="shrink-0 rounded-xl bg-emerald-500/15 p-1.5 text-[#10B981] sm:p-2">
+            <Sprout className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </div>
         </div>
 
-        <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center py-3">
+        <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center py-2 sm:py-3">
           {profileLoading ? (
             <div className="space-y-2">
               <div className="shimmer-skeleton h-6 w-32 rounded-lg" />
@@ -141,11 +141,11 @@ export const ActiveCropStageCard = React.memo(function ActiveCropStageCard() {
             </div>
           ) : (
             <>
-              <div className="flex items-center justify-between gap-2">
-                <p className="truncate text-lg font-extrabold text-slate-900 dark:text-slate-50">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <p className="truncate text-base font-extrabold text-slate-900 dark:text-slate-50 sm:text-lg">
                   {cropLabel}
                 </p>
-                <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-[#064E3B] ring-1 ring-emerald-500/25 dark:text-emerald-300">
+                <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-[#064E3B] ring-1 ring-emerald-500/25 dark:text-emerald-300 sm:px-2.5 sm:text-[11px]">
                   {stageLabel}
                 </span>
               </div>
@@ -198,11 +198,11 @@ export const ActiveCropStageCard = React.memo(function ActiveCropStageCard() {
           )}
         </div>
 
-        <div className="relative z-10 grid grid-cols-2 gap-2 border-t border-emerald-950/10 pt-2.5 dark:border-white/10">
+        <div className="relative z-10 grid grid-cols-2 gap-1.5 border-t border-emerald-950/10 pt-2 dark:border-white/10 sm:gap-2 sm:pt-2.5">
           <button
             type="button"
             onClick={openSwitcher}
-            className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-full border border-emerald-950/15 bg-white/75 px-2.5 py-1 text-[11px] font-bold text-[#064E3B] transition hover:bg-emerald-50 active:scale-[0.97] dark:border-white/15 dark:bg-slate-900/65 dark:text-emerald-300 dark:hover:bg-slate-800"
+            className="inline-flex min-h-[32px] items-center justify-center gap-1 rounded-full border border-emerald-950/15 bg-white/75 px-1.5 py-1 text-[10px] font-bold text-[#064E3B] transition hover:bg-emerald-50 active:scale-[0.97] dark:border-white/15 dark:bg-slate-900/65 dark:text-emerald-300 dark:hover:bg-slate-800 sm:min-h-[34px] sm:px-2.5 sm:text-[11px]"
           >
             <SlidersHorizontal className="h-3 w-3 shrink-0 text-[#10B981]" />
             <span className="truncate">{t.cropStage.changeBtn}</span>
@@ -212,7 +212,7 @@ export const ActiveCropStageCard = React.memo(function ActiveCropStageCard() {
             type="button"
             onClick={advanceCropStage}
             title={t.cropStage.advanceBtn}
-            className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-full bg-[#064E3B] px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-[#043b2d] active:scale-[0.97] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+            className="inline-flex min-h-[32px] items-center justify-center gap-1 rounded-full bg-[#064E3B] px-1.5 py-1 text-[10px] font-bold text-white transition hover:bg-[#043b2d] active:scale-[0.97] dark:bg-emerald-600 dark:hover:bg-emerald-500 sm:min-h-[34px] sm:px-2.5 sm:text-[11px]"
           >
             <span className="truncate">{t.cropStage.advanceBtn}</span>
             <ChevronRight className="h-3 w-3 shrink-0" />

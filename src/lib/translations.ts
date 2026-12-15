@@ -20,6 +20,15 @@ export interface Translations {
     mobileChat: string;
     mobileProfile: string;
     mobileSuggestions: string;
+    mobileMore: string;
+    moreToolsTitle: string;
+    moreSuggestionsDesc: string;
+    moreKhataDesc: string;
+    moreAdvisorDesc: string;
+    moreStorageDesc: string;
+    moreDosageDesc: string;
+    moreHistoryDesc: string;
+    quickPreferencesLabel: string;
     groupCore: string;
     groupIntelligence: string;
     groupMarketsOps: string;
@@ -95,6 +104,23 @@ export interface Translations {
     askCopilotRateCta: string;
     rateLookupLoading: string;
     awayKm: string;
+    varietyFilterLabel: string;
+    allVarieties: string;
+    discoverOtherTitle: string;
+    sortBestNet: string;
+    sortHighestPrice: string;
+    sortNearest: string;
+    opportunityHighlight: string;
+    mspBenchmarkLabel: string;
+    aboveMsp: string;
+    belowMsp: string;
+    atMsp: string;
+    transportAllowanceNote: string;
+    estNetLabel: string;
+    openDosageCalcPill: string;
+    voiceListening: string;
+    voiceSearchBtn: string;
+    varietyEstimateNote: string;
   };
   smartSuggestions: {
     title: string;
@@ -145,6 +171,7 @@ export interface Translations {
     clear: string;
     open: string;
     offlineBanner: string;
+    offlineSnapshotBanner: string;
     switchToLight: string;
     switchToDark: string;
     languageSwitched: string;
@@ -508,6 +535,9 @@ export interface Translations {
     confirmClearAllScans: string;
     lightboxHint: string;
     needsAttentionBadge: string;
+    askCopilotMenu: string;
+    downloadReportMenu: string;
+    reportDownloadedToast: string;
   };
   advisor: {
     title: string;
@@ -807,10 +837,26 @@ export interface Translations {
     backHome: string;
     keepSignedIn: string;
     loggedOutNotice: string;
+    signedOutAllNotice: string;
+    signedOutRemotelyNotice: string;
     sessionExpiredNotice: string;
     signOutModalTitle: string;
     signOutModalSubtitle: string;
     signOutConfirmBtn: string;
+    carouselMandiTitle: string;
+    carouselMandiDesc: string;
+    carouselVisionTitle: string;
+    carouselVisionDesc: string;
+    carouselWeatherTitle: string;
+    carouselWeatherDesc: string;
+    invalidEmailHint: string;
+    pwStrengthWeak: string;
+    pwStrengthFair: string;
+    pwStrengthGood: string;
+    pwStrengthStrong: string;
+    pwRuleChars: string;
+    pwRuleNumber: string;
+    pwRuleSymbol: string;
     signOutAllDevicesBtn: string;
     signingOutLabel: string;
     activeForLabel: string;
@@ -974,6 +1020,95 @@ export interface Translations {
     action_fruiting: string;
     action_harvest: string;
   };
+  dosageCalc: {
+    title: string;
+    subtitle: string;
+    cropLabel: string;
+    varietyLabel: string;
+    areaLabel: string;
+    unitLabel: string;
+    unitAcre: string;
+    unitBigha: string;
+    unitKatha: string;
+    unitHectare: string;
+    bighaRegionLabel: string;
+    bighaWbAssam: string;
+    bighaBiharUp: string;
+    bighaStandard: string;
+    ureaLabel: string;
+    dapLabel: string;
+    mopLabel: string;
+    seedRateLabel: string;
+    bagsUnit: string;
+    splitScheduleTitle: string;
+    basalLabel: string;
+    topDressLabel: string;
+    estCostLabel: string;
+    sendToProfitBtn: string;
+    sentToProfitToast: string;
+  };
+  khata: {
+    title: string;
+    subtitle: string;
+    totalSpent: string;
+    totalRevenue: string;
+    netProfit: string;
+    roiLabel: string;
+    breakEvenLabel: string;
+    logSaleForBreakEven: string;
+    spendingBreakdownTitle: string;
+    quickAddTitle: string;
+    addExpenseBtn: string;
+    addSaleBtn: string;
+    cropLabel: string;
+    categoryLabel: string;
+    quantityLabel: string;
+    unitLabel: string;
+    rateLabel: string;
+    amountLabel: string;
+    dateLabel: string;
+    noteLabel: string;
+    notePlaceholder: string;
+    ledgerTitle: string;
+    allTab: string;
+    expensesTab: string;
+    salesTab: string;
+    searchPlaceholder: string;
+    allCropsFilter: string;
+    emptyTitle: string;
+    emptyDesc: string;
+    exportCsvBtn: string;
+    whatsappSummaryBtn: string;
+    logToKhataBtn: string;
+    loggedFromCalcToast: string;
+    loggedFromMandiToast: string;
+    entrySavedToast: string;
+    entryUpdatedToast: string;
+    entryDeletedToast: string;
+    csvDownloadedToast: string;
+    invalidAmountError: string;
+    editEntryTitle: string;
+    editEntryBtn: string;
+    saveChangesBtn: string;
+    cancelEditBtn: string;
+    seasonAll: string;
+    seasonKharif: string;
+    seasonRabi: string;
+    seasonZaid: string;
+    cropBreakdownTitle: string;
+    spentShort: string;
+    revShort: string;
+    netShort: string;
+    cat_seeds: string;
+    cat_fertilizer: string;
+    cat_pesticide: string;
+    cat_irrigation: string;
+    cat_labor: string;
+    cat_machinery: string;
+    cat_transport: string;
+    cat_storage: string;
+    cat_other: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -986,16 +1121,26 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       advisor: "Crop Advisor",
       chat: "Agri Copilot",
       market: "Mandi & Profit",
+      khata: "Farm Khata",
       storage: "Post-Harvest & Storage",
       suggestions: "Suggestions",
       history: "History & Profile",
       mobileHome: "Home",
-      mobileScanner: "Scanner",
+      mobileScanner: "Scan",
       mobileMandi: "Mandi",
       mobileStorage: "Storage",
       mobileChat: "Copilot",
       mobileProfile: "Profile",
       mobileSuggestions: "Insights",
+      mobileMore: "More",
+      moreToolsTitle: "More Tools & Farm Account",
+      moreSuggestionsDesc: "Crop variety & cross-location rates",
+      moreKhataDesc: "Season expense & harvest profit ledger",
+      moreAdvisorDesc: "Soil NPK & crop planning",
+      moreStorageDesc: "Nearby cold storages & schemes",
+      moreDosageDesc: "Acre / Bigha Urea-DAP-MOP calculator",
+      moreHistoryDesc: "Saved scans, chats & sessions",
+      quickPreferencesLabel: "Quick Preferences",
       groupCore: "Core",
       groupIntelligence: "Intelligence",
       groupMarketsOps: "Markets & Ops",
@@ -1071,6 +1216,26 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       askCopilotRateCta: "Ask Agri Copilot →",
       rateLookupLoading: "Checking live AGMARKNET rates...",
       awayKm: "{km} km away",
+      varietyFilterLabel: "Variety",
+      allVarieties: "All Varieties",
+      discoverOtherTitle: "Discover Prices in Other Locations",
+      sortBestNet: "Best Est. Net",
+      sortHighestPrice: "Highest Price",
+      sortNearest: "Nearest",
+      opportunityHighlight:
+        "{crop} is fetching +₹{diffQtl}/qtl (+₹{diffKg}/kg) more at {market} ({km})",
+      mspBenchmarkLabel: "Govt MSP Benchmark",
+      aboveMsp: "above MSP",
+      belowMsp: "below MSP",
+      atMsp: "at MSP",
+      transportAllowanceNote:
+        "Est. Net Gain deducts an illustrative ₹{rate}/km/qtl transport allowance from price spread.",
+      estNetLabel: "Est. Net",
+      openDosageCalcPill: "Field Dosage Calculator",
+      voiceListening: "Listening...",
+      voiceSearchBtn: "Voice Search",
+      varietyEstimateNote:
+        "No live arrivals for {variety} {crop} today — showing regional variety benchmark estimates.",
     },
     smartSuggestions: {
       title: "Smart Suggestions",
@@ -1121,6 +1286,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       clear: "Clear",
       open: "Open",
       offlineBanner: "You are offline — showing last cached data",
+      offlineSnapshotBanner:
+        "Offline Mode — Showing last synced weather, crop stage, rates & saved scans",
       switchToLight: "Switch to light mode",
       switchToDark: "Switch to dark mode",
       languageSwitched: "Language switched to {lang}",
@@ -1512,6 +1679,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       confirmClearAllScans: "Confirm Clear",
       lightboxHint: "Click outside or press Esc to close",
       needsAttentionBadge: "Needs Attention",
+      askCopilotMenu: "Ask Agri Copilot",
+      downloadReportMenu: "Download Report",
+      reportDownloadedToast: "Leaf diagnostic report downloaded!",
     },
     advisor: {
       title: "Precision Crop, Soil & Fertilizer Advisor",
@@ -1833,11 +2003,27 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       feature3Desc: "Fluent guidance in English, Hindi & Bengali",
       backHome: "Back to Home",
       keepSignedIn: "Keep me signed in (up to 7 days)",
-      loggedOutNotice: "You have signed out safely.",
+      loggedOutNotice: "You have been signed out.",
+      signedOutAllNotice: "You have been signed out of all devices.",
+      signedOutRemotelyNotice: "Your session was ended from another device. Please sign in again.",
       sessionExpiredNotice: "Your session expired due to inactivity. Please sign in again.",
       signOutModalTitle: "Sign out of SmartAgri AI?",
       signOutModalSubtitle: "Review your current session before ending access on this browser.",
       signOutConfirmBtn: "Sign Out",
+      carouselMandiTitle: "Multi-Location Mandi & Variety Radar",
+      carouselMandiDesc: "Live AGMARKNET variety spreads & arbitrage markets",
+      carouselVisionTitle: "Dot-Ripple AI Leaf Vision",
+      carouselVisionDesc: "Instant disease diagnosis & organic/chemical dosage",
+      carouselWeatherTitle: "7-Day Agronomy & Cold Storage",
+      carouselWeatherDesc: "Hourly spray windows & verified cold chain",
+      invalidEmailHint: "Please enter a valid email address (e.g. name@domain.com).",
+      pwStrengthWeak: "Weak",
+      pwStrengthFair: "Fair",
+      pwStrengthGood: "Good",
+      pwStrengthStrong: "Strong",
+      pwRuleChars: "8+ characters",
+      pwRuleNumber: "Number",
+      pwRuleSymbol: "Symbol",
       signOutAllDevicesBtn: "Sign Out All Devices",
       signingOutLabel: "Signing out...",
       activeForLabel: "Active for {duration}",
@@ -2019,6 +2205,95 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       action_fruiting: "Support grain/fruit fill with potash and blight watch.",
       action_harvest: "Plan dry-window harvesting and check mandi storage rates.",
     },
+    dosageCalc: {
+      title: "Indian Land-Unit & Fertilizer / Seed Dosage Calculator",
+      subtitle: "Exact Urea, DAP, MOP & seed rate in kg and 50 kg bags",
+      cropLabel: "Crop",
+      varietyLabel: "Variety",
+      areaLabel: "Land Area",
+      unitLabel: "Unit",
+      unitAcre: "Acre",
+      unitBigha: "Bigha",
+      unitKatha: "Katha",
+      unitHectare: "Hectare",
+      bighaRegionLabel: "Bigha Preset",
+      bighaWbAssam: "WB / Assam (~0.33 ac)",
+      bighaBiharUp: "Bihar / UP (~0.62 ac)",
+      bighaStandard: "Standard (0.40 ac)",
+      ureaLabel: "Urea (46% N)",
+      dapLabel: "DAP (18-46-0)",
+      mopLabel: "MOP (60% K)",
+      seedRateLabel: "Seed Rate",
+      bagsUnit: "bags (50 kg)",
+      splitScheduleTitle: "Recommended Split Schedule",
+      basalLabel: "Basal",
+      topDressLabel: "Top-Dressing",
+      estCostLabel: "Est. Input Cost",
+      sendToProfitBtn: "Send Cost to Profit Calculator",
+      sentToProfitToast: "Estimated fertilizer cost loaded into Mandi Profit Calculator!",
+    },
+    khata: {
+      title: "Farm Khata — Season Expense & Harvest Ledger",
+      subtitle: "Track every input expense, harvest sale, ROI, and break-even cost per crop.",
+      totalSpent: "Total Spent",
+      totalRevenue: "Total Revenue",
+      netProfit: "Net Profit",
+      roiLabel: "Season ROI",
+      breakEvenLabel: "Actual Break-Even",
+      logSaleForBreakEven: "Log a harvest sale to calculate",
+      spendingBreakdownTitle: "Category Spending Breakdown",
+      quickAddTitle: "Quick Add Ledger Entry",
+      addExpenseBtn: "Add Expense",
+      addSaleBtn: "Add Harvest Sale",
+      cropLabel: "Crop",
+      categoryLabel: "Expense Category",
+      quantityLabel: "Quantity",
+      unitLabel: "Unit",
+      rateLabel: "Rate (₹)",
+      amountLabel: "Total Amount",
+      dateLabel: "Date",
+      noteLabel: "Optional Note",
+      notePlaceholder: "e.g. 2 bags Urea, tractor hire, Siliguri mandi sale",
+      ledgerTitle: "Season Transactions",
+      allTab: "All",
+      expensesTab: "Expenses",
+      salesTab: "Sales",
+      searchPlaceholder: "Search notes or crops...",
+      allCropsFilter: "All Crops",
+      emptyTitle: "No ledger entries yet",
+      emptyDesc: "Log your first seed, fertilizer expense, or harvest sale to see real season net profit.",
+      exportCsvBtn: "Export CSV",
+      whatsappSummaryBtn: "WhatsApp Summary",
+      logToKhataBtn: "Log to Farm Khata",
+      loggedFromCalcToast: "Fertilizer cost logged to Farm Khata!",
+      loggedFromMandiToast: "Harvest sale logged to Farm Khata!",
+      entrySavedToast: "Entry saved to Farm Khata!",
+      entryUpdatedToast: "Entry updated in Farm Khata!",
+      entryDeletedToast: "Entry removed from Farm Khata.",
+      csvDownloadedToast: "Farm Khata CSV exported!",
+      invalidAmountError: "Please enter a valid amount greater than ₹0.",
+      editEntryTitle: "Edit Ledger Entry",
+      editEntryBtn: "Edit entry",
+      saveChangesBtn: "Save Changes",
+      cancelEditBtn: "Cancel",
+      seasonAll: "All Seasons",
+      seasonKharif: "Kharif (Jun–Oct)",
+      seasonRabi: "Rabi (Nov–Mar)",
+      seasonZaid: "Zaid (Apr–May)",
+      cropBreakdownTitle: "Crop-Wise P&L Breakdown",
+      spentShort: "Spent",
+      revShort: "Rev",
+      netShort: "Net",
+      cat_seeds: "Seeds",
+      cat_fertilizer: "Fertilizer",
+      cat_pesticide: "Pesticide / Spray",
+      cat_irrigation: "Irrigation",
+      cat_labor: "Labor",
+      cat_machinery: "Machinery / Fuel",
+      cat_transport: "Transport / Mandi Fee",
+      cat_storage: "Cold Storage",
+      cat_other: "Other",
+    },
   },
   hi: {
     appName: "AgriSmart AI",
@@ -2029,16 +2304,26 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       advisor: "फसल सलाहकार",
       chat: "कृषि को-पायलट",
       market: "मंडी और लाभ",
+      khata: "फार्म खाता",
       storage: "कटाई-पश्चात और भंडारण",
       suggestions: "स्मार्ट सुझाव",
       history: "इतिहास और प्रोफ़ाइल",
       mobileHome: "होम",
-      mobileScanner: "स्कैनर",
+      mobileScanner: "स्कैन",
       mobileMandi: "मंडी",
       mobileStorage: "भंडारण",
       mobileChat: "को-पायलट",
       mobileProfile: "प्रोफ़ाइल",
       mobileSuggestions: "सुझाव",
+      mobileMore: "अधिक",
+      moreToolsTitle: "अधिक टूल्स व खाता",
+      moreSuggestionsDesc: "किस्म और अन्य मंडियों के भाव",
+      moreKhataDesc: "सीज़न खर्च और फसल बिक्री बही",
+      moreAdvisorDesc: "मिट्टी NPK और फसल योजना",
+      moreStorageDesc: "नज़दीकी कोल्ड स्टोरेज और योजनाएं",
+      moreDosageDesc: "एकड़ / बीघा यूरिया-डीएपी कैलकुलेटर",
+      moreHistoryDesc: "सहेजे गए स्कैन, चैट और सत्र",
+      quickPreferencesLabel: "त्वरित प्राथमिकताएं",
       groupCore: "मुख्य",
       groupIntelligence: "AI सलाह",
       groupMarketsOps: "मंडी और भंडारण",
@@ -2114,6 +2399,26 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       askCopilotRateCta: "एग्री कोपायलट से पूछें →",
       rateLookupLoading: "लाइव AGMARKNET भाव जांचे जा रहे हैं...",
       awayKm: "{km} किमी दूर",
+      varietyFilterLabel: "किस्म (Variety)",
+      allVarieties: "सभी किस्में",
+      discoverOtherTitle: "अन्य मंडियों में आज के भाव खोजें",
+      sortBestNet: "सर्वोत्तम शुद्ध लाभ",
+      sortHighestPrice: "अधिकतम भाव",
+      sortNearest: "नज़दीकी",
+      opportunityHighlight:
+        "{crop} को {market} ({km}) में +₹{diffQtl}/क्विंटल (+₹{diffKg}/किग्रा) अधिक भाव मिल रहा है",
+      mspBenchmarkLabel: "सरकारी MSP मानक",
+      aboveMsp: "MSP से ऊपर",
+      belowMsp: "MSP से नीचे",
+      atMsp: "MSP के बराबर",
+      transportAllowanceNote:
+        "अनुमानित शुद्ध लाभ में मूल्य अंतर से ₹{rate}/किमी/क्विंटल परिवहन खर्च घटाया गया है।",
+      estNetLabel: "अनुमानित शुद्ध",
+      openDosageCalcPill: "खाद व बीज कैलकुलेटर",
+      voiceListening: "सुन रहा है...",
+      voiceSearchBtn: "बोलकर खोजें",
+      varietyEstimateNote:
+        "आज {variety} {crop} की लाइव आवक नहीं है — क्षेत्रीय किस्म अनुमान दिखाया जा रहा है।",
     },
     smartSuggestions: {
       title: "स्मार्ट सुझाव",
@@ -2164,6 +2469,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       clear: "साफ़ करें",
       open: "खोलें",
       offlineBanner: "आप ऑफ़लाइन हैं — अंतिम सहेजा गया डेटा दिखाया जा रहा है",
+      offlineSnapshotBanner:
+        "ऑफ़लाइन मोड — अंतिम सिंक किया गया मौसम, फसल चरण, भाव और स्कैन दिखाए जा रहे हैं",
       switchToLight: "लाइट मोड में बदलें",
       switchToDark: "डार्क मोड में बदलें",
       languageSwitched: "भाषा बदलकर {lang} कर दी गई है",
@@ -2555,6 +2862,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       confirmClearAllScans: "पुष्टि करें",
       lightboxHint: "बंद करने के लिए बाहर क्लिक करें या Esc दबाएं",
       needsAttentionBadge: "ध्यान दें",
+      askCopilotMenu: "कृषि को-पायलट से पूछें",
+      downloadReportMenu: "रिपोर्ट डाउनलोड करें",
+      reportDownloadedToast: "पत्ती जांच रिपोर्ट डाउनलोड हो गई!",
     },
     advisor: {
       title: "सटीक फसल, मिट्टी और उर्वरक सलाहकार",
@@ -2874,11 +3184,27 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       feature3Desc: "अंग्रेज़ी, हिन्दी और बांग्ला में सटीक सलाह",
       backHome: "होम पर लौटें",
       keepSignedIn: "मुझे साइन इन रखें (7 दिनों तक)",
-      loggedOutNotice: "आप सुरक्षित रूप से साइन आउट हो गए हैं।",
+      loggedOutNotice: "आप साइन आउट हो गए हैं।",
+      signedOutAllNotice: "आपको सभी डिवाइस से साइन आउट कर दिया गया है।",
+      signedOutRemotelyNotice: "आपका सत्र किसी अन्य डिवाइस से समाप्त कर दिया गया है। कृपया पुनः साइन इन करें।",
       sessionExpiredNotice: "निष्क्रियता के कारण आपका सत्र समाप्त हो गया। कृपया पुनः साइन इन करें।",
       signOutModalTitle: "SmartAgri AI से साइन आउट करें?",
       signOutModalSubtitle: "इस ब्राउज़र पर सत्र समाप्त करने से पहले अपनी वर्तमान स्थिति देखें।",
       signOutConfirmBtn: "साइन आउट करें",
+      carouselMandiTitle: "बहु-मंडी एवं किस्म भाव रडार",
+      carouselMandiDesc: "लाइव AGMARKNET किस्म अंतर और बेहतर मंडी तुलना",
+      carouselVisionTitle: "डॉट-रिपल AI पत्ती जांच",
+      carouselVisionDesc: "तुरंत रोग पहचान और जैविक व रासायनिक उपचार",
+      carouselWeatherTitle: "7-दिवसीय कृषि मौसम व कोल्ड स्टोरेज",
+      carouselWeatherDesc: "स्प्रे विंडो और नज़दीकी कोल्ड स्टोरेज मार्गदर्शन",
+      invalidEmailHint: "कृपया सही ईमेल पता दर्ज करें (जैसे name@domain.com)।",
+      pwStrengthWeak: "कमज़ोर",
+      pwStrengthFair: "सामान्य",
+      pwStrengthGood: "अच्छा",
+      pwStrengthStrong: "मज़बूत",
+      pwRuleChars: "8+ अक्षर",
+      pwRuleNumber: "संख्या",
+      pwRuleSymbol: "विशेष चिह्न",
       signOutAllDevicesBtn: "सभी डिवाइस से साइन आउट करें",
       signingOutLabel: "साइन आउट हो रहा है...",
       activeForLabel: "{duration} से सक्रिय",
@@ -3059,6 +3385,95 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       action_fruiting: "दाने व फल भरने के लिए पोटाश दें और झुलसा रोग जांचें।",
       action_harvest: "सूखे मौसम में कटाई करें और नज़दीकी मंडी व कोल्ड स्टोरेज देखें।",
     },
+    dosageCalc: {
+      title: "भारतीय भूमि-इकाई व खाद / बीज मात्रा कैलकुलेटर",
+      subtitle: "यूरिया, डीएपी, एमओपी और बीज की सटीक मात्रा किग्रा व 50 किग्रा बोरी में",
+      cropLabel: "फसल",
+      varietyLabel: "किस्म",
+      areaLabel: "क्षेत्रफल",
+      unitLabel: "इकाई",
+      unitAcre: "एकड़",
+      unitBigha: "बीघा",
+      unitKatha: "कठ्ठा",
+      unitHectare: "हेक्टेयर",
+      bighaRegionLabel: "बीघा मानक",
+      bighaWbAssam: "बंगाल / असम (~0.33 एकड़)",
+      bighaBiharUp: "बिहार / यूपी (~0.62 एकड़)",
+      bighaStandard: "मानक (0.40 एकड़)",
+      ureaLabel: "यूरिया (46% N)",
+      dapLabel: "डीएपी (18-46-0)",
+      mopLabel: "एमओपी (60% K)",
+      seedRateLabel: "बीज दर",
+      bagsUnit: "बोरी (50 किग्रा)",
+      splitScheduleTitle: "अनुशंसित खाद समय-सारणी",
+      basalLabel: "बुवाई/रोपाई (Basal)",
+      topDressLabel: "टॉप-ड्रेसिंग",
+      estCostLabel: "अनुमानित खाद खर्च",
+      sendToProfitBtn: "लाभ कैलकुलेटर में भेजें",
+      sentToProfitToast: "अनुमानित खाद खर्च मंडी लाभ कैलकुलेटर में जोड़ दिया गया है!",
+    },
+    khata: {
+      title: "फार्म खाता — सीज़न खर्च और उपज बही",
+      subtitle: "हर फसल के लिए बीज, खाद खर्च, उपज बिक्री, ROI और ब्रेक-ईवन लागत का हिसाब रखें।",
+      totalSpent: "कुल खर्च",
+      totalRevenue: "कुल आय",
+      netProfit: "शुद्ध लाभ",
+      roiLabel: "सीज़न ROI",
+      breakEvenLabel: "वास्तविक ब्रेक-ईवन",
+      logSaleForBreakEven: "गणना के लिए बिक्री दर्ज करें",
+      spendingBreakdownTitle: "श्रेणी अनुसार खर्च विवरण",
+      quickAddTitle: "नई प्रविष्टि जोड़ें",
+      addExpenseBtn: "खर्च जोड़ें",
+      addSaleBtn: "फसल बिक्री जोड़ें",
+      cropLabel: "फसल",
+      categoryLabel: "खर्च श्रेणी",
+      quantityLabel: "मात्रा",
+      unitLabel: "इकाई",
+      rateLabel: "दर (₹)",
+      amountLabel: "कुल राशि",
+      dateLabel: "तिथि",
+      noteLabel: "टिप्पणी (वैकल्पिक)",
+      notePlaceholder: "जैसे 2 बोरी यूरिया, ट्रैक्टर किराया, मंडी बिक्री",
+      ledgerTitle: "सीज़न लेन-देन बही",
+      allTab: "सभी",
+      expensesTab: "खर्च",
+      salesTab: "बिक्री",
+      searchPlaceholder: "नोट या फसल खोजें...",
+      allCropsFilter: "सभी फसलें",
+      emptyTitle: "अभी कोई प्रविष्टि नहीं है",
+      emptyDesc: "सीज़न का शुद्ध लाभ देखने के लिए अपना पहला खर्च या फसल बिक्री दर्ज करें।",
+      exportCsvBtn: "CSV डाउनलोड",
+      whatsappSummaryBtn: "WhatsApp सारांश",
+      logToKhataBtn: "फार्म खाता में दर्ज करें",
+      loggedFromCalcToast: "खाद लागत फार्म खाता में दर्ज हो गई!",
+      loggedFromMandiToast: "फसल बिक्री फार्म खाता में दर्ज हो गई!",
+      entrySavedToast: "फार्म खाता में प्रविष्टि सहेजी गई!",
+      entryUpdatedToast: "फार्म खाता की प्रविष्टि अपडेट की गई!",
+      entryDeletedToast: "फार्म खाता से प्रविष्टि हटाई गई।",
+      csvDownloadedToast: "फार्म खाता CSV डाउनलोड हो गई!",
+      invalidAmountError: "कृपया ₹0 से अधिक सही राशि दर्ज करें।",
+      editEntryTitle: "खाता प्रविष्टि संपादित करें",
+      editEntryBtn: "संपादित करें",
+      saveChangesBtn: "बदलाव सहेजें",
+      cancelEditBtn: "रद्द करें",
+      seasonAll: "सभी मौसम",
+      seasonKharif: "खरीफ (जून–अक्टू)",
+      seasonRabi: "रबी (नवं–मार्च)",
+      seasonZaid: "जायद (अप्रै–मई)",
+      cropBreakdownTitle: "फसल-वार लाभ और हानि",
+      spentShort: "खर्च",
+      revShort: "आय",
+      netShort: "शुद्ध",
+      cat_seeds: "बीज",
+      cat_fertilizer: "उर्वरक / खाद",
+      cat_pesticide: "कीटनाशक / स्प्रे",
+      cat_irrigation: "सिंचाई",
+      cat_labor: "मजदूरी",
+      cat_machinery: "मशीनरी / ईंधन",
+      cat_transport: "परिवहन / मंडी शुल्क",
+      cat_storage: "कोल्ड स्टोरेज",
+      cat_other: "अन्य",
+    },
   },
   bn: {
     appName: "AgriSmart AI",
@@ -3069,16 +3484,26 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       advisor: "ফসল পরামর্শ",
       chat: "কৃষি কো-পাইলট",
       market: "মান্ডি ও লাভ",
+      khata: "ফার্ম খাতা",
       storage: "ফসল-পরবর্তী ও হিমঘর",
       suggestions: "স্মার্ট পরামর্শ",
       history: "ইতিহাস ও প্রোফাইল",
       mobileHome: "হোম",
-      mobileScanner: "স্ক্যানার",
+      mobileScanner: "স্ক্যান",
       mobileMandi: "মান্ডি",
       mobileStorage: "হিমঘর",
       mobileChat: "কো-পাইলট",
       mobileProfile: "প্রোফাইল",
       mobileSuggestions: "পরামর্শ",
+      mobileMore: "আরও",
+      moreToolsTitle: "আরও টুলস ও অ্যাকাউন্ট",
+      moreSuggestionsDesc: "জাত ও বিভিন্ন বাজারের দর",
+      moreKhataDesc: "মৌসুমের খরচ ও ফসল বিক্রির খাতা",
+      moreAdvisorDesc: "মাটির NPK ও ফসল পরিকল্পনা",
+      moreStorageDesc: "নিকটস্থ হিমঘর ও সরকারি প্রকল্প",
+      moreDosageDesc: "একর / বিঘা ইউরিয়া-ডিএপি ক্যালকুলেটর",
+      moreHistoryDesc: "সংরক্ষিত স্ক্যান, চ্যাট ও সেশন",
+      quickPreferencesLabel: "দ্রুত পছন্দসমূহ",
       groupCore: "মূল অংশ",
       groupIntelligence: "AI পরামর্শ",
       groupMarketsOps: "বাজার ও সংরক্ষণ",
@@ -3154,6 +3579,26 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       askCopilotRateCta: "এগ্রি কোপাইলটকে জিজ্ঞাসা করুন →",
       rateLookupLoading: "লাইভ AGMARKNET দর যাচাই হচ্ছে...",
       awayKm: "{km} কিমি দূরে",
+      varietyFilterLabel: "জাত (Variety)",
+      allVarieties: "সব জাত",
+      discoverOtherTitle: "অন্যান্য বাজারের দর জানুন",
+      sortBestNet: "সেরা নিট লাভ",
+      sortHighestPrice: "সর্বোচ্চ দাম",
+      sortNearest: "নিকটতম",
+      opportunityHighlight:
+        "{crop} ফসলে {market} ({km})-এ +₹{diffQtl}/কুইন্টাল (+₹{diffKg}/কেজি) বেশি দাম চলছে",
+      mspBenchmarkLabel: "সরকারি MSP মানদণ্ড",
+      aboveMsp: "MSP-এর উপরে",
+      belowMsp: "MSP-এর নিচে",
+      atMsp: "MSP সমান",
+      transportAllowanceNote:
+        "আনুমানিক নিট লাভে দামের পার্থক্য থেকে ₹{rate}/কিমি/কুইন্টাল পরিবহন খরচ বাদ দেওয়া হয়েছে।",
+      estNetLabel: "আনুমানিক নিট",
+      openDosageCalcPill: "সার ও বীজ ক্যালকুলেটর",
+      voiceListening: "শোনা হচ্ছে...",
+      voiceSearchBtn: "ভয়েস সার্চ",
+      varietyEstimateNote:
+        "আজ {variety} {crop}-এর লাইভ আমদানি নেই — আঞ্চলিক জাতের আনুমানিক দর দেখানো হচ্ছে।",
     },
     smartSuggestions: {
       title: "স্মার্ট পরামর্শ",
@@ -3204,6 +3649,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       clear: "মুছুন",
       open: "খুলুন",
       offlineBanner: "আপনি অফলাইনে আছেন — সর্বশেষ সংরক্ষিত তথ্য দেখানো হচ্ছে",
+      offlineSnapshotBanner:
+        "অফলাইন মোড — শেষ সিঙ্ক করা আবহাওয়া, ফসলের ধাপ, দর ও সংরক্ষিত স্ক্যান দেখানো হচ্ছে",
       switchToLight: "লাইট মোডে যান",
       switchToDark: "ডার্ক মোডে যান",
       languageSwitched: "ভাষা পরিবর্তন করে {lang} করা হয়েছে",
@@ -3597,6 +4044,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       confirmClearAllScans: "নিশ্চিত করুন",
       lightboxHint: "বন্ধ করতে বাইরে ক্লিক করুন বা Esc চাপুন",
       needsAttentionBadge: "যত্ন প্রয়োজন",
+      askCopilotMenu: "এগ্রি কো-পাইলটকে জিজ্ঞাসা করুন",
+      downloadReportMenu: "রিপোর্ট ডাউনলোড করুন",
+      reportDownloadedToast: "পাতার রোগ নির্ণয় রিপোর্ট ডাউনলোড হয়েছে!",
     },
     advisor: {
       title: "নির্ভুল ফসল, মাটি ও সার পরামর্শদাতা",
@@ -3916,11 +4366,27 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       feature3Desc: "ইংরেজি, হিন্দি ও বাংলায় সঠিক পরামর্শ",
       backHome: "হোমে ফিরুন",
       keepSignedIn: "আমাকে সাইন ইন রাখুন (৭ দিন পর্যন্ত)",
-      loggedOutNotice: "আপনি নিরাপদে সাইন আউট হয়েছেন।",
+      loggedOutNotice: "আপনি সাইন আউট হয়েছেন।",
+      signedOutAllNotice: "আপনাকে সব ডিভাইস থেকে সাইন আউট করা হয়েছে।",
+      signedOutRemotelyNotice: "অন্য একটি ডিভাইস থেকে আপনার সেশন শেষ করা হয়েছে। অনুগ্রহ করে আবার সাইন ইন করুন।",
       sessionExpiredNotice: "নিষ্ক্রিয়তার কারণে আপনার সেশন শেষ হয়েছে। অনুগ্রহ করে আবার সাইন ইন করুন।",
       signOutModalTitle: "SmartAgri AI থেকে সাইন আউট করবেন?",
       signOutModalSubtitle: "এই ব্রাউজারে সেশন শেষ করার আগে আপনার বর্তমান তথ্য দেখুন।",
       signOutConfirmBtn: "সাইন আউট",
+      carouselMandiTitle: "বহু-মান্ডি ও জাত দর রাডার",
+      carouselMandiDesc: "লাইভ AGMARKNET জাতের দর ও লাভজনক বাজার তুলনা",
+      carouselVisionTitle: "ডট-রিপল AI পাতা স্ক্যান",
+      carouselVisionDesc: "তাৎক্ষণিক রোগ নির্ণয় ও জৈব-রাসায়নিক মাত্রা",
+      carouselWeatherTitle: "৭-দিনের কৃষি আবহাওয়া ও হিমঘর",
+      carouselWeatherDesc: "স্প্রে করার সেরা সময় ও কাছাকাছি হিমঘর",
+      invalidEmailHint: "অনুগ্রহ করে সঠিক ইমেল লিখুন (যেমন name@domain.com)।",
+      pwStrengthWeak: "দুর্বল",
+      pwStrengthFair: "মাঝারি",
+      pwStrengthGood: "ভালো",
+      pwStrengthStrong: "শক্তিশালী",
+      pwRuleChars: "৮+ অক্ষর",
+      pwRuleNumber: "সংখ্যা",
+      pwRuleSymbol: "বিশেষ চিহ্ন",
       signOutAllDevicesBtn: "সব ডিভাইস থেকে সাইন আউট করুন",
       signingOutLabel: "সাইন আউট হচ্ছে...",
       activeForLabel: "{duration} ধরে সক্রিয়",
@@ -4100,6 +4566,95 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       action_flowering: "সুষম সেচ বজায় রাখুন; কড়া রোদে স্প্রে এড়িয়ে চলুন।",
       action_fruiting: "দানা ও ফল পুষ্টির জন্য পটাশ দিন এবং ব্লাইট পরীক্ষা করুন।",
       action_harvest: "শুকনো আবহাওয়ায় ফসল কাটুন ও মান্ডি-হিমঘর দর দেখুন।",
+    },
+    dosageCalc: {
+      title: "জমি পরিমাপ ও সার / বীজের সঠিক মাত্রা ক্যালকুলেটর",
+      subtitle: "ইউরিয়া, ডিএপি, এমওপি ও বীজের পরিমাণ কেজি এবং ৫০ কেজি বস্তায়",
+      cropLabel: "ফসল",
+      varietyLabel: "জাত",
+      areaLabel: "জমির পরিমাণ",
+      unitLabel: "একক",
+      unitAcre: "একর",
+      unitBigha: "বিঘা",
+      unitKatha: "কাঠা",
+      unitHectare: "হেক্টর",
+      bighaRegionLabel: "বিঘা মাপ",
+      bighaWbAssam: "পশ্চিমবঙ্গ / অসম (~০.৩৩ একর)",
+      bighaBiharUp: "বিহার / ইউপি (~০.৬২ একর)",
+      bighaStandard: "স্ট্যান্ডার্ড (০.৪০ একর)",
+      ureaLabel: "ইউরিয়া (46% N)",
+      dapLabel: "ডিএপি (18-46-0)",
+      mopLabel: "এমওপি (60% K)",
+      seedRateLabel: "বীজের হার",
+      bagsUnit: "বস্তা (৫০ কেজি)",
+      splitScheduleTitle: "প্রয়োগের সময়সূচি",
+      basalLabel: "মূল সার (Basal)",
+      topDressLabel: "উপরি প্রয়োগ",
+      estCostLabel: "আনুমানিক সার খরচ",
+      sendToProfitBtn: "লাভ ক্যালকুলেটরে পাঠান",
+      sentToProfitToast: "আনুমানিক সার খরচ মান্ডি লাভ ক্যালকুলেটরে যুক্ত হয়েছে!",
+    },
+    khata: {
+      title: "ফার্ম খাতা — মৌসুমের খরচ ও ফসল বিক্রির খাতা",
+      subtitle: "প্রতিটি ফসলের চাষের খরচ, ফসল বিক্রি, ROI এবং আসল ব্রেক-ইভেন দর হিসাব রাখুন।",
+      totalSpent: "মোট খরচ",
+      totalRevenue: "মোট আয়",
+      netProfit: "নিট লাভ",
+      roiLabel: "মৌসুমি ROI",
+      breakEvenLabel: "আসল ব্রেক-ইভেন",
+      logSaleForBreakEven: "হিসাব করতে ফসল বিক্রি লিখুন",
+      spendingBreakdownTitle: "খাত অনুযায়ী খরচের বিভাজন",
+      quickAddTitle: "নতুন হিসাব যোগ করুন",
+      addExpenseBtn: "খরচ যোগ করুন",
+      addSaleBtn: "ফসল বিক্রি যোগ করুন",
+      cropLabel: "ফসল",
+      categoryLabel: "খরচের খাত",
+      quantityLabel: "পরিমাণ",
+      unitLabel: "একক",
+      rateLabel: "দর (₹)",
+      amountLabel: "মোট টাকা",
+      dateLabel: "তারিখ",
+      noteLabel: "নোট (ঐচ্ছিক)",
+      notePlaceholder: "যেমন ২ বস্তা ইউরিয়া, ট্র্যাক্টর ভাড়া, মান্ডিতে বিক্রি",
+      ledgerTitle: "মৌসুমের লেনদেন খাতা",
+      allTab: "সব",
+      expensesTab: "খরচ",
+      salesTab: "বিক্রি",
+      searchPlaceholder: "নোট বা ফসল খুঁজুন...",
+      allCropsFilter: "সব ফসল",
+      emptyTitle: "এখনো কোনো হিসাব লেখা হয়নি",
+      emptyDesc: "মৌসুমের আসল নিট লাভ দেখতে আপনার প্রথম বীজ, সার খরচ বা ফসল বিক্রি যোগ করুন।",
+      exportCsvBtn: "CSV ডাউনলোড",
+      whatsappSummaryBtn: "WhatsApp সারসংক্ষেপ",
+      logToKhataBtn: "ফার্ম খাতায় লিখুন",
+      loggedFromCalcToast: "সারের খরচ ফার্ম খাতায় লেখা হয়েছে!",
+      loggedFromMandiToast: "ফসল বিক্রি ফার্ম খাতায় লেখা হয়েছে!",
+      entrySavedToast: "ফার্ম খাতায় হিসাব সংরক্ষিত হয়েছে!",
+      entryUpdatedToast: "ফার্ম খাতার হিসাব আপডেট করা হয়েছে!",
+      entryDeletedToast: "ফার্ম খাতা থেকে হিসাব মুছে ফেলা হয়েছে।",
+      csvDownloadedToast: "ফার্ম খাতা CSV ডাউনলোড হয়েছে!",
+      invalidAmountError: "অনুগ্রহ করে ₹০-এর বেশি সঠিক পরিমাণ লিখুন।",
+      editEntryTitle: "খাতার হিসাব সম্পাদনা",
+      editEntryBtn: "সম্পাদনা",
+      saveChangesBtn: "পরিবর্তন সংরক্ষণ",
+      cancelEditBtn: "বাতিল",
+      seasonAll: "সব মৌসুম",
+      seasonKharif: "খরিফ (জুন–অক্টো)",
+      seasonRabi: "রবি (নভে–মার্চ)",
+      seasonZaid: "জায়েদ (এপ্রি–মে)",
+      cropBreakdownTitle: "ফসলভিত্তিক লাভ-ক্ষতির হিসাব",
+      spentShort: "খরচ",
+      revShort: "আয়",
+      netShort: "নিট",
+      cat_seeds: "বীজ",
+      cat_fertilizer: "সার",
+      cat_pesticide: "কীটনাশক / স্প্রে",
+      cat_irrigation: "সেচ",
+      cat_labor: "মজুরি",
+      cat_machinery: "যন্ত্রপাতি / জ্বালানি",
+      cat_transport: "পরিবহন / মান্ডি ফি",
+      cat_storage: "হিমঘর",
+      cat_other: "অন্যান্য",
     },
   },
 };

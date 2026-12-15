@@ -1,254 +1,1686 @@
-import React from "react";
+"use client";
+
+import React, { useMemo, useSyncExternalStore } from "react";
+import { useApp } from "@/context/AppContext";
+import { getLunarPhaseInfo, type LunarPhaseInfo } from "@/lib/lunarPhase";
+import {
+  buildPaddyStalkGeometry,
+  grainTeardropPath,
+  type PaddyStalkGeometry,
+} from "@/lib/paddyGeometry";
 
 interface AgriMotionBackgroundProps {
   /** Set true on standalone pages without the desktop sidebar (e.g. login/signup) */
   fullViewport?: boolean;
 }
 
-const WIND_SPECKS: Array<{
+interface WheatSpec {
   id: string;
-  top: string;
-  variant: "a" | "b";
-  delay: string;
-  kind: "leaf" | "speck";
-}> = [
-  { id: "ws1", top: "18%", variant: "a", delay: "0s", kind: "leaf" },
-  { id: "ws2", top: "31%", variant: "b", delay: "3.2s", kind: "speck" },
-  { id: "ws3", top: "45%", variant: "a", delay: "6.4s", kind: "speck" },
-  { id: "ws4", top: "59%", variant: "b", delay: "1.8s", kind: "leaf" },
-  { id: "ws5", top: "72%", variant: "a", delay: "8.1s", kind: "speck" },
-  { id: "ws6", top: "84%", variant: "b", delay: "4.9s", kind: "leaf" },
-  { id: "ws7", top: "24%", variant: "b", delay: "10.2s", kind: "speck" },
-];
+  baseX: number;
+  baseY: number;
+  tipX: number;
+  tipY: number;
+  ctrlX: number;
+  ctrlY: number;
+  headEndX: number;
+  headEndY: number;
+  spikeCount: number;
+  scale?: number;
+  depthOpacity?: number;
+}
 
-const STALK_ANCHOR_STYLE: React.CSSProperties = {
-  transformBox: "fill-box",
-  transformOrigin: "50% 100%",
-};
+interface PulseSpec {
+  id: string;
+  baseX: number;
+  baseY: number;
+  ctrlX: number;
+  ctrlY: number;
+  topX: number;
+  topY: number;
+  scale?: number;
+  depthOpacity?: number;
+}
 
-// Multi-layered tapered field grass blades leaning gently left -> right across 1440px horizon.
-// Roots start at y = 50 (6px buried below viewBox bottom y = 44 inside the static solid ground band).
+const BREEZE_RIBBONS = [
+  {
+    id: "br1",
+    top: "24%",
+    duration: "14s",
+    delay: "-2s",
+    widthClass: "w-[250px] sm:w-[330px]",
+    strokeWidth: 1.35,
+    darkColor: "#8CD8C4",
+    lightColor: "#8EB89E",
+    darkOpacity: 0.14,
+    lightOpacity: 0.16,
+    pathD: "M 6 22 Q 72 8, 144 20 T 274 16",
+    accentD: "M 48 28 Q 112 18, 186 27",
+  },
+  {
+    id: "br2",
+    top: "49%",
+    duration: "18s",
+    delay: "-8s",
+    widthClass: "w-[270px] sm:w-[360px]",
+    strokeWidth: 1.45,
+    darkColor: "#A8E6D8",
+    lightColor: "#FFFFFF",
+    darkOpacity: 0.12,
+    lightOpacity: 0.18,
+    pathD: "M 4 18 Q 84 30, 168 16 T 294 20",
+    accentD: "M 32 10 Q 108 20, 198 11",
+  },
+  {
+    id: "br3",
+    top: "72%",
+    duration: "21s",
+    delay: "-13s",
+    widthClass: "w-[240px] sm:w-[340px]",
+    strokeWidth: 1.3,
+    darkColor: "#8CD8C4",
+    lightColor: "#8EB89E",
+    darkOpacity: 0.15,
+    lightOpacity: 0.16,
+    pathD: "M 8 24 Q 76 12, 152 24 T 276 18",
+    accentD: "M 58 14 Q 126 6, 206 16",
+  },
+] as const;
+
+const WIND_MOTES = [
+  {
+    id: "wm1",
+    top: "28%",
+    duration: "15s",
+    delay: "-2s",
+    sizeClass: "h-[2px] w-[2px]",
+    tone: "gold",
+  },
+  {
+    id: "wm2",
+    top: "44%",
+    duration: "19s",
+    delay: "-8s",
+    sizeClass: "h-[2.5px] w-[2.5px]",
+    tone: "mint",
+  },
+  {
+    id: "wm3",
+    top: "61%",
+    duration: "17s",
+    delay: "-12s",
+    sizeClass: "h-[2px] w-[2px]",
+    tone: "gold",
+  },
+  {
+    id: "wm4",
+    top: "77%",
+    duration: "21s",
+    delay: "-5s",
+    sizeClass: "h-[2.5px] w-[2.5px]",
+    tone: "mint",
+  },
+] as const;
+
+// Taller full-width meadow grass blades (roots buried +10px below viewBox bottom inside static ground)
 const GRASS_BACK_BLADES = Array.from({ length: 72 }, (_, i) => {
   const x = i * 20;
-  const h = 24 + ((i * 7) % 16);
-  const lean = 7 + ((i * 3) % 6);
-  return `M${x} 50 Q ${x + lean * 0.4} ${50 - h * 0.55}, ${x + lean} ${
-    50 - h
-  } Q ${x + lean * 0.7 + 4} ${50 - h * 0.5}, ${x + 7} 50 Z`;
+  const h = 34 + ((i * 11) % 27);
+  const lean = 8 + ((i * 5) % 9);
+  return `M${x} 74 Q ${x + lean * 0.38} ${74 - h * 0.56}, ${x + lean} ${
+    74 - h
+  } Q ${x + lean * 0.72 + 5} ${74 - h * 0.5}, ${x + 9.5} 74 Z`;
 }).join(" ");
 
-const GRASS_FRONT_BLADES = Array.from({ length: 80 }, (_, i) => {
-  const x = i * 18 + 6;
-  const h = 20 + ((i * 11) % 18);
-  const lean = 8 + ((i * 5) % 6);
-  return `M${x} 50 Q ${x + lean * 0.45} ${50 - h * 0.55}, ${x + lean} ${
-    50 - h
-  } Q ${x + lean * 0.75 + 3.5} ${50 - h * 0.45}, ${x + 6} 50 Z`;
+const GRASS_FRONT_BLADES = Array.from({ length: 88 }, (_, i) => {
+  const x = i * 16.5;
+  const h = 22 + ((i * 7) % 21);
+  const lean = 6 + ((i * 4) % 7);
+  return `M${x} 56 Q ${x + lean * 0.36} ${56 - h * 0.56}, ${x + lean} ${
+    56 - h
+  } Q ${x + lean * 0.74 + 4.2} ${56 - h * 0.5}, ${x + 8} 56 Z`;
 }).join(" ");
+
+// Capped to 5 static-position stars animating opacity only
+const CELESTIAL_STARS = [
+  { id: "st1", top: "9%", right: "17%", size: "h-1.5 w-1.5", delay: "0s" },
+  { id: "st2", top: "16%", right: "27%", size: "h-1 w-1", delay: "1.1s" },
+  { id: "st3", top: "6%", right: "8%", size: "h-1 w-1", delay: "2.3s" },
+  { id: "st4", top: "24%", right: "14%", size: "h-1.5 w-1.5", delay: "0.7s" },
+  { id: "st5", top: "13%", right: "36%", size: "h-1 w-1", delay: "1.9s" },
+] as const;
+
+const INITIAL_LUNAR_INFO: LunarPhaseInfo = getLunarPhaseInfo(
+  new Date("2026-12-15T12:00:00Z")
+);
+
+const emptySubscribe = () => () => {};
+
+// Desktop Tall Paddy Layer (210px-265px inside h-[265px], roots at y = 275)
+const DESKTOP_LEFT_PADDY: Array<{
+  geom: PaddyStalkGeometry;
+  opacity: number;
+}> = [
+  {
+    opacity: 0.94,
+    geom: buildPaddyStalkGeometry({
+      id: "dlp-1",
+      stem: [
+        { x: 74, y: 275 },
+        { x: 78, y: 205 },
+        { x: 92, y: 138 },
+        { x: 118, y: 74 },
+      ],
+      rachis: [
+        { x: 118, y: 74 },
+        { x: 140, y: 28 },
+        { x: 174, y: 26 },
+        { x: 202, y: 66 },
+      ],
+      secondaryTs: [0.28, 0.55, 0.78],
+      grainScale: 0.96,
+      tone: "primary",
+      leafOffsets: [
+        { t: 0.36, dx: 46, dy: -56, ctrlDx: 28, ctrlDy: -34 },
+        { t: 0.64, dx: -40, dy: -50, ctrlDx: -24, ctrlDy: -30 },
+      ],
+    }),
+  },
+  {
+    opacity: 0.72,
+    geom: buildPaddyStalkGeometry({
+      id: "dlp-2",
+      stem: [
+        { x: 186, y: 275 },
+        { x: 192, y: 215 },
+        { x: 206, y: 158 },
+        { x: 228, y: 98 },
+      ],
+      rachis: [
+        { x: 228, y: 98 },
+        { x: 248, y: 58 },
+        { x: 278, y: 58 },
+        { x: 302, y: 90 },
+      ],
+      secondaryTs: [0.34, 0.68],
+      grainScale: 0.88,
+      tone: "secondary",
+      leafOffsets: [
+        { t: 0.4, dx: 40, dy: -50, ctrlDx: 24, ctrlDy: -30 },
+        { t: 0.7, dx: -34, dy: -44, ctrlDx: -20, ctrlDy: -26 },
+      ],
+    }),
+  },
+];
+
+const DESKTOP_RIGHT_PADDY: Array<{
+  geom: PaddyStalkGeometry;
+  opacity: number;
+}> = [
+  {
+    opacity: 0.72,
+    geom: buildPaddyStalkGeometry({
+      id: "drp-1",
+      stem: [
+        { x: 96, y: 275 },
+        { x: 102, y: 214 },
+        { x: 116, y: 154 },
+        { x: 140, y: 92 },
+      ],
+      rachis: [
+        { x: 140, y: 92 },
+        { x: 162, y: 50 },
+        { x: 192, y: 50 },
+        { x: 216, y: 84 },
+      ],
+      secondaryTs: [0.32, 0.66],
+      grainScale: 0.9,
+      tone: "secondary",
+      leafOffsets: [
+        { t: 0.38, dx: 42, dy: -52, ctrlDx: 26, ctrlDy: -32 },
+        { t: 0.68, dx: -36, dy: -46, ctrlDx: -22, ctrlDy: -28 },
+      ],
+    }),
+  },
+  {
+    opacity: 0.94,
+    geom: buildPaddyStalkGeometry({
+      id: "drp-2",
+      stem: [
+        { x: 204, y: 275 },
+        { x: 210, y: 202 },
+        { x: 226, y: 134 },
+        { x: 252, y: 66 },
+      ],
+      rachis: [
+        { x: 252, y: 66 },
+        { x: 274, y: 22 },
+        { x: 306, y: 22 },
+        { x: 332, y: 60 },
+      ],
+      secondaryTs: [0.28, 0.56, 0.78],
+      grainScale: 0.96,
+      tone: "primary",
+      leafOffsets: [
+        { t: 0.34, dx: -44, dy: -54, ctrlDx: -26, ctrlDy: -32 },
+        { t: 0.62, dx: 40, dy: -48, ctrlDx: 24, ctrlDy: -28 },
+      ],
+    }),
+  },
+];
+
+// Desktop Braided Golden Wheat Layer (140px-205px, interlaced back + front around paddy)
+const DESKTOP_LEFT_WHEAT_BACK: WheatSpec[] = [
+  {
+    id: "dlw-back-1",
+    baseX: 134,
+    baseY: 215,
+    ctrlX: 142,
+    ctrlY: 144,
+    tipX: 160,
+    tipY: 80,
+    headEndX: 174,
+    headEndY: 22,
+    spikeCount: 10,
+    scale: 1.02,
+    depthOpacity: 0.72,
+  },
+];
+
+const DESKTOP_LEFT_WHEAT_FRONT: WheatSpec[] = [
+  {
+    id: "dlw-front-1",
+    baseX: 48,
+    baseY: 215,
+    ctrlX: 54,
+    ctrlY: 156,
+    tipX: 68,
+    tipY: 100,
+    headEndX: 80,
+    headEndY: 48,
+    spikeCount: 9,
+    scale: 0.92,
+    depthOpacity: 0.86,
+  },
+  {
+    id: "dlw-front-2",
+    baseX: 282,
+    baseY: 215,
+    ctrlX: 290,
+    ctrlY: 148,
+    tipX: 306,
+    tipY: 88,
+    headEndX: 318,
+    headEndY: 34,
+    spikeCount: 10,
+    scale: 0.96,
+    depthOpacity: 0.86,
+  },
+];
+
+const DESKTOP_RIGHT_WHEAT_BACK: WheatSpec[] = [
+  {
+    id: "drw-back-1",
+    baseX: 44,
+    baseY: 215,
+    ctrlX: 50,
+    ctrlY: 154,
+    tipX: 66,
+    tipY: 96,
+    headEndX: 78,
+    headEndY: 44,
+    spikeCount: 9,
+    scale: 0.92,
+    depthOpacity: 0.72,
+  },
+];
+
+const DESKTOP_RIGHT_WHEAT_FRONT: WheatSpec[] = [
+  {
+    id: "drw-front-1",
+    baseX: 152,
+    baseY: 215,
+    ctrlX: 160,
+    ctrlY: 152,
+    tipX: 174,
+    tipY: 96,
+    headEndX: 186,
+    headEndY: 44,
+    spikeCount: 9,
+    scale: 0.9,
+    depthOpacity: 0.84,
+  },
+  {
+    id: "drw-front-2",
+    baseX: 264,
+    baseY: 215,
+    ctrlX: 272,
+    ctrlY: 140,
+    tipX: 288,
+    tipY: 76,
+    headEndX: 302,
+    headEndY: 18,
+    spikeCount: 11,
+    scale: 1.04,
+    depthOpacity: 0.86,
+  },
+];
+
+// Subtle distant low meadow wheat tufts emerging behind back grass & rolling hay bale (z-[1])
+const MEADOW_HORIZON_WHEAT: Array<{
+  posClass: string;
+  spec: WheatSpec;
+}> = [
+  {
+    posClass: "left-[24%]",
+    spec: {
+      id: "mhw-1",
+      baseX: 28,
+      baseY: 120,
+      ctrlX: 32,
+      ctrlY: 84,
+      tipX: 40,
+      tipY: 50,
+      headEndX: 48,
+      headEndY: 16,
+      spikeCount: 9,
+      scale: 0.72,
+      depthOpacity: 0.52,
+    },
+  },
+  {
+    posClass: "left-[29%]",
+    spec: {
+      id: "mhw-2",
+      baseX: 34,
+      baseY: 120,
+      ctrlX: 38,
+      ctrlY: 88,
+      tipX: 45,
+      tipY: 58,
+      headEndX: 52,
+      headEndY: 28,
+      spikeCount: 8,
+      scale: 0.64,
+      depthOpacity: 0.46,
+    },
+  },
+  {
+    posClass: "right-[26%]",
+    spec: {
+      id: "mhw-3",
+      baseX: 30,
+      baseY: 120,
+      ctrlX: 34,
+      ctrlY: 82,
+      tipX: 42,
+      tipY: 48,
+      headEndX: 50,
+      headEndY: 15,
+      spikeCount: 9,
+      scale: 0.7,
+      depthOpacity: 0.5,
+    },
+  },
+];
+
+// Desktop Short Pulse/Legume Foreground Layer (95px-135px inside h-[135px], roots at y = 145)
+const DESKTOP_LEFT_PULSE: PulseSpec[] = [
+  {
+    id: "dlpu-1",
+    baseX: 26,
+    baseY: 145,
+    ctrlX: 30,
+    ctrlY: 100,
+    topX: 42,
+    topY: 42,
+    scale: 0.95,
+    depthOpacity: 0.94,
+  },
+  {
+    id: "dlpu-2",
+    baseX: 236,
+    baseY: 145,
+    ctrlX: 242,
+    ctrlY: 94,
+    topX: 258,
+    topY: 28,
+    scale: 1.04,
+    depthOpacity: 0.94,
+  },
+];
+
+const DESKTOP_RIGHT_PULSE: PulseSpec[] = [
+  {
+    id: "drpu-1",
+    baseX: 148,
+    baseY: 145,
+    ctrlX: 154,
+    ctrlY: 98,
+    topX: 168,
+    topY: 36,
+    scale: 1.02,
+    depthOpacity: 0.94,
+  },
+  {
+    id: "drpu-2",
+    baseX: 308,
+    baseY: 145,
+    ctrlX: 312,
+    ctrlY: 104,
+    topX: 324,
+    topY: 48,
+    scale: 0.92,
+    depthOpacity: 0.94,
+  },
+];
+
+// Mobile 3-Tier Mixed Clusters (2-3 mixed-height stalks per side, roots at viewBoxHeight + 10)
+const MOBILE_LEFT_PADDY: PaddyStalkGeometry[] = [
+  buildPaddyStalkGeometry({
+    id: "mlp-1",
+    stem: [
+      { x: 52, y: 155 },
+      { x: 56, y: 118 },
+      { x: 66, y: 84 },
+      { x: 80, y: 48 },
+    ],
+    rachis: [
+      { x: 80, y: 48 },
+      { x: 96, y: 24 },
+      { x: 116, y: 26 },
+      { x: 130, y: 48 },
+    ],
+    secondaryTs: [0.34, 0.68],
+    grainScale: 0.56,
+    tone: "primary",
+    leafOffsets: [
+      { t: 0.42, dx: 28, dy: -34, ctrlDx: 16, ctrlDy: -20 },
+      { t: 0.68, dx: -24, dy: -30, ctrlDx: -14, ctrlDy: -18 },
+    ],
+  }),
+];
+
+const MOBILE_RIGHT_PADDY: PaddyStalkGeometry[] = [
+  buildPaddyStalkGeometry({
+    id: "mrp-1",
+    stem: [
+      { x: 80, y: 155 },
+      { x: 84, y: 116 },
+      { x: 94, y: 80 },
+      { x: 108, y: 44 },
+    ],
+    rachis: [
+      { x: 108, y: 44 },
+      { x: 120, y: 22 },
+      { x: 136, y: 26 },
+      { x: 142, y: 48 },
+    ],
+    secondaryTs: [0.36, 0.7],
+    grainScale: 0.56,
+    tone: "primary",
+    leafOffsets: [
+      { t: 0.4, dx: -26, dy: -32, ctrlDx: -15, ctrlDy: -18 },
+      { t: 0.66, dx: 24, dy: -28, ctrlDx: 14, ctrlDy: -16 },
+    ],
+  }),
+];
+
+const MOBILE_LEFT_WHEAT: WheatSpec[] = [
+  {
+    id: "mlw-1",
+    baseX: 96,
+    baseY: 120,
+    ctrlX: 102,
+    ctrlY: 82,
+    tipX: 112,
+    tipY: 46,
+    headEndX: 121,
+    headEndY: 14,
+    spikeCount: 9,
+    scale: 0.66,
+    depthOpacity: 0.84,
+  },
+];
+
+const MOBILE_RIGHT_WHEAT: WheatSpec[] = [
+  {
+    id: "mrw-1",
+    baseX: 38,
+    baseY: 120,
+    ctrlX: 43,
+    ctrlY: 82,
+    tipX: 52,
+    tipY: 46,
+    headEndX: 61,
+    headEndY: 15,
+    spikeCount: 9,
+    scale: 0.66,
+    depthOpacity: 0.84,
+  },
+];
+
+const MOBILE_LEFT_PULSE: PulseSpec[] = [
+  {
+    id: "mlpu-1",
+    baseX: 22,
+    baseY: 90,
+    ctrlX: 25,
+    ctrlY: 60,
+    topX: 34,
+    topY: 22,
+    scale: 0.68,
+    depthOpacity: 0.94,
+  },
+];
+
+const MOBILE_RIGHT_PULSE: PulseSpec[] = [
+  {
+    id: "mrpu-1",
+    baseX: 112,
+    baseY: 90,
+    ctrlX: 115,
+    ctrlY: 60,
+    topX: 122,
+    topY: 24,
+    scale: 0.68,
+    depthOpacity: 0.94,
+  },
+];
+
+function PaddyStalkSvg({
+  stalk,
+  isDark,
+  stemWidth = 2.1,
+  groupOpacity = 0.94,
+}: {
+  stalk: PaddyStalkGeometry;
+  isDark: boolean;
+  stemWidth?: number;
+  groupOpacity?: number;
+}) {
+  const stemColor = isDark
+    ? stalk.tone === "primary"
+      ? "#2F5446"
+      : "#244237"
+    : stalk.tone === "primary"
+      ? "#8EB89E"
+      : "#A6CBB4";
+
+  const rachisColor = isDark ? "#827254" : "#BBA778";
+
+  const getGrainFill = (depth: "highlight" | "mid" | "shadow") => {
+    if (isDark) {
+      if (depth === "highlight") return "#9C8B69";
+      if (depth === "shadow") return "#63563E";
+      return "#827254";
+    }
+    if (depth === "highlight") return "#E3D5AE";
+    if (depth === "shadow") return "#BBA778";
+    return "#D6C496";
+  };
+
+  return (
+    <g opacity={groupOpacity}>
+      <path
+        d={stalk.stemD}
+        stroke={stemColor}
+        strokeWidth={stemWidth}
+        strokeLinecap="round"
+      />
+      {stalk.leafDs.map((leafD, i) => (
+        <path
+          key={i}
+          d={leafD}
+          fill={stemColor}
+          opacity={stalk.tone === "primary" ? 0.85 : 0.78}
+        />
+      ))}
+      <path
+        d={stalk.rachisD}
+        stroke={rachisColor}
+        strokeWidth={Math.max(1.2, stemWidth * 0.72)}
+        strokeLinecap="round"
+      />
+      {stalk.branchDs.map((branchD, i) => (
+        <path
+          key={i}
+          d={branchD}
+          stroke={rachisColor}
+          strokeWidth={Math.max(1, stemWidth * 0.54)}
+          strokeLinecap="round"
+          opacity="0.92"
+        />
+      ))}
+      {stalk.grains.map((g, i) => (
+        <path
+          key={i}
+          d={grainTeardropPath(g.rx, g.ry)}
+          transform={`translate(${g.x.toFixed(1)} ${g.y.toFixed(1)}) rotate(${g.angleDeg.toFixed(1)})`}
+          fill={getGrainFill(g.depth)}
+          opacity={g.depth === "shadow" ? 0.88 : 0.96}
+        />
+      ))}
+    </g>
+  );
+}
+
+function evalQuad(
+  x0: number,
+  y0: number,
+  cx: number,
+  cy: number,
+  x1: number,
+  y1: number,
+  t: number
+) {
+  const u = 1 - t;
+  return {
+    x: u * u * x0 + 2 * u * t * cx + t * t * x1,
+    y: u * u * y0 + 2 * u * t * cy + t * t * y1,
+  };
+}
+
+function WheatStalkSvg({
+  spec,
+  isDark,
+}: {
+  spec: WheatSpec;
+  isDark: boolean;
+}) {
+  const s = spec.scale ?? 1;
+  const stemMain = isDark ? "#2F5446" : "#8EB89E";
+  const stemDark = isDark ? "#244237" : "#A6CBB4";
+  const headMain = isDark ? "#827254" : "#D6C496";
+  const headLight = isDark ? "#9C8B69" : "#E3D5AE";
+  const seamColor = isDark ? "#63563E" : "#BBA778";
+  const awnColor = isDark ? "#827254" : "#BBA778";
+
+  // Exact culm nodes for 2 flush clasping blade leaves
+  const leafNodeA = evalQuad(
+    spec.baseX,
+    spec.baseY,
+    spec.ctrlX,
+    spec.ctrlY,
+    spec.tipX,
+    spec.tipY,
+    0.38
+  );
+  const leafNodeB = evalQuad(
+    spec.baseX,
+    spec.baseY,
+    spec.ctrlX,
+    spec.ctrlY,
+    spec.tipX,
+    spec.tipY,
+    0.68
+  );
+
+  // Braided stacked wheat kernels (8-12 alternating interlocking grains tapering to apex)
+  const spikes = Array.from({ length: spec.spikeCount }, (_, i) => {
+    const t = i / Math.max(1, spec.spikeCount - 0.5);
+    const taper = 1 - t * 0.46;
+    const x = spec.tipX + (spec.headEndX - spec.tipX) * t;
+    const y = spec.tipY + (spec.headEndY - spec.tipY) * t;
+    const side = i % 2 === 0 ? -1 : 1;
+    const w = 7.4 * s * taper;
+    const h = 12.6 * s * taper;
+    const awnLen = (11 + (i % 3) * 2.5) * s * taper;
+    return { x, y, side, w, h, awnLen, highlight: i % 2 === 1 };
+  });
+
+  return (
+    <g opacity={spec.depthOpacity ?? 0.86}>
+      {/* Sturdy gently arching wheat culm rooted inside solid ground band */}
+      <path
+        d={`M ${spec.baseX} ${spec.baseY} Q ${spec.ctrlX} ${spec.ctrlY}, ${spec.tipX} ${spec.tipY}`}
+        stroke={stemMain}
+        strokeWidth={Math.max(1.5, 2.05 * s)}
+        strokeLinecap="round"
+      />
+
+      {/* Two slender clasping blade leaves emerging flush from culm nodes */}
+      <path
+        d={`M ${leafNodeA.x.toFixed(1)} ${leafNodeA.y.toFixed(1)} Q ${(
+          leafNodeA.x +
+          20 * s
+        ).toFixed(1)} ${(leafNodeA.y - 16 * s).toFixed(1)}, ${(
+          leafNodeA.x +
+          34 * s
+        ).toFixed(1)} ${(leafNodeA.y - 38 * s).toFixed(1)} Q ${(
+          leafNodeA.x +
+          14 * s
+        ).toFixed(1)} ${(leafNodeA.y - 18 * s).toFixed(1)}, ${(
+          leafNodeA.x -
+          0.8 * s
+        ).toFixed(1)} ${(leafNodeA.y - 7 * s).toFixed(1)} Z`}
+        fill={stemDark}
+        opacity="0.86"
+      />
+      <path
+        d={`M ${leafNodeB.x.toFixed(1)} ${leafNodeB.y.toFixed(1)} Q ${(
+          leafNodeB.x -
+          18 * s
+        ).toFixed(1)} ${(leafNodeB.y - 14 * s).toFixed(1)}, ${(
+          leafNodeB.x -
+          27 * s
+        ).toFixed(1)} ${(leafNodeB.y - 34 * s).toFixed(1)} Q ${(
+          leafNodeB.x -
+          11 * s
+        ).toFixed(1)} ${(leafNodeB.y - 16 * s).toFixed(1)}, ${(
+          leafNodeB.x +
+          0.8 * s
+        ).toFixed(1)} ${(leafNodeB.y - 6 * s).toFixed(1)} Z`}
+        fill={stemMain}
+        opacity="0.82"
+      />
+
+      {/* Central wheat spike rachis from exact culm tip to head apex */}
+      <path
+        d={`M ${spec.tipX} ${spec.tipY} Q ${(
+          (spec.tipX + spec.headEndX) * 0.5 -
+          1.5 * s
+        ).toFixed(1)} ${((spec.tipY + spec.headEndY) * 0.5).toFixed(1)}, ${
+          spec.headEndX
+        } ${spec.headEndY}`}
+        stroke={seamColor}
+        strokeWidth={Math.max(1.25, 1.7 * s)}
+        strokeLinecap="round"
+      />
+
+      {/* Tightly interlocking herringbone/braided golden kernels + wind-curved awns */}
+      {spikes.map((sp, i) => {
+        const tipKx = sp.x + sp.side * sp.w * 0.42 + 1.4 * s;
+        const tipKy = sp.y - sp.h;
+        return (
+          <g key={i}>
+            <path
+              d={`M ${sp.x.toFixed(1)} ${sp.y.toFixed(1)} C ${(
+                sp.x +
+                sp.side * sp.w * 1.15
+              ).toFixed(1)} ${(sp.y - sp.h * 0.18).toFixed(1)}, ${(
+                sp.x +
+                sp.side * sp.w * 1.12
+              ).toFixed(1)} ${(sp.y - sp.h * 0.74).toFixed(
+                1
+              )}, ${tipKx.toFixed(1)} ${tipKy.toFixed(1)} C ${(
+                sp.x +
+                sp.side * 1.2
+              ).toFixed(1)} ${(sp.y - sp.h * 0.62).toFixed(1)}, ${(
+                sp.x -
+                sp.side * 0.5
+              ).toFixed(1)} ${(sp.y - sp.h * 0.24).toFixed(1)}, ${sp.x.toFixed(
+                1
+              )} ${sp.y.toFixed(1)} Z`}
+              fill={sp.highlight ? headLight : headMain}
+              stroke={seamColor}
+              strokeWidth={Math.max(0.65, 0.85 * s)}
+              strokeLinejoin="round"
+            />
+            {/* Delicate curved wheat awn sweeping gently with the left->right wind */}
+            <path
+              d={`M ${tipKx.toFixed(1)} ${tipKy.toFixed(1)} Q ${(
+                tipKx +
+                sp.side * 3.5 * s +
+                4.2 * s
+              ).toFixed(1)} ${(tipKy - sp.awnLen * 0.55).toFixed(1)}, ${(
+                tipKx +
+                sp.side * 4.5 * s +
+                7.2 * s
+              ).toFixed(1)} ${(tipKy - sp.awnLen).toFixed(1)}`}
+              stroke={awnColor}
+              strokeWidth={Math.max(0.6, 0.78 * s)}
+              strokeLinecap="round"
+              opacity="0.78"
+            />
+          </g>
+        );
+      })}
+
+      {/* Apical crown awns at the wheat ear tip */}
+      <path
+        d={`M ${spec.headEndX} ${spec.headEndY} Q ${(
+          spec.headEndX +
+          3.5 * s
+        ).toFixed(1)} ${(spec.headEndY - 8 * s).toFixed(1)}, ${(
+          spec.headEndX +
+          6.5 * s
+        ).toFixed(1)} ${(spec.headEndY - 14 * s).toFixed(1)} M ${
+          spec.headEndX
+        } ${spec.headEndY} Q ${(spec.headEndX + 1.2 * s).toFixed(1)} ${(
+          spec.headEndY -
+          7 * s
+        ).toFixed(1)}, ${(spec.headEndX + 2.5 * s).toFixed(1)} ${(
+          spec.headEndY -
+          13 * s
+        ).toFixed(1)}`}
+        stroke={awnColor}
+        strokeWidth={Math.max(0.6, 0.78 * s)}
+        strokeLinecap="round"
+        opacity="0.78"
+      />
+    </g>
+  );
+}
+
+function PulseSprigSvg({
+  spec,
+  isDark,
+}: {
+  spec: PulseSpec;
+  isDark: boolean;
+}) {
+  const s = spec.scale ?? 1;
+  const stemColor = isDark ? "#244237" : "#8EB89E";
+  const leafColor = isDark ? "#2F5446" : "#A6CBB4";
+  const podColor = isDark ? "#9C8B69" : "#D6C496";
+
+  const midX = (spec.baseX + spec.topX) * 0.5;
+  const midY = (spec.baseY + spec.topY) * 0.5;
+  const upperX = spec.baseX * 0.25 + spec.topX * 0.75;
+  const upperY = spec.baseY * 0.25 + spec.topY * 0.75;
+
+  return (
+    <g opacity={spec.depthOpacity ?? 0.94}>
+      <path
+        d={`M ${spec.baseX} ${spec.baseY} Q ${spec.ctrlX} ${spec.ctrlY}, ${spec.topX} ${spec.topY}`}
+        stroke={stemColor}
+        strokeWidth={Math.max(1.4, 1.8 * s)}
+        strokeLinecap="round"
+      />
+      {/* Mid-stem branching leaf twig */}
+      <path
+        d={`M ${midX.toFixed(1)} ${midY.toFixed(1)} Q ${(
+          midX +
+          14 * s
+        ).toFixed(1)} ${(midY - 8 * s).toFixed(1)}, ${(midX + 24 * s).toFixed(
+          1
+        )} ${(midY - 18 * s).toFixed(1)}`}
+        stroke={stemColor}
+        strokeWidth={Math.max(1.1, 1.35 * s)}
+        strokeLinecap="round"
+      />
+      {/* Delicate rounded legume leaflet pairs */}
+      <ellipse
+        cx={midX + 16 * s}
+        cy={midY - 12 * s}
+        rx={6.5 * s}
+        ry={4.2 * s}
+        transform={`rotate(-26 ${(midX + 16 * s).toFixed(1)} ${(
+          midY -
+          12 * s
+        ).toFixed(1)})`}
+        fill={leafColor}
+        opacity="0.88"
+      />
+      <ellipse
+        cx={midX + 25 * s}
+        cy={midY - 18 * s}
+        rx={6 * s}
+        ry={4 * s}
+        transform={`rotate(-18 ${(midX + 25 * s).toFixed(1)} ${(
+          midY -
+          18 * s
+        ).toFixed(1)})`}
+        fill={leafColor}
+        opacity="0.92"
+      />
+      <ellipse
+        cx={upperX - 11 * s}
+        cy={upperY - 6 * s}
+        rx={6.5 * s}
+        ry={4.2 * s}
+        transform={`rotate(24 ${(upperX - 11 * s).toFixed(1)} ${(
+          upperY -
+          6 * s
+        ).toFixed(1)})`}
+        fill={leafColor}
+        opacity="0.9"
+      />
+      <ellipse
+        cx={spec.topX + 4 * s}
+        cy={spec.topY - 4 * s}
+        rx={5.5 * s}
+        ry={3.8 * s}
+        transform={`rotate(-32 ${(spec.topX + 4 * s).toFixed(1)} ${(
+          spec.topY -
+          4 * s
+        ).toFixed(1)})`}
+        fill={leafColor}
+        opacity="0.94"
+      />
+      {/* Tiny hanging pulse/legume pods tucked near upper node */}
+      <path
+        d={`M ${(upperX + 2 * s).toFixed(1)} ${(upperY + 1 * s).toFixed(
+          1
+        )} C ${(upperX + 10 * s).toFixed(1)} ${(upperY + 7 * s).toFixed(
+          1
+        )}, ${(upperX + 13 * s).toFixed(1)} ${(upperY + 17 * s).toFixed(
+          1
+        )}, ${(upperX + 8 * s).toFixed(1)} ${(upperY + 23 * s).toFixed(
+          1
+        )} C ${(upperX + 4 * s).toFixed(1)} ${(upperY + 15 * s).toFixed(
+          1
+        )}, ${(upperX + 2 * s).toFixed(1)} ${(upperY + 8 * s).toFixed(1)}, ${(
+          upperX +
+          2 * s
+        ).toFixed(1)} ${(upperY + 1 * s).toFixed(1)} Z`}
+        fill={podColor}
+        opacity="0.92"
+      />
+      <path
+        d={`M ${(midX - 2 * s).toFixed(1)} ${(midY + 6 * s).toFixed(1)} C ${(
+          midX -
+          10 * s
+        ).toFixed(1)} ${(midY + 12 * s).toFixed(1)}, ${(midX - 12 * s).toFixed(
+          1
+        )} ${(midY + 21 * s).toFixed(1)}, ${(midX - 7 * s).toFixed(1)} ${(
+          midY +
+          26 * s
+        ).toFixed(1)} C ${(midX - 3 * s).toFixed(1)} ${(midY + 19 * s).toFixed(
+          1
+        )}, ${(midX - 2 * s).toFixed(1)} ${(midY + 12 * s).toFixed(1)}, ${(
+          midX -
+          2 * s
+        ).toFixed(1)} ${(midY + 6 * s).toFixed(1)} Z`}
+        fill={podColor}
+        opacity="0.88"
+      />
+    </g>
+  );
+}
+
+const CelestialSky = React.memo(function CelestialSky({
+  isDark,
+}: {
+  isDark: boolean;
+}) {
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
+  const lunar = useMemo(
+    () => (isClient ? getLunarPhaseInfo(new Date()) : INITIAL_LUNAR_INFO),
+    [isClient]
+  );
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-[1] overflow-hidden select-none"
+    >
+      {/* Light Mode: Zero-Cost Soft Radial-Gradient Golden Sun (650ms GPU rise/set) */}
+      <div
+        style={{
+          transform: isDark
+            ? "translate3d(0, -16px, 0) scale(0.9)"
+            : "translate3d(0, 0, 0) scale(1)",
+        }}
+        className={`absolute right-2 top-2 flex h-44 w-44 items-center justify-center transition-[opacity,transform] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] sm:right-8 sm:top-4 sm:h-64 sm:w-64 lg:right-12 lg:top-5 ${
+          isDark ? "pointer-events-none opacity-0" : "opacity-100"
+        }`}
+      >
+        <div
+          style={{
+            background:
+              "radial-gradient(circle, rgba(253,224,71,0.42) 0%, rgba(251,191,36,0.22) 38%, rgba(245,158,11,0.06) 66%, transparent 80%)",
+          }}
+          className="animate-celestial-breathe absolute h-44 w-44 rounded-full sm:h-64 sm:w-64"
+        />
+        <div
+          style={{
+            background:
+              "radial-gradient(circle, rgba(255,251,235,0.92) 0%, rgba(253,230,138,0.72) 42%, rgba(245,158,11,0.22) 68%, transparent 100%)",
+          }}
+          className="absolute h-24 w-24 rounded-full sm:h-36 sm:w-36"
+        />
+        <svg
+          viewBox="0 0 120 120"
+          className="animate-sun-rays-drift absolute h-32 w-32 opacity-30 sm:h-48 sm:w-48"
+        >
+          <g
+            stroke="#F59E0B"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            opacity="0.42"
+          >
+            <line x1="60" y1="6" x2="60" y2="18" />
+            <line x1="60" y1="102" x2="60" y2="114" />
+            <line x1="6" y1="60" x2="18" y2="60" />
+            <line x1="102" y1="60" x2="114" y2="60" />
+            <line x1="22" y1="22" x2="31" y2="31" />
+            <line x1="89" y1="89" x2="98" y2="98" />
+            <line x1="98" y1="22" x2="89" y2="31" />
+            <line x1="31" y1="89" x2="22" y2="98" />
+          </g>
+        </svg>
+      </div>
+
+      {/* Dark Mode: Real Lunar-Phase Moon with Zero-Cost Radial Halo & 5 Opacity-Only Stars (650ms GPU rise/set) */}
+      <div
+        style={{
+          transform: isDark
+            ? "translate3d(0, 0, 0) scale(1)"
+            : "translate3d(0, 16px, 0) scale(0.95)",
+        }}
+        className={`absolute inset-0 transition-[opacity,transform] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isDark ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      >
+        {CELESTIAL_STARS.map((star) => (
+          <span
+            key={star.id}
+            style={{ top: star.top, right: star.right, animationDelay: star.delay }}
+            className={`animate-star-twinkle absolute rounded-full bg-slate-100/80 ${star.size}`}
+          />
+        ))}
+
+        <div className="absolute right-3 top-3 flex h-40 w-40 items-center justify-center sm:right-9 sm:top-5 sm:h-56 sm:w-56 lg:right-14 lg:top-6">
+          <div
+            style={{
+              background:
+                "radial-gradient(circle, rgba(186,230,253,0.22) 0%, rgba(148,163,184,0.10) 42%, transparent 74%)",
+            }}
+            className="animate-celestial-breathe absolute h-40 w-40 rounded-full sm:h-56 sm:w-56"
+          />
+          <svg
+            viewBox="0 0 100 100"
+            className="relative h-20 w-20 blur-[1.5px] sm:h-28 sm:w-28"
+            role="presentation"
+          >
+            <defs>
+              <radialGradient id="lunarLitGrad" cx="42%" cy="38%" r="65%">
+                <stop offset="0%" stopColor="#F8FAFC" stopOpacity="0.90" />
+                <stop offset="60%" stopColor="#E2E8F0" stopOpacity="0.74" />
+                <stop offset="100%" stopColor="#CBD5E1" stopOpacity="0.58" />
+              </radialGradient>
+              <clipPath id="lunarLitClip">
+                {lunar.litPathD ? (
+                  <path d={lunar.litPathD} />
+                ) : (
+                  <circle cx="50" cy="50" r="0" />
+                )}
+              </clipPath>
+            </defs>
+
+            <circle
+              cx="50"
+              cy="50"
+              r="36"
+              fill="rgba(148, 163, 184, 0.11)"
+              stroke="rgba(226, 232, 240, 0.14)"
+              strokeWidth="0.8"
+            />
+
+            {lunar.litPathD && (
+              <>
+                <path d={lunar.litPathD} fill="url(#lunarLitGrad)" />
+                <g clipPath="url(#lunarLitClip)" opacity="0.22">
+                  <circle cx="42" cy="40" r="8" fill="#64748B" />
+                  <circle cx="58" cy="48" r="6.5" fill="#64748B" />
+                  <circle cx="48" cy="61" r="5" fill="#64748B" />
+                </g>
+              </>
+            )}
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+});
 
 export const AgriMotionBackground = React.memo(function AgriMotionBackground({
   fullViewport = false,
 }: AgriMotionBackgroundProps) {
+  const { weather, theme } = useApp();
+  const isDark = theme === "dark";
+  const windKmh = weather?.windKmh ?? 9;
+
+  const breezeDuration =
+    windKmh < 6 ? "6.2s" : windKmh > 16 ? "3.2s" : "4.4s";
+
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-0 z-0 overflow-hidden select-none ${
-        fullViewport ? "" : "md:left-[var(--sidebar-width,256px)]"
+      style={{ "--breeze-duration": breezeDuration } as React.CSSProperties}
+      className={`pointer-events-none fixed inset-0 z-0 h-full w-full overflow-hidden select-none [contain:strict] [isolation:isolate] [transform:translateZ(0)] ${
+        fullViewport ? "" : "md:left-[var(--sidebar-width,256px)] md:w-auto"
       }`}
     >
-      {/* Mobile / Tablet (< lg): Static lightweight corner accents (zero animation lag) */}
-      <div className="lg:hidden">
-        <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-300/20 blur-2xl dark:bg-emerald-500/10" />
-        <div className="absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-teal-200/20 blur-2xl dark:bg-teal-500/10" />
-        <svg
-          viewBox="0 0 120 120"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="absolute right-2 top-20 h-24 w-24 text-[#059669] opacity-[0.14] dark:text-[#34D399] dark:opacity-[0.12]"
-        >
-          <path
-            d="M84 98C81 74 71 53 50 36"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
+      {/* Cross-fading Light Sky & Balanced Lifted Dark Night Sky (500ms GPU opacity) */}
+      <div
+        style={{
+          background:
+            "linear-gradient(180deg, #EAF4EE 0%, #E8F3EC 55%, #E3F1E8 100%)",
+        }}
+        className={`pointer-events-none absolute inset-0 z-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isDark ? "opacity-0" : "opacity-100"
+        }`}
+      />
+      <div
+        style={{
+          background:
+            "radial-gradient(circle at 86% 10%, rgba(148, 197, 232, 0.09) 0%, transparent 52%), linear-gradient(180deg, #0B151E 0%, #0F1E28 55%, #142930 100%)",
+        }}
+        className={`pointer-events-none absolute inset-0 z-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isDark ? "opacity-100" : "opacity-0"
+        }`}
+      />
+
+      {/* Theme-Triggered Sun (Light) & Real Lunar-Phase Moon (Dark) */}
+      <CelestialSky isDark={isDark} />
+
+      {/* Visible Flowing Breeze Ribbons & Drifting Motes Across Both Mobile & Desktop (z-[1]) */}
+      <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden">
+        {BREEZE_RIBBONS.map((ribbon) => (
+          <div
+            key={ribbon.id}
+            style={
+              {
+                top: ribbon.top,
+                left: 0,
+                "--ribbon-duration": ribbon.duration,
+                animationDelay: ribbon.delay,
+              } as React.CSSProperties
+            }
+            className={`animate-breeze-ribbon pointer-events-none absolute ${ribbon.widthClass}`}
+          >
+            <svg
+              viewBox="0 0 300 38"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              style={{
+                opacity: isDark ? ribbon.darkOpacity : ribbon.lightOpacity,
+              }}
+              className="h-9 w-full overflow-visible"
+            >
+              <defs>
+                <linearGradient
+                  id={`ribbon-grad-${ribbon.id}`}
+                  x1="0"
+                  y1="0"
+                  x2="1"
+                  y2="0"
+                >
+                  <stop
+                    offset="0%"
+                    stopColor={isDark ? ribbon.darkColor : ribbon.lightColor}
+                    stopOpacity="0"
+                  />
+                  <stop
+                    offset="22%"
+                    stopColor={isDark ? ribbon.darkColor : ribbon.lightColor}
+                    stopOpacity="1"
+                  />
+                  <stop
+                    offset="78%"
+                    stopColor={isDark ? ribbon.darkColor : ribbon.lightColor}
+                    stopOpacity="1"
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor={isDark ? ribbon.darkColor : ribbon.lightColor}
+                    stopOpacity="0"
+                  />
+                </linearGradient>
+              </defs>
+              <path
+                d={ribbon.pathD}
+                stroke={`url(#ribbon-grad-${ribbon.id})`}
+                strokeWidth={ribbon.strokeWidth}
+                strokeLinecap="round"
+              />
+              <path
+                d={ribbon.accentD}
+                stroke={`url(#ribbon-grad-${ribbon.id})`}
+                strokeWidth={Math.max(1.05, ribbon.strokeWidth * 0.65)}
+                strokeLinecap="round"
+                opacity="0.72"
+              />
+            </svg>
+          </div>
+        ))}
+
+        {/* 4 Faint Drifting Pollen & Straw Motes */}
+        {WIND_MOTES.map((mote) => (
+          <span
+            key={mote.id}
+            style={
+              {
+                top: mote.top,
+                left: 0,
+                "--mote-duration": mote.duration,
+                animationDelay: mote.delay,
+              } as React.CSSProperties
+            }
+            className={`animate-wind-mote pointer-events-none absolute rounded-full ${
+              mote.sizeClass
+            } ${
+              mote.tone === "gold"
+                ? "bg-[#D6C496] opacity-30 dark:bg-[#9C8B69] dark:opacity-35"
+                : "bg-[#8EB89E] opacity-25 dark:bg-[#8CD8C4] dark:opacity-30"
+            }`}
           />
-          <path
-            d="M52 38C30 37 16 25 14 9C33 10 47 21 52 38Z"
-            fill="currentColor"
-            opacity="0.7"
-          />
-          <path
-            d="M66 56C68 35 81 22 97 19C96 38 83 51 66 56Z"
-            fill="currentColor"
-            opacity="0.6"
-          />
-        </svg>
-        {/* Lightweight static low-grass + solid static ground on mobile/tablet (< lg) */}
-        <svg
-          viewBox="0 0 1440 44"
-          preserveAspectRatio="none"
-          fill="none"
-          className="absolute bottom-0 left-0 right-0 z-[1] h-8 w-full text-[#059669] opacity-[0.18] dark:text-[#34D399] dark:opacity-[0.12]"
-        >
-          <path d={GRASS_FRONT_BLADES} fill="currentColor" />
-        </svg>
-        <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-[2] h-[14px] border-b-[3px] border-emerald-950/25 bg-gradient-to-t from-emerald-900/25 via-emerald-800/15 to-transparent dark:border-emerald-400/20 dark:from-emerald-950/60 dark:via-emerald-900/25 dark:to-transparent" />
+        ))}
       </div>
 
-      {/* Desktop (lg+): Unified left-to-right wind, connected crops & cylindrical rolling hay bale */}
-      <div className="hidden lg:block">
-        {/* 1. Ambient Organic Light Mesh */}
-        <div className="animate-orb-a absolute -left-20 top-10 h-[440px] w-[440px] rounded-full bg-emerald-300/28 blur-3xl dark:bg-emerald-500/10" />
-        <div className="animate-orb-b absolute -bottom-28 left-1/3 h-[460px] w-[460px] rounded-full bg-teal-200/28 blur-3xl dark:bg-teal-500/10" />
-        <div className="animate-orb-c absolute -right-24 top-1/4 h-[420px] w-[420px] rounded-full bg-amber-200/25 blur-3xl dark:bg-teal-400/8" />
+      {/* Mobile / Tablet (< lg): Calm Pastel/Muted Botanical Clusters (scaled slim, ambient opacity) */}
+      <div
+        className={`lg:hidden ${
+          fullViewport
+            ? "opacity-[0.38] dark:opacity-[0.42]"
+            : "opacity-[0.24] dark:opacity-[0.34]"
+        }`}
+      >
+        <div
+          style={{
+            background: isDark
+              ? "radial-gradient(circle, rgba(16,185,129,0.08) 0%, transparent 70%)"
+              : "radial-gradient(circle, rgba(110,231,183,0.18) 0%, transparent 70%)",
+          }}
+          className="absolute -right-20 -top-20 h-64 w-64 rounded-full"
+        />
+        <div
+          style={{
+            background: isDark
+              ? "radial-gradient(circle, rgba(20,184,166,0.07) 0%, transparent 70%)"
+              : "radial-gradient(circle, rgba(94,234,212,0.16) 0%, transparent 70%)",
+          }}
+          className="absolute -bottom-24 -left-16 h-64 w-64 rounded-full"
+        />
 
-        {/* 2. Connecting Horizontal Wind Streamlines & Precision Dot Grid */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 origin-bottom">
+          {/* Mobile Bottom-Left (slim 0.58 scale) */}
+          <div className="pointer-events-none absolute bottom-0 left-0 h-[145px] w-[140px] origin-bottom-left scale-[0.58]">
+            <div className="plant-sway-wheat-back pointer-events-none absolute bottom-0 left-0 z-[1] h-[110px] w-[140px]">
+              <svg
+                viewBox="0 0 140 110"
+                overflow="visible"
+                fill="none"
+                className="h-full w-full"
+              >
+                {MOBILE_LEFT_WHEAT.map((spec) => (
+                  <WheatStalkSvg key={spec.id} spec={spec} isDark={isDark} />
+                ))}
+              </svg>
+            </div>
+            <div className="plant-sway-tall pointer-events-none absolute bottom-0 left-0 z-[1] h-[145px] w-[140px]">
+              <svg
+                viewBox="0 0 140 145"
+                overflow="visible"
+                fill="none"
+                className="h-full w-full"
+              >
+                {MOBILE_LEFT_PADDY.map((stalk) => (
+                  <PaddyStalkSvg
+                    key={stalk.id}
+                    stalk={stalk}
+                    isDark={isDark}
+                    stemWidth={2}
+                    groupOpacity={0.94}
+                  />
+                ))}
+              </svg>
+            </div>
+            <div className="plant-sway-short pointer-events-none absolute bottom-0 left-0 z-[1] h-[80px] w-[140px]">
+              <svg
+                viewBox="0 0 140 80"
+                overflow="visible"
+                fill="none"
+                className="h-full w-full"
+              >
+                {MOBILE_LEFT_PULSE.map((spec) => (
+                  <PulseSprigSvg key={spec.id} spec={spec} isDark={isDark} />
+                ))}
+              </svg>
+            </div>
+          </div>
+
+          {/* Mobile Bottom-Right (slim 0.58 scale) */}
+          <div className="pointer-events-none absolute bottom-0 right-0 h-[145px] w-[140px] origin-bottom-right scale-[0.58]">
+            <div className="plant-sway-wheat-back pointer-events-none absolute bottom-0 right-0 z-[1] h-[110px] w-[140px]">
+              <svg
+                viewBox="0 0 140 110"
+                overflow="visible"
+                fill="none"
+                className="h-full w-full"
+              >
+                {MOBILE_RIGHT_WHEAT.map((spec) => (
+                  <WheatStalkSvg key={spec.id} spec={spec} isDark={isDark} />
+                ))}
+              </svg>
+            </div>
+            <div className="plant-sway-tall pointer-events-none absolute bottom-0 right-0 z-[1] h-[145px] w-[140px]">
+              <svg
+                viewBox="0 0 140 145"
+                overflow="visible"
+                fill="none"
+                className="h-full w-full"
+              >
+                {MOBILE_RIGHT_PADDY.map((stalk) => (
+                  <PaddyStalkSvg
+                    key={stalk.id}
+                    stalk={stalk}
+                    isDark={isDark}
+                    stemWidth={2}
+                    groupOpacity={0.94}
+                  />
+                ))}
+              </svg>
+            </div>
+            <div className="plant-sway-short pointer-events-none absolute bottom-0 right-0 z-[1] h-[80px] w-[140px]">
+              <svg
+                viewBox="0 0 140 80"
+                overflow="visible"
+                fill="none"
+                className="h-full w-full"
+              >
+                {MOBILE_RIGHT_PULSE.map((spec) => (
+                  <PulseSprigSvg key={spec.id} spec={spec} isDark={isDark} />
+                ))}
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop (lg+): Soft Radial Sky Washes, Faint Dot Grid & Restrained Interlaced Clusters */}
+      <div className="hidden lg:block">
+        <div
+          style={{
+            background: isDark
+              ? "radial-gradient(circle, rgba(16,185,129,0.10) 0%, transparent 70%)"
+              : "radial-gradient(circle, rgba(110,231,183,0.26) 0%, transparent 70%)",
+          }}
+          className="absolute -left-20 top-10 h-[440px] w-[440px] rounded-full"
+        />
+        <div
+          style={{
+            background: isDark
+              ? "radial-gradient(circle, rgba(20,184,166,0.09) 0%, transparent 70%)"
+              : "radial-gradient(circle, rgba(153,246,228,0.26) 0%, transparent 70%)",
+          }}
+          className="absolute -bottom-28 left-1/3 h-[460px] w-[460px] rounded-full"
+        />
+        <div
+          style={{
+            background: isDark
+              ? "radial-gradient(circle, rgba(45,212,191,0.07) 0%, transparent 70%)"
+              : "radial-gradient(circle, rgba(253,230,138,0.22) 0%, transparent 70%)",
+          }}
+          className="absolute -right-24 top-1/4 h-[420px] w-[420px] rounded-full"
+        />
+
+        {/* Subtle Precision Field Dot Grid */}
         <svg
           viewBox="0 0 1440 900"
+          preserveAspectRatio="none"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          preserveAspectRatio="xMidYMid slice"
-          className="h-full w-full opacity-[0.22] dark:opacity-[0.14]"
+          className="absolute inset-0 h-full w-full opacity-[0.10] dark:opacity-[0.07]"
         >
           <defs>
             <pattern
               id="agri-motion-dot-grid"
-              width="30"
-              height="30"
+              width="34"
+              height="34"
               patternUnits="userSpaceOnUse"
             >
               <circle
                 cx="2"
                 cy="2"
-                r="1.1"
-                className="fill-[#059669] dark:fill-[#34D399]"
+                r="1.15"
+                fill="#8EB89E"
+                className="dark:fill-[#2F5446]"
                 opacity="0.45"
               />
             </pattern>
-            <linearGradient id="windFadeEmerald" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#059669" stopOpacity="0" />
-              <stop offset="22%" stopColor="#059669" stopOpacity="0.9" />
-              <stop offset="78%" stopColor="#0F766E" stopOpacity="0.9" />
-              <stop offset="100%" stopColor="#0F766E" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="windFadeTeal" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#0F766E" stopOpacity="0" />
-              <stop offset="25%" stopColor="#10B981" stopOpacity="0.85" />
-              <stop offset="75%" stopColor="#2DD4BF" stopOpacity="0.85" />
-              <stop offset="100%" stopColor="#2DD4BF" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="windFadeAmber" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#D97706" stopOpacity="0" />
-              <stop offset="25%" stopColor="#D97706" stopOpacity="0.7" />
-              <stop offset="75%" stopColor="#10B981" stopOpacity="0.7" />
-              <stop offset="100%" stopColor="#10B981" stopOpacity="0" />
-            </linearGradient>
           </defs>
-
           <rect width="1440" height="900" fill="url(#agri-motion-dot-grid)" />
-
-          <g fill="none" strokeLinecap="round">
-            <path
-              d="M-60 175 C 240 120, 520 220, 820 155 C 1100 95, 1300 185, 1500 140"
-              stroke="url(#windFadeEmerald)"
-              strokeWidth="1.9"
-              strokeDasharray="14 14"
-              className="animate-stream-flow"
-            />
-            <path
-              d="M-50 365 C 260 315, 540 420, 860 350 C 1140 290, 1320 385, 1510 340"
-              stroke="url(#windFadeTeal)"
-              strokeWidth="1.8"
-              strokeDasharray="10 10"
-              className="animate-stream-flow-slow"
-            />
-            <path
-              d="M-60 565 C 250 515, 550 615, 860 545 C 1140 485, 1330 575, 1510 530"
-              stroke="url(#windFadeEmerald)"
-              strokeWidth="1.7"
-              strokeDasharray="14 14"
-              className="animate-stream-flow"
-            />
-            <path
-              d="M-40 745 C 250 695, 540 790, 850 725 C 1120 670, 1310 755, 1500 715"
-              stroke="url(#windFadeAmber)"
-              strokeWidth="1.6"
-              strokeDasharray="10 10"
-              className="animate-stream-flow-slow"
-            />
-          </g>
         </svg>
 
-        {/* 3. Drifting Breeze Specks & Tiny Leaves */}
-        {WIND_SPECKS.map((sp) => (
-          <div
-            key={sp.id}
-            style={{ top: sp.top, left: 0, animationDelay: sp.delay }}
-            className={`absolute ${
-              sp.variant === "a" ? "animate-wind-speck-a" : "animate-wind-speck-b"
-            } opacity-[0.22] dark:opacity-[0.14]`}
-          >
-            {sp.kind === "leaf" ? (
+        <div
+          className={
+            fullViewport
+              ? "opacity-[0.38] dark:opacity-[0.42]"
+              : "opacity-[0.28] dark:opacity-[0.34]"
+          }
+        >
+          {/* Bottom-Left Interlaced Harvest Cluster (scaled calm 0.82) */}
+          <div className="pointer-events-none absolute bottom-0 left-0 h-[265px] w-[340px] origin-bottom-left scale-[0.82]">
+            <div className="plant-sway-wheat-back pointer-events-none absolute bottom-0 left-0 z-[1] h-[205px] w-[340px]">
               <svg
-                viewBox="0 0 24 24"
-                className="h-3.5 w-3.5 text-[#059669] dark:text-[#34D399]"
-                fill="currentColor"
+                viewBox="0 0 340 205"
+                overflow="visible"
+                fill="none"
+                className="h-full w-full"
               >
-                <path d="M19 4C11 5 6 10 5 18C13 17 18 12 19 4Z" />
+                {DESKTOP_LEFT_WHEAT_BACK.map((spec) => (
+                  <WheatStalkSvg key={spec.id} spec={spec} isDark={isDark} />
+                ))}
               </svg>
-            ) : (
+            </div>
+            <div className="plant-sway-tall pointer-events-none absolute bottom-0 left-0 z-[1] h-[265px] w-[340px]">
               <svg
-                viewBox="0 0 12 12"
-                className="h-2.5 w-2.5 text-[#0F766E] dark:text-[#2DD4BF]"
-                fill="currentColor"
+                viewBox="0 0 340 265"
+                overflow="visible"
+                fill="none"
+                className="h-full w-full"
               >
-                <path d="M6 2 C8.2 2, 10 3.8, 10 6 C10 8.2, 8.2 10, 6 10 C3.8 10, 2 8.2, 2 6 C2 3.8, 3.8 2, 6 2 Z" />
+                {DESKTOP_LEFT_PADDY.map(({ geom, opacity }) => (
+                  <PaddyStalkSvg
+                    key={geom.id}
+                    stalk={geom}
+                    isDark={isDark}
+                    stemWidth={2.1}
+                    groupOpacity={opacity}
+                  />
+                ))}
               </svg>
-            )}
+            </div>
+            <div className="plant-sway-wheat pointer-events-none absolute bottom-0 left-0 z-[1] h-[205px] w-[340px]">
+              <svg
+                viewBox="0 0 340 205"
+                overflow="visible"
+                fill="none"
+                className="h-full w-full"
+              >
+                {DESKTOP_LEFT_WHEAT_FRONT.map((spec) => (
+                  <WheatStalkSvg key={spec.id} spec={spec} isDark={isDark} />
+                ))}
+              </svg>
+            </div>
+            <div className="plant-sway-short pointer-events-none absolute bottom-0 left-0 z-[1] h-[135px] w-[340px]">
+              <svg
+                viewBox="0 0 340 135"
+                overflow="visible"
+                fill="none"
+                className="h-full w-full"
+              >
+                {DESKTOP_LEFT_PULSE.map((spec) => (
+                  <PulseSprigSvg key={spec.id} spec={spec} isDark={isDark} />
+                ))}
+              </svg>
+            </div>
           </div>
-        ))}
 
-        {/* 4. Full-Width Track: 3D Angled Cylindrical Rolling Hay Bale resting cleanly on static ground band */}
-        <div className="pointer-events-none absolute bottom-[6px] left-0 right-0 z-[3] h-28 overflow-hidden">
-          <div className="animate-hay-travel absolute bottom-0 left-0 opacity-[0.42] dark:opacity-[0.26]">
-            {/* Grounded non-rotating contact shadow */}
+          {/* Bottom-Right Interlaced Harvest Cluster (scaled calm 0.82) */}
+          <div className="pointer-events-none absolute bottom-0 right-0 h-[265px] w-[340px] origin-bottom-right scale-[0.82]">
+            <div className="plant-sway-wheat-back pointer-events-none absolute bottom-0 right-0 z-[1] h-[205px] w-[340px]">
+              <svg
+                viewBox="0 0 340 205"
+                overflow="visible"
+                fill="none"
+                className="h-full w-full"
+              >
+                {DESKTOP_RIGHT_WHEAT_BACK.map((spec) => (
+                  <WheatStalkSvg key={spec.id} spec={spec} isDark={isDark} />
+                ))}
+              </svg>
+            </div>
+            <div className="plant-sway-tall pointer-events-none absolute bottom-0 right-0 z-[1] h-[265px] w-[340px]">
+              <svg
+                viewBox="0 0 340 265"
+                overflow="visible"
+                fill="none"
+                className="h-full w-full"
+              >
+                <g
+                  transform="translate(260, -190)"
+                  className="text-[#8EB89E] opacity-[0.45] dark:text-[#2F5446] dark:opacity-[0.5]"
+                >
+                  <g className="animate-radar-ccw">
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="40"
+                      stroke="currentColor"
+                      strokeWidth="1.2"
+                      strokeDasharray="10 8"
+                    />
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="25"
+                      stroke={isDark ? "#827254" : "#BBA778"}
+                      strokeWidth="1"
+                      strokeDasharray="5 5"
+                    />
+                    <path
+                      d="M0 -32 L6 -6 L32 0 L6 6 L0 32 L-6 6 L-32 0 L-6 -6 Z"
+                      stroke="currentColor"
+                      strokeWidth="1.1"
+                    />
+                  </g>
+                </g>
+
+                {DESKTOP_RIGHT_PADDY.map(({ geom, opacity }) => (
+                  <PaddyStalkSvg
+                    key={geom.id}
+                    stalk={geom}
+                    isDark={isDark}
+                    stemWidth={2.1}
+                    groupOpacity={opacity}
+                  />
+                ))}
+              </svg>
+            </div>
+            <div className="plant-sway-wheat pointer-events-none absolute bottom-0 right-0 z-[1] h-[205px] w-[340px]">
+              <svg
+                viewBox="0 0 340 205"
+                overflow="visible"
+                fill="none"
+                className="h-full w-full"
+              >
+                {DESKTOP_RIGHT_WHEAT_FRONT.map((spec) => (
+                  <WheatStalkSvg key={spec.id} spec={spec} isDark={isDark} />
+                ))}
+              </svg>
+            </div>
+            <div className="plant-sway-short pointer-events-none absolute bottom-0 right-0 z-[1] h-[135px] w-[340px]">
+              <svg
+                viewBox="0 0 340 135"
+                overflow="visible"
+                fill="none"
+                className="h-full w-full"
+              >
+                {DESKTOP_RIGHT_PULSE.map((spec) => (
+                  <PulseSprigSvg key={spec.id} spec={spec} isDark={isDark} />
+                ))}
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Calm Theme-Adaptive Meadow Grass, Distant Horizon Wheat Tufts & Muted Slow Rolling Hay Bale */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-[130px] overflow-hidden">
+        {/* Merged Low Meadow Wheat Tufts (z-[1], behind rolling hay bale z-[2] -> calm parallax depth) */}
+        <div
+          className={`hidden lg:block ${
+            fullViewport
+              ? "opacity-[0.38] dark:opacity-[0.42]"
+              : "opacity-[0.28] dark:opacity-[0.34]"
+          }`}
+        >
+          {MEADOW_HORIZON_WHEAT.map(({ posClass, spec }) => (
+            <div
+              key={spec.id}
+              className={`plant-sway-wheat-back pointer-events-none absolute bottom-0 ${posClass} z-[1] h-[110px] w-[72px] origin-bottom scale-[0.82]`}
+            >
+              <svg
+                viewBox="0 0 72 110"
+                overflow="visible"
+                fill="none"
+                className="h-full w-full"
+              >
+                <WheatStalkSvg spec={spec} isDark={isDark} />
+              </svg>
+            </div>
+          ))}
+        </div>
+
+        {/* Back Tall Meadow Grass Layer (64px PC / 44px Mobile, z-[1]) */}
+        <div
+          className={`grass-back-wrap pointer-events-none absolute bottom-0 left-[-4%] z-[1] h-[44px] w-[108%] lg:h-[64px] ${
+            fullViewport
+              ? "opacity-[0.38] dark:opacity-[0.42]"
+              : "opacity-[0.28] dark:opacity-[0.34]"
+          }`}
+        >
+          <svg
+            viewBox="0 0 1440 64"
+            overflow="visible"
+            preserveAspectRatio="none"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-full w-full text-[#A2C9B0] dark:text-[#1F3E33]"
+          >
+            <path d={GRASS_BACK_BLADES} fill="currentColor" />
+          </svg>
+        </div>
+
+        {/* Full-Width Track: Muted, Slow Rolling Cylindrical Hay Bale (z-[2]) */}
+        <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-[2] h-[74px] overflow-hidden">
+          <div
+            className={`animate-hay-travel absolute bottom-0 left-0 origin-bottom scale-[0.65] sm:scale-[0.78] lg:scale-100 ${
+              fullViewport
+                ? "opacity-[0.54] dark:opacity-[0.56]"
+                : "opacity-[0.42] dark:opacity-[0.46]"
+            }`}
+          >
             <div className="relative flex flex-col items-end">
-              <div className="animate-hay-bounce flex items-center">
-                {/* 3 Soft Curved Wind Wisps Trailing Behind */}
+              <div className="flex items-end">
+                {/* 2 Faint Trailing Wind Wisps */}
                 <svg
                   viewBox="0 0 56 36"
                   fill="none"
-                  className="-mr-2 h-9 w-14 text-[#B97A24] dark:text-[#E7B95A]"
+                  className="mb-1.5 -mr-2 h-8 w-12 text-[#998B70] dark:text-[#7A6E56]"
                 >
                   <path
-                    d="M2 24 Q 20 19, 48 23"
+                    d="M4 23 Q 22 18, 49 22"
                     stroke="currentColor"
-                    strokeWidth="1.5"
+                    strokeWidth="1.25"
                     strokeLinecap="round"
                     opacity="0.58"
                   />
                   <path
-                    d="M10 13 Q 28 9, 52 14"
+                    d="M12 13 Q 30 9, 52 14"
                     stroke="currentColor"
-                    strokeWidth="1.2"
+                    strokeWidth="1.05"
                     strokeLinecap="round"
-                    opacity="0.44"
-                  />
-                  <path
-                    d="M20 31 Q 36 28, 54 30"
-                    stroke="currentColor"
-                    strokeWidth="1.1"
-                    strokeLinecap="round"
-                    opacity="0.36"
+                    opacity="0.48"
                   />
                 </svg>
 
-                {/* 3D Cylindrical Round Hay Bale (~84x68 angled side-profile) */}
+                {/* Muted Compact 3D Cylindrical Round Hay Bale (~68x52px PC) */}
                 <svg
-                  viewBox="0 0 88 72"
+                  viewBox="0 0 88 62"
+                  overflow="visible"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
-                  className="h-[68px] w-[84px]"
+                  className="h-[52px] w-[68px]"
                 >
                   <defs>
                     <linearGradient
@@ -258,519 +1690,171 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
                       x2="0"
                       y2="1"
                     >
-                      <stop offset="0%" stopColor="#E7B95A" />
-                      <stop offset="55%" stopColor="#D19538" />
-                      <stop offset="100%" stopColor="#B97A24" />
+                      <stop
+                        offset="0%"
+                        stopColor={isDark ? "#8C7E63" : "#DDD2BA"}
+                      />
+                      <stop
+                        offset="50%"
+                        stopColor={isDark ? "#736750" : "#C9BC9F"}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor={isDark ? "#594F3D" : "#B3A486"}
+                      />
                     </linearGradient>
                     <radialGradient id="hayCapGrad" cx="42%" cy="38%" r="60%">
-                      <stop offset="0%" stopColor="#F8D98E" />
-                      <stop offset="65%" stopColor="#E7B95A" />
-                      <stop offset="100%" stopColor="#C88A2E" />
+                      <stop
+                        offset="0%"
+                        stopColor={isDark ? "#96886C" : "#E3D9C4"}
+                      />
+                      <stop
+                        offset="65%"
+                        stopColor={isDark ? "#7A6E56" : "#CFC2A6"}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor={isDark ? "#605643" : "#B9AA8D"}
+                      />
                     </radialGradient>
                   </defs>
 
+                  {/* Subtle Peeling Straw Tufts */}
+                  <path
+                    d="M16 12 C 10 8, 4 9, 1 6 M22 9 C 16 4, 11 5, 7 2 M38 8 C 34 4, 29 4, 25 2"
+                    stroke={isDark ? "#7A6E56" : "#B3A486"}
+                    strokeWidth="1.15"
+                    strokeLinecap="round"
+                    opacity="0.68"
+                  />
+
                   {/* Cylindrical Barrel Body */}
                   <path
-                    d="M31 11 L65 11 C 76 11, 83 22, 83 36 C 83 50, 76 61, 65 61 L31 61 Z"
+                    d="M31 8 L66 8 C 77 8, 84 20, 84 34 C 84 48, 77 60, 66 60 L31 60 Z"
                     fill="url(#hayBarrelGrad)"
-                    stroke="#8C5916"
-                    strokeWidth="1.6"
+                    stroke={isDark ? "#423B2D" : "#998B70"}
+                    strokeWidth="1.45"
                     strokeLinejoin="round"
                   />
-                  {/* Horizontal Straw Texture Lines along Cylinder */}
+                  {/* Muted Side Ribs */}
                   <path
-                    d="M38 19 L74 19 M44 27 L79 27 M46 36 L81 36 M44 45 L79 45 M38 53 L74 53"
-                    stroke="#F8D98E"
-                    strokeWidth="1.1"
+                    d="M38 16 Q 58 14, 75 16 M44 25 Q 63 23, 80 25 M46 34 Q 65 32, 82 34 M44 43 Q 63 42, 80 43 M38 52 Q 58 51, 75 52"
+                    stroke={isDark ? "#96886C" : "#EDE4D1"}
+                    strokeWidth="1.05"
                     strokeLinecap="round"
-                    opacity="0.65"
+                    opacity="0.52"
                   />
-                  {/* Two Crisp Dark-Tan Baling Twine Bands wrapping around Cylinder */}
+                  {/* Two Muted Twine Straps */}
                   <path
-                    d="M47 11 C 55 18, 55 54, 47 61 M63 11 C 71 18, 71 54, 63 61"
-                    stroke="#6F4613"
-                    strokeWidth="1.8"
+                    d="M47 8 C 55 16, 55 52, 47 60 M63 8 C 71 16, 71 52, 63 60"
+                    stroke={isDark ? "#4A4233" : "#8F8168"}
+                    strokeWidth="1.85"
                     strokeLinecap="round"
                     opacity="0.88"
                   />
+                  {isDark && (
+                    <path
+                      d="M48.2 9 C 56 17, 56 51, 48.2 59 M64.2 9 C 72 17, 72 51, 64.2 59"
+                      stroke="#7A6E56"
+                      strokeWidth="0.75"
+                      strokeLinecap="round"
+                      opacity="0.55"
+                    />
+                  )}
 
-                  {/* Circular Front End-Cap (spins cleanly 0 -> 1800deg synced with horizontal speed) */}
+                  {/* Circular Coiled Spiral End-Cap */}
                   <g
                     className="animate-hay-roll"
-                    style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}
+                    style={{
+                      transformBox: "fill-box",
+                      transformOrigin: "50% 50%",
+                    }}
                   >
                     <circle
                       cx="31"
-                      cy="36"
-                      r="25"
+                      cy="34"
+                      r="26"
                       fill="url(#hayCapGrad)"
-                      stroke="#8C5916"
-                      strokeWidth="1.8"
+                      stroke={isDark ? "#423B2D" : "#998B70"}
+                      strokeWidth="1.55"
                     />
-                    {/* Spiral-wound straw coil lines radiating from center */}
                     <path
-                      d="M31 36 C 35 34, 38 38, 34 42 C 28 46, 21 40, 23 31 C 26 21, 39 20, 44 29 C 49 39, 41 51, 29 52 C 16 52, 10 38, 16 25 C 22 14, 38 12, 49 22"
-                      stroke="#9C651C"
-                      strokeWidth="1.45"
+                      d="M31 34 C 35 32, 38 36, 34 40 C 28 44, 21 38, 23 29 C 26 19, 39 18, 44 27 C 49 37, 41 49, 29 50 C 16 50, 10 36, 16 23 C 22 12, 38 10, 49 20"
+                      stroke={isDark ? "#423B2D" : "#998B70"}
+                      strokeWidth="1.35"
                       strokeLinecap="round"
                       fill="none"
                     />
                     <path
-                      d="M31 19 C 40 19, 47 26, 47 36 M17 44 C 22 50, 31 53, 39 50"
-                      stroke="#784B12"
+                      d="M31 17 C 40 17, 47 24, 47 34 M17 42 C 22 48, 31 51, 39 48"
+                      stroke={isDark ? "#423B2D" : "#998B70"}
+                      strokeWidth="1.05"
+                      strokeLinecap="round"
+                      opacity="0.72"
+                    />
+                    {/* Subtle Rim Straw Whiskers */}
+                    <path
+                      d="M31 8 L29 4 M48 16 L53 12 M56 34 L61 33 M48 52 L53 56 M31 60 L33 63 M14 52 L9 56 M5 34 L1 35 M14 16 L9 12"
+                      stroke={isDark ? "#7A6E56" : "#998B70"}
                       strokeWidth="1.15"
                       strokeLinecap="round"
-                      opacity="0.7"
-                    />
-                    {/* Protruding Organic Straw Whiskers around Circumference */}
-                    <path
-                      d="M31 11 L29 6 M48 18 L53 14 M55 36 L60 35 M48 54 L53 58 M31 61 L33 66 M14 54 L9 58 M6 36 L1 37 M14 18 L9 14"
-                      stroke="#9C651C"
-                      strokeWidth="1.35"
-                      strokeLinecap="round"
+                      opacity="0.65"
                     />
                   </g>
                 </svg>
               </div>
-              {/* Non-rotating soft elliptical ground shadow beneath the bale */}
-              <div className="mr-1 -mt-1.5 h-2.5 w-16 rounded-full bg-emerald-950/20 blur-[3px] dark:bg-black/45" />
+              {/* Grounded non-blurred contact shadow pinned permanently at bottom: 0 */}
+              <div className="pointer-events-none absolute bottom-0 right-1.5 h-1.5 w-14 rounded-full bg-emerald-950/20 dark:bg-black/45" />
             </div>
           </div>
         </div>
 
-        {/* 5. Bottom-Left Crop Cluster (Paddy + Wheat + Pulses — rooted at y=568 inside static ground) */}
-        <svg
-          viewBox="-60 -80 420 640"
-          overflow="visible"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="absolute bottom-0 left-0 z-[1] h-[540px] w-[320px] opacity-[0.26] dark:opacity-[0.17]"
+        {/* Front Pastel/Muted Gradient Grass Layer (46px PC / 32px Mobile, z-[3]) */}
+        <div
+          className={`grass-front-wrap pointer-events-none absolute -bottom-[2px] left-[-4%] z-[3] h-[32px] w-[108%] lg:h-[46px] ${
+            fullViewport
+              ? "opacity-[0.38] dark:opacity-[0.42]"
+              : "opacity-[0.28] dark:opacity-[0.34]"
+          }`}
         >
-          {/* Left Stalk 1: Tall Arching Rice/Paddy (stem + leaves + drooping panicle all connected) */}
-          <g
-            className="animate-breeze-1 text-[#059669] dark:text-[#34D399]"
-            style={STALK_ANCHOR_STYLE}
+          <svg
+            viewBox="0 0 1440 46"
+            overflow="visible"
+            preserveAspectRatio="none"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-full w-full"
           >
-            <path
-              d="M42 568 C 48 440, 68 300, 114 165 Q 150 92, 212 106"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-            <path
-              d="M54 432 C 18 392, 8 342, 20 290 C 32 336, 44 384, 56 422 Z"
-              fill="currentColor"
-              opacity="0.72"
-            />
-            <path
-              d="M78 292 C 118 252, 148 206, 158 158 C 130 198, 100 242, 80 280 Z"
-              fill="currentColor"
-              opacity="0.64"
-            />
-            {/* Connected branchlets + spikelet paths directly anchored on panicle spine */}
-            <path
-              d="M114 165 Q 146 168, 168 192"
-              stroke="#D97706"
-              className="dark:stroke-[#2DD4BF]"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-            <path
-              d="M156 114 Q 182 118, 200 140"
-              stroke="#D97706"
-              className="dark:stroke-[#2DD4BF]"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-            <path
-              d="M134 129 c 5,-7 12,-7 14,-1 c -2,6 -9,6 -14,1 Z M156 114 c 6,-6 13,-5 14,1 c -3,6 -9,5 -14,-1 Z M182 106 c 6,-5 13,-2 12,5 c -4,5 -10,2 -12,-5 Z M212 106 c 6,-2 12,3 10,9 c -5,4 -10,-1 -10,-9 Z M143 173 c 6,-5 13,-3 13,3 c -3,5 -10,4 -13,-3 Z M168 192 c 6,-4 12,-1 11,5 c -4,5 -10,2 -11,-5 Z M180 122 c 6,-5 13,-3 12,4 c -4,5 -10,3 -12,-4 Z M200 140 c 6,-4 12,-1 11,6 c -4,4 -10,1 -11,-6 Z"
-              fill="#D97706"
-              className="dark:fill-[#2DD4BF]"
-            />
-          </g>
-
-          {/* Left Stalk 2: Golden Wheat Stalk (leaning gently rightward) */}
-          <g
-            className="animate-breeze-2 text-[#D97706] dark:text-[#FBBF24]"
-            style={STALK_ANCHOR_STYLE}
-          >
-            <path
-              d="M116 568 C 124 445, 142 330, 168 205 L 184 134"
-              stroke="#059669"
-              className="dark:stroke-[#34D399]"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-            <path
-              d="M132 418 C 168 384, 192 346, 200 306 C 176 338, 152 374, 134 406 Z"
-              fill="#059669"
-              className="dark:fill-[#34D399]"
-              opacity="0.6"
-            />
-            <path
-              d="M150 302 C 118 272, 100 240, 96 206 C 116 236, 134 266, 150 292 Z"
-              fill="#059669"
-              className="dark:fill-[#34D399]"
-              opacity="0.54"
-            />
-            {/* Connected wheat ear spine + paired kernels starting directly on centerline */}
-            <path
-              d="M168 205 L 184 134"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-            {[
-              { x: 169, y: 199, side: -1 },
-              { x: 171, y: 190, side: 1 },
-              { x: 173, y: 181, side: -1 },
-              { x: 175, y: 172, side: 1 },
-              { x: 177, y: 163, side: -1 },
-              { x: 179, y: 154, side: 1 },
-              { x: 181, y: 145, side: -1 },
-            ].map((g, i) => (
-              <g key={i}>
-                <path
-                  d={`M${g.x} ${g.y} C ${g.x + g.side * 10} ${g.y - 3}, ${
-                    g.x + g.side * 12
-                  } ${g.y - 13}, ${g.x + g.side * 5} ${g.y - 19} C ${
-                    g.x + g.side * 1
-                  } ${g.y - 11}, ${g.x} ${g.y - 5}, ${g.x} ${g.y} Z`}
-                  fill="currentColor"
-                  opacity="0.92"
+            <defs>
+              <linearGradient
+                id="frontGrassGrad"
+                x1="0"
+                y1="1"
+                x2="0"
+                y2="0"
+              >
+                <stop
+                  offset="0%"
+                  stopColor={isDark ? "#2A5243" : "#8AB89B"}
                 />
-                <path
-                  d={`M${g.x + g.side * 5} ${g.y - 19} L ${
-                    g.x + g.side * 9
-                  } ${g.y - 32}`}
-                  stroke="currentColor"
-                  strokeWidth="0.95"
-                  strokeLinecap="round"
-                  opacity="0.72"
+                <stop
+                  offset="100%"
+                  stopColor={isDark ? "#366654" : "#B0D4BC"}
                 />
-              </g>
-            ))}
-          </g>
+              </linearGradient>
+            </defs>
+            <path d={GRASS_FRONT_BLADES} fill="url(#frontGrassGrad)" />
+          </svg>
+        </div>
 
-          {/* Left Stalk 3: Arching Medium Paddy Stalk */}
-          <g
-            className="animate-breeze-3 text-[#0F766E] dark:text-[#2DD4BF]"
-            style={STALK_ANCHOR_STYLE}
-          >
-            <path
-              d="M186 568 C 192 468, 208 380, 232 292 Q 254 234, 296 236"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-            <path
-              d="M198 446 C 230 416, 250 384, 258 348 C 236 378, 214 408, 199 436 Z"
-              fill="currentColor"
-              opacity="0.62"
-            />
-            <path
-              d="M247 257 Q 268 266, 282 288"
-              stroke="#D97706"
-              className="dark:stroke-[#34D399]"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-            />
-            <path
-              d="M247 257 c 5,-6 11,-6 13,0 c -2,5 -8,5 -13,0 Z M267 241 c 6,-5 12,-3 12,3 c -3,5 -9,3 -12,-3 Z M296 236 c 6,-2 11,2 10,8 c -4,4 -9,0 -10,-8 Z M266 269 c 5,-4 11,-2 11,4 c -3,4 -9,2 -11,-4 Z M282 288 c 5,-3 10,0 9,5 c -3,4 -8,1 -9,-5 Z"
-              fill="#D97706"
-              className="dark:fill-[#34D399]"
-            />
-          </g>
-
-          {/* Left Stalk 4: Connected Pulse / Legume Sprig */}
-          <g
-            className="animate-breeze-2 text-[#059669] dark:text-[#34D399]"
-            style={STALK_ANCHOR_STYLE}
-          >
-            <path
-              d="M16 568 C 22 490, 34 422, 56 350"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-            <path
-              d="M29 462 Q 52 444, 72 428"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-            />
-            <path
-              d="M52 444 c -4,-8 1,-15 8,-13 c 3,7 -1,14 -8,13 Z M72 428 c 5,-7 13,-5 13,2 c -4,6 -11,4 -13,-2 Z"
-              fill="currentColor"
-              opacity="0.78"
-            />
-            <path
-              d="M46 449 C 52 463, 61 473, 69 477 C 61 466, 54 456, 48 448 Z"
-              fill="#D97706"
-              className="dark:fill-[#2DD4BF]"
-              opacity="0.86"
-            />
-            <path
-              d="M56 350 c -5,-6 -3,-13 3,-13 c 5,4 3,11 -3,13 Z M56 350 c 6,-5 13,-2 12,4 c -4,5 -11,2 -12,-4 Z"
-              fill="currentColor"
-              opacity="0.82"
-            />
-          </g>
-        </svg>
-
-        {/* 6. Bottom-Right Crop Cluster (rooted at y=568 inside static ground, SAME Left -> Right Wind Lean) */}
-        <svg
-          viewBox="-60 -80 420 640"
-          overflow="visible"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="absolute bottom-0 right-0 z-[1] h-[540px] w-[320px] opacity-[0.26] dark:opacity-[0.17]"
-        >
-          {/* Upper-Right Rotating Precision Compass Accent */}
-          <g transform="translate(230, -170)" className="text-[#0F766E] dark:text-[#2DD4BF]">
-            <g className="animate-radar-ccw">
-              <circle
-                cx="0"
-                cy="0"
-                r="44"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeDasharray="10 8"
-              />
-              <circle
-                cx="0"
-                cy="0"
-                r="28"
-                stroke="#D97706"
-                className="dark:stroke-[#34D399]"
-                strokeWidth="1.2"
-                strokeDasharray="5 5"
-              />
-              <path
-                d="M0 -36 L7 -7 L36 0 L7 7 L0 36 L-7 7 L-36 0 L-7 -7 Z"
-                stroke="currentColor"
-                strokeWidth="1.3"
-              />
-            </g>
-            <path
-              d="M230 -173.5 a 3.5 3.5 0 1 0 0 7 a 3.5 3.5 0 1 0 0 -7"
-              transform="translate(-230, 170)"
-              fill="currentColor"
-            />
-          </g>
-
-          {/* Right Stalk 1: Tall Golden Wheat Stalk leaning SAME direction (left -> right) */}
-          <g
-            className="animate-breeze-1 text-[#D97706] dark:text-[#FBBF24]"
-            style={STALK_ANCHOR_STYLE}
-          >
-            <path
-              d="M172 568 C 180 445, 200 320, 234 188 L 254 114"
-              stroke="#059669"
-              className="dark:stroke-[#34D399]"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-            />
-            <path
-              d="M190 418 C 228 384, 254 346, 264 304 C 238 338, 212 374, 192 408 Z"
-              fill="#059669"
-              className="dark:fill-[#34D399]"
-              opacity="0.64"
-            />
-            <path
-              d="M214 290 C 180 258, 162 224, 158 188 C 178 220, 196 252, 213 280 Z"
-              fill="#059669"
-              className="dark:fill-[#34D399]"
-              opacity="0.58"
-            />
-            <path
-              d="M234 188 L 254 114"
-              stroke="currentColor"
-              strokeWidth="2.1"
-              strokeLinecap="round"
-            />
-            {[
-              { x: 236, y: 181, side: -1 },
-              { x: 238, y: 172, side: 1 },
-              { x: 240, y: 162, side: -1 },
-              { x: 243, y: 153, side: 1 },
-              { x: 245, y: 143, side: -1 },
-              { x: 248, y: 134, side: 1 },
-              { x: 250, y: 124, side: -1 },
-            ].map((g, i) => (
-              <g key={i}>
-                <path
-                  d={`M${g.x} ${g.y} C ${g.x + g.side * 10} ${g.y - 3}, ${
-                    g.x + g.side * 12
-                  } ${g.y - 14}, ${g.x + g.side * 5} ${g.y - 20} C ${
-                    g.x + g.side * 1
-                  } ${g.y - 12}, ${g.x} ${g.y - 5}, ${g.x} ${g.y} Z`}
-                  fill="currentColor"
-                  opacity="0.92"
-                />
-                <path
-                  d={`M${g.x + g.side * 5} ${g.y - 20} L ${
-                    g.x + g.side * 9
-                  } ${g.y - 33}`}
-                  stroke="currentColor"
-                  strokeWidth="0.95"
-                  strokeLinecap="round"
-                  opacity="0.72"
-                />
-              </g>
-            ))}
-          </g>
-
-          {/* Right Stalk 2: Arching Paddy Stalk (leaning rightward with the breeze) */}
-          <g
-            className="animate-breeze-2 text-[#059669] dark:text-[#34D399]"
-            style={STALK_ANCHOR_STYLE}
-          >
-            <path
-              d="M104 568 C 110 465, 128 365, 162 258 Q 192 194, 248 202"
-              stroke="currentColor"
-              strokeWidth="2.3"
-              strokeLinecap="round"
-            />
-            <path
-              d="M118 430 C 154 394, 180 352, 188 308 C 164 344, 138 386, 120 420 Z"
-              fill="currentColor"
-              opacity="0.68"
-            />
-            <path
-              d="M142 320 C 108 286, 92 250, 88 210 C 108 244, 124 280, 141 310 Z"
-              fill="currentColor"
-              opacity="0.58"
-            />
-            <path
-              d="M162 258 Q 188 262, 206 284"
-              stroke="#D97706"
-              className="dark:stroke-[#2DD4BF]"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-            <path
-              d="M198 212 Q 218 220, 232 244"
-              stroke="#D97706"
-              className="dark:stroke-[#2DD4BF]"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-            />
-            <path
-              d="M179 226 c 6,-7 13,-6 14,0 c -3,6 -9,6 -14,0 Z M198 212 c 6,-5 13,-4 14,3 c -3,5 -10,4 -14,-3 Z M221 203 c 7,-4 13,0 12,7 c -4,4 -11,1 -12,-7 Z M248 202 c 7,-2 12,3 10,9 c -5,4 -10,-1 -10,-9 Z M186 266 c 6,-5 13,-3 12,3 c -3,5 -9,3 -12,-3 Z M206 284 c 6,-4 12,-1 11,5 c -4,5 -10,2 -11,-5 Z M216 224 c 6,-5 12,-3 11,4 c -4,5 -9,3 -11,-4 Z M232 244 c 6,-4 11,-1 10,5 c -4,4 -9,1 -10,-5 Z"
-              fill="#D97706"
-              className="dark:fill-[#2DD4BF]"
-            />
-          </g>
-
-          {/* Right Stalk 3: Medium Golden Wheat & Foreground Shoot */}
-          <g
-            className="animate-breeze-3 text-[#D97706] dark:text-[#FBBF24]"
-            style={STALK_ANCHOR_STYLE}
-          >
-            <path
-              d="M254 568 C 260 490, 272 420, 290 348 L 304 288"
-              stroke="#0F766E"
-              className="dark:stroke-[#2DD4BF]"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-            <path
-              d="M270 434 C 296 404, 314 374, 320 342 C 300 368, 282 398, 271 426 Z"
-              fill="#0F766E"
-              className="dark:fill-[#2DD4BF]"
-              opacity="0.58"
-            />
-            <path
-              d="M290 348 L 304 288"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-            {[
-              { x: 291, y: 342, side: -1 },
-              { x: 293, y: 332, side: 1 },
-              { x: 295, y: 322, side: -1 },
-              { x: 298, y: 312, side: 1 },
-              { x: 300, y: 302, side: -1 },
-              { x: 302, y: 293, side: 1 },
-            ].map((g, i) => (
-              <path
-                key={i}
-                d={`M${g.x} ${g.y} C ${g.x + g.side * 9} ${g.y - 3}, ${
-                  g.x + g.side * 10
-                } ${g.y - 12}, ${g.x + g.side * 4} ${g.y - 17} C ${
-                  g.x + g.side * 1
-                } ${g.y - 10}, ${g.x} ${g.y - 5}, ${g.x} ${g.y} Z`}
-                fill="currentColor"
-                opacity="0.9"
-              />
-            ))}
-          </g>
-
-          {/* Right Stalk 4: Connected Pulse / Legume Sprig leaning rightward */}
-          <g
-            className="animate-breeze-1 text-[#059669] dark:text-[#34D399]"
-            style={STALK_ANCHOR_STYLE}
-          >
-            <path
-              d="M46 568 C 52 500, 62 442, 82 374"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-            <path
-              d="M58 474 Q 82 458, 102 442"
-              stroke="currentColor"
-              strokeWidth="1.4"
-              strokeLinecap="round"
-            />
-            <path
-              d="M82 456 c -4,-8 1,-14 8,-12 c 3,7 -1,13 -8,12 Z M102 442 c 5,-7 12,-5 12,2 c -4,6 -10,4 -12,-2 Z"
-              fill="currentColor"
-              opacity="0.78"
-            />
-            <path
-              d="M75 462 C 80 475, 88 485, 96 489 C 89 478, 82 468, 77 461 Z"
-              fill="#D97706"
-              className="dark:fill-[#2DD4BF]"
-              opacity="0.86"
-            />
-            <path
-              d="M82 374 c -5,-6 -3,-13 3,-13 c 5,4 3,11 -3,13 Z M82 374 c 6,-5 12,-2 11,4 c -4,5 -10,2 -11,-4 Z"
-              fill="currentColor"
-              opacity="0.82"
-            />
-          </g>
-        </svg>
-
-        {/* 7. Root-Locked Tip-Swaying Grass Horizon (skewX anchored 50% 100%, buried inside static solid ground) */}
-        <svg
-          viewBox="0 0 1440 44"
-          overflow="visible"
-          preserveAspectRatio="none"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="pointer-events-none absolute bottom-0 left-0 right-0 z-[1] h-10 w-full"
-        >
-          {/* Back grass layer (only upper tips bend smoothly) */}
-          <g
-            className="grass-back text-[#0F766E] opacity-[0.22] dark:text-[#2DD4BF] dark:opacity-[0.14]"
-            style={STALK_ANCHOR_STYLE}
-          >
-            <path d={GRASS_BACK_BLADES} fill="currentColor" />
-          </g>
-          {/* Front grass layer (only upper tips bend smoothly) */}
-          <g
-            className="grass-front text-[#059669] opacity-[0.30] dark:text-[#34D399] dark:opacity-[0.20]"
-            style={STALK_ANCHOR_STYLE}
-          >
-            <path d={GRASS_FRONT_BLADES} fill="currentColor" />
-          </g>
-        </svg>
-
-        {/* 8. 100% Static, Rock-Solid Ground Horizon (zero wobble, rotation, or shift; roots buried underneath) */}
-        <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-[2] h-[14px] border-b-[3px] border-emerald-950/30 bg-gradient-to-t from-emerald-900/25 via-emerald-800/15 to-transparent dark:border-emerald-400/25 dark:from-emerald-950/60 dark:via-emerald-900/25 dark:to-transparent" />
+        {/* Subtle 8px Ground Strip (soft pastel sage Light / muted pine-sage Dark, z-[3]) */}
+        <div
+          className={`pointer-events-none absolute bottom-0 left-0 right-0 z-[3] h-[8px] bg-gradient-to-t from-[#8BB39A] via-[#8BB39A]/70 to-transparent dark:from-[#183027] dark:via-[#183027]/75 dark:to-transparent ${
+            fullViewport
+              ? "opacity-[0.55] dark:opacity-[0.6]"
+              : "opacity-[0.45] dark:opacity-[0.52]"
+          }`}
+        />
       </div>
     </div>
   );

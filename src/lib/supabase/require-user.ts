@@ -1,8 +1,22 @@
-import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
+import { verifyCsrfOrigin } from "@/lib/apiSecurity";
+import { verifyServerSession } from "@/lib/sessionGuard";
 import { isSupabaseConfigured } from "./config";
 import { createClient } from "./server";
 
-export async function requireAuthenticatedUser() {
+export async function requireAuthenticatedUser(request?: NextRequest) {
+  if (request) {
+    const csrfError = verifyCsrfOrigin(request);
+    if (csrfError) {
+      return {
+        user: null,
+        supabase: null,
+        errorResponse: csrfError,
+      };
+    }
+  }
+
   if (!isSupabaseConfigured()) {
     return {
       user: null,
@@ -18,21 +32,22 @@ export async function requireAuthenticatedUser() {
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  const cookieStore = await cookies();
+  const sessionResult = await verifyServerSession(supabase, cookieStore);
 
-  if (error || !user) {
+  if (!sessionResult.valid) {
     return {
       user: null,
       supabase: null,
       errorResponse: NextResponse.json(
-        { error: "Authentication required. Please sign in." },
-        { status: 401 }
+        {
+          error: "Authentication required. Please sign in.",
+          reason: sessionResult.reason,
+        },
+        { status: 401, headers: { "Cache-Control": "no-store" } }
       ),
     };
   }
 
-  return { user, supabase, errorResponse: null };
+  return { user: sessionResult.user, supabase, errorResponse: null };
 }

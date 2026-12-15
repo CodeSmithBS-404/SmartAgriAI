@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  checkRateLimit,
+  RATE_LIMIT_AI,
+  rateLimitResponse,
+  sanitizeFiniteNumber,
+  sanitizeSearchQuery,
+} from "@/lib/apiSecurity";
+import {
   formatGeminiErrorMessage,
   GeminiBusyError,
   generateWithGeminiFallback,
@@ -14,8 +21,16 @@ import { createSafeUUID } from "@/lib/uuid";
 import type { CropAdvisorResult, SoilAdvisorInput } from "@/lib/types";
 
 export async function POST(request: NextRequest) {
-  const { errorResponse } = await requireAuthenticatedUser();
-  if (errorResponse) return errorResponse;
+  const { user, errorResponse } = await requireAuthenticatedUser(request);
+  if (errorResponse || !user) {
+    return (
+      errorResponse ??
+      NextResponse.json({ error: "Authentication required." }, { status: 401 })
+    );
+  }
+
+  const rl = checkRateLimit(`ai:crop:${user.id}`, RATE_LIMIT_AI);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -40,6 +55,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing soil input parameters." }, { status: 400 });
   }
 
+  const nitrogen = sanitizeFiniteNumber(input.nitrogen, 0, 1000) ?? 0;
+  const phosphorus = sanitizeFiniteNumber(input.phosphorus, 0, 1000) ?? 0;
+  const potassium = sanitizeFiniteNumber(input.potassium, 0, 1000) ?? 0;
+  const ph = sanitizeFiniteNumber(input.ph, 0, 14) ?? 6.5;
+  const rainfall = sanitizeFiniteNumber(input.rainfall, 0, 10000) ?? 800;
+  const temperature = sanitizeFiniteNumber(input.temperature, -20, 60) ?? 25;
+  const safeLocationName = sanitizeSearchQuery(body.locationName, 80) || "India";
+
   const { code: language, targetLanguage } = resolveLanguage(body.language);
   const languageRule = buildCriticalLanguageRule(targetLanguage, {
     fields:
@@ -53,15 +76,15 @@ export async function POST(request: NextRequest) {
 
 Respond exclusively in ${targetLanguage}. Do not switch or mix languages unless the user explicitly asks.
 You are a precision agronomist. Given these farm soil & climate metrics:
-- Nitrogen (N): ${input.nitrogen} kg/ha
-- Phosphorus (P): ${input.phosphorus} kg/ha
-- Potassium (K): ${input.potassium} kg/ha
-- Soil pH: ${input.ph}
-- Rainfall: ${input.rainfall} mm
-- Temperature: ${input.temperature} °C
-- Soil Type: ${input.soilType}
-- Season: ${input.season}
-- Location: ${body.locationName || "India"}
+- Nitrogen (N): ${nitrogen} kg/ha
+- Phosphorus (P): ${phosphorus} kg/ha
+- Potassium (K): ${potassium} kg/ha
+- Soil pH: ${ph}
+- Rainfall: ${rainfall} mm
+- Temperature: ${temperature} °C
+- Soil Type: ${sanitizeSearchQuery(input.soilType, 40) || "Loamy"}
+- Season: ${sanitizeSearchQuery(input.season, 30) || "Kharif"}
+- Location: ${safeLocationName}
 
 Return strictly valid JSON (no markdown) matching:
 {
@@ -93,13 +116,19 @@ Provide exactly 3 crops in "recommendations" and 3 steps in "fertilizerSchedule"
 
 ${languageRule}`;
 
-    const { response } = await generateWithGeminiFallback(apiKey, {
-      contents: prompt,
-      config: {
-        systemInstruction: languageRule,
-        responseMimeType: "application/json",
+    const { response } = await generateWithGeminiFallback(
+      apiKey,
+      {
+        contents: prompt,
+        config: {
+          systemInstruction: languageRule,
+          responseMimeType: "application/json",
+          temperature: 0.3,
+          maxOutputTokens: 2048,
+        },
       },
-    });
+      { fallbackOnModelError: true }
+    );
 
     const raw = stripJsonFences(response.text || "");
     if (!raw) {

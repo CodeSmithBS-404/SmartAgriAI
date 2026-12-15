@@ -83,12 +83,50 @@ const SuggestionsView = dynamic(
   { loading: () => <TabViewSkeleton /> }
 );
 
+const FarmKhataView = dynamic(
+  () =>
+    import("@/components/khata/FarmKhataView").then((m) => m.FarmKhataView),
+  { loading: () => <TabViewSkeleton /> }
+);
+
 export function HomeClient({ initialUser }: { initialUser: AuthUser }) {
-  const { activeTab, setInitialAuthUser } = useApp();
+  const { activeTab, authLoading, authUser, setInitialAuthUser } = useApp();
 
   React.useEffect(() => {
     setInitialAuthUser(initialUser);
   }, [initialUser, setInitialAuthUser]);
+
+  React.useEffect(() => {
+    if (!authLoading && !authUser) {
+      window.location.replace("/login");
+    }
+  }, [authLoading, authUser]);
+
+  if (authLoading || !authUser) {
+    return (
+      <div
+        className="flex min-h-[100dvh] items-center justify-center bg-[#E8F3EC] px-4 dark:bg-[#0B151E]"
+        aria-busy="true"
+        aria-label="Loading workspace"
+      >
+        <div className="w-full max-w-5xl space-y-5">
+          <div className="agri-glass-card space-y-3 p-6">
+            <div className="shimmer-skeleton h-7 w-48 rounded-lg" />
+            <div className="shimmer-skeleton h-4 w-72 max-w-full rounded-lg" />
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="agri-glass-card space-y-3 p-4">
+                <div className="shimmer-skeleton h-4 w-24 rounded-md" />
+                <div className="shimmer-skeleton h-8 w-20 rounded-lg" />
+                <div className="shimmer-skeleton h-3 w-full rounded-md" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <AppShell>
@@ -99,6 +137,7 @@ export function HomeClient({ initialUser }: { initialUser: AuthUser }) {
       {activeTab === "market" && <MarketPricesView />}
       {activeTab === "storage" && <PostHarvestStorageView />}
       {activeTab === "suggestions" && <SuggestionsView />}
+      {activeTab === "khata" && <FarmKhataView />}
       {activeTab === "history" && <HistoryProfileView />}
     </AppShell>
   );

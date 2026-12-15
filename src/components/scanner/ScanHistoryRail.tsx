@@ -9,7 +9,9 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import {
+  Bot,
   Check,
+  Download,
   Leaf,
   Loader2,
   MoreHorizontal,
@@ -165,6 +167,8 @@ interface ScanHistoryRailProps {
   onSelectScan: (scan: DiagnosisReport) => void;
   onTogglePin: (id: string) => void;
   onRenameScan: (id: string, title: string) => void;
+  onAskCopilotScan: (scan: DiagnosisReport) => void;
+  onDownloadReport: (scan: DiagnosisReport) => void;
   onShareScan: (scan: DiagnosisReport) => void;
   onDeleteScan: (id: string) => void;
   onClearAll: () => void;
@@ -184,6 +188,8 @@ export function ScanHistoryRail({
   onSelectScan,
   onTogglePin,
   onRenameScan,
+  onAskCopilotScan,
+  onDownloadReport,
   onShareScan,
   onDeleteScan,
   onClearAll,
@@ -266,8 +272,8 @@ export function ScanHistoryRail({
 
   const openMenuForButton = (scanId: string, btn: HTMLElement) => {
     const rect = btn.getBoundingClientRect();
-    const menuWidth = 186;
-    const menuHeight = 182;
+    const menuWidth = 204;
+    const menuHeight = 256;
     const left = Math.min(
       window.innerWidth - menuWidth - 12,
       Math.max(12, rect.right - menuWidth)
@@ -293,7 +299,7 @@ export function ScanHistoryRail({
   };
 
   const renderRailBody = (isMobileDrawer: boolean) => (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
       {/* Header */}
       <div className="shrink-0 space-y-2.5 border-b border-slate-200/80 p-3.5 dark:border-white/[0.1]">
         <div className="flex items-center justify-between gap-2">
@@ -392,7 +398,10 @@ export function ScanHistoryRail({
       </div>
 
       {/* Scrollable Scan List */}
-      <div className="agri-thin-scrollbar flex-1 space-y-4 overflow-y-auto p-2.5">
+      <div
+        className="agri-thin-scrollbar min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-2.5 py-2"
+        style={{ WebkitOverflowScrolling: "touch" }}
+      >
         {loading && scans.length === 0 ? (
           <div className="space-y-2 p-1">
             {[1, 2, 3].map((i) => (
@@ -613,7 +622,7 @@ export function ScanHistoryRail({
     <>
       {/* Desktop Rail */}
       {sidebarOpen && (
-        <aside className="hidden w-[280px] shrink-0 flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/88 shadow-lg dark:border-white/[0.12] dark:bg-[#111820]/95 md:backdrop-blur-xl lg:flex lg:max-h-[760px]">
+        <aside className="hidden h-[calc(100vh-112px)] min-h-[540px] max-h-[820px] w-[280px] shrink-0 flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/88 shadow-lg dark:border-white/[0.12] dark:bg-[#111820]/95 md:backdrop-blur-xl lg:flex">
           {renderRailBody(false)}
         </aside>
       )}
@@ -632,7 +641,7 @@ export function ScanHistoryRail({
               onClick={onCloseMobile}
               className="fixed inset-0 bg-black/55 backdrop-blur-xs"
             />
-            <div className="relative z-10 flex h-full w-[300px] max-w-[88vw] flex-col border-r border-slate-200/80 bg-white shadow-2xl dark:border-white/[0.12] dark:bg-[#111820]">
+            <div className="relative z-10 flex h-[100dvh] w-[86vw] max-w-[320px] flex-col overflow-hidden rounded-r-[28px] border-r border-slate-200/80 bg-white shadow-2xl dark:border-white/[0.12] dark:bg-[#111820]">
               {renderRailBody(true)}
             </div>
           </div>,
@@ -648,7 +657,7 @@ export function ScanHistoryRail({
             ref={menuRef}
             role="menu"
             style={{ top: menuState.top, left: menuState.left }}
-            className="fixed z-[90] min-w-[186px] rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-2xl dark:border-white/15 dark:bg-[#1A2430]"
+            className="fixed z-[90] min-w-[204px] rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-2xl dark:border-white/15 dark:bg-[#1A2430]"
           >
             <button
               type="button"
@@ -683,6 +692,33 @@ export function ScanHistoryRail({
             >
               <Pencil className="h-3.5 w-3.5 text-slate-500 dark:text-slate-300" />
               <span>{t.scanner.renameScan}</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onAskCopilotScan(activeMenuScan);
+                setMenuState(null);
+                if (mobileOpen) onCloseMobile();
+              }}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:text-slate-200 dark:hover:bg-white/10 dark:hover:text-emerald-300"
+            >
+              <Bot className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>{t.scanner.askCopilotMenu}</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onDownloadReport(activeMenuScan);
+                setMenuState(null);
+              }}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10"
+            >
+              <Download className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+              <span>{t.scanner.downloadReportMenu}</span>
             </button>
 
             <button

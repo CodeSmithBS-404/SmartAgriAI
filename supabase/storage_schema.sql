@@ -135,3 +135,181 @@ drop policy if exists "scan_history_delete_own" on public.scan_history;
 create policy "scan_history_delete_own"
   on public.scan_history for delete
   using (auth.uid() = user_id);
+
+-- ---------------------------------------------------------------------
+-- 3. Farm Khata — Season Expense & Harvest Ledger (public.farm_khata_entries)
+-- ---------------------------------------------------------------------
+create table if not exists public.farm_khata_entries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  type text not null check (type in ('expense', 'sale')),
+  crop text not null,
+  category text,
+  amount numeric not null default 0,
+  quantity numeric,
+  quantity_unit text default 'qtl',
+  rate_per_unit numeric,
+  note text,
+  entry_date date not null default current_date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.farm_khata_entries
+  add column if not exists category text;
+alter table public.farm_khata_entries
+  add column if not exists quantity numeric;
+alter table public.farm_khata_entries
+  add column if not exists quantity_unit text default 'qtl';
+alter table public.farm_khata_entries
+  add column if not exists rate_per_unit numeric;
+alter table public.farm_khata_entries
+  add column if not exists note text;
+alter table public.farm_khata_entries
+  add column if not exists entry_date date not null default current_date;
+alter table public.farm_khata_entries
+  add column if not exists updated_at timestamptz not null default now();
+
+create index if not exists farm_khata_user_date_idx
+  on public.farm_khata_entries (user_id, entry_date desc, created_at desc);
+
+grant select, insert, update, delete on table public.farm_khata_entries to authenticated;
+
+alter table public.farm_khata_entries enable row level security;
+
+drop policy if exists "farm_khata_select_own" on public.farm_khata_entries;
+create policy "farm_khata_select_own"
+  on public.farm_khata_entries for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "farm_khata_insert_own" on public.farm_khata_entries;
+create policy "farm_khata_insert_own"
+  on public.farm_khata_entries for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "farm_khata_update_own" on public.farm_khata_entries;
+create policy "farm_khata_update_own"
+  on public.farm_khata_entries for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "farm_khata_delete_own" on public.farm_khata_entries;
+create policy "farm_khata_delete_own"
+  on public.farm_khata_entries for delete
+  using (auth.uid() = user_id);
+
+-- ---------------------------------------------------------------------
+-- 4. Farmer Profiles (public.profiles)
+-- ---------------------------------------------------------------------
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text not null default '',
+  farm_name text not null default 'My Farm',
+  farm_location text not null default 'Siliguri',
+  preferred_language text not null default 'en' check (preferred_language in ('en', 'hi', 'bn')),
+  acreage numeric not null default 2.0,
+  primary_crop text not null default 'Wheat',
+  crop_stage text not null default 'Vegetative',
+  soil_type text not null default 'Alluvial Loam',
+  updated_at timestamptz not null default now()
+);
+
+alter table public.profiles
+  add column if not exists full_name text not null default '';
+alter table public.profiles
+  add column if not exists farm_name text not null default 'My Farm';
+alter table public.profiles
+  add column if not exists farm_location text not null default 'Siliguri';
+alter table public.profiles
+  add column if not exists preferred_language text not null default 'en';
+alter table public.profiles
+  add column if not exists acreage numeric not null default 2.0;
+alter table public.profiles
+  add column if not exists primary_crop text not null default 'Wheat';
+alter table public.profiles
+  add column if not exists crop_stage text not null default 'Vegetative';
+alter table public.profiles
+  add column if not exists soil_type text not null default 'Alluvial Loam';
+alter table public.profiles
+  add column if not exists updated_at timestamptz not null default now();
+
+grant select, insert, update, delete on table public.profiles to authenticated;
+
+alter table public.profiles enable row level security;
+
+drop policy if exists "profiles_select_own" on public.profiles;
+create policy "profiles_select_own"
+  on public.profiles for select
+  using (auth.uid() = id);
+
+drop policy if exists "profiles_insert_own" on public.profiles;
+create policy "profiles_insert_own"
+  on public.profiles for insert
+  with check (auth.uid() = id);
+
+drop policy if exists "profiles_update_own" on public.profiles;
+create policy "profiles_update_own"
+  on public.profiles for update
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+drop policy if exists "profiles_delete_own" on public.profiles;
+create policy "profiles_delete_own"
+  on public.profiles for delete
+  using (auth.uid() = id);
+
+-- ---------------------------------------------------------------------
+-- 5. Legacy / Flat AI Agronomist Chat Messages (public.chat_messages)
+-- ---------------------------------------------------------------------
+create table if not exists public.chat_messages (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  role text not null check (role in ('user', 'assistant')),
+  content text not null,
+  context_tag text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.chat_messages
+  add column if not exists context_tag text;
+alter table public.chat_messages
+  add column if not exists created_at timestamptz not null default now();
+
+create index if not exists chat_messages_user_created_idx
+  on public.chat_messages (user_id, created_at asc);
+
+grant select, insert, update, delete on table public.chat_messages to authenticated;
+
+alter table public.chat_messages enable row level security;
+
+drop policy if exists "chat_messages_select_own" on public.chat_messages;
+create policy "chat_messages_select_own"
+  on public.chat_messages for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "chat_messages_insert_own" on public.chat_messages;
+create policy "chat_messages_insert_own"
+  on public.chat_messages for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "chat_messages_update_own" on public.chat_messages;
+create policy "chat_messages_update_own"
+  on public.chat_messages for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "chat_messages_delete_own" on public.chat_messages;
+create policy "chat_messages_delete_own"
+  on public.chat_messages for delete
+  using (auth.uid() = user_id);
+
+-- ---------------------------------------------------------------------
+-- 6. Explicit Privilege Hardening (Allow authenticated, revoke anon)
+-- ---------------------------------------------------------------------
+grant usage on schema public to authenticated;
+
+revoke all on table public.profiles from anon;
+revoke all on table public.chat_sessions from anon;
+revoke all on table public.chat_messages from anon;
+revoke all on table public.scan_history from anon;
+revoke all on table public.farm_khata_entries from anon;

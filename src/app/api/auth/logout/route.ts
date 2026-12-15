@@ -1,19 +1,30 @@
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_META_COOKIE } from "@/lib/session-activity";
+import {
+  checkRateLimit,
+  getClientIp,
+  RATE_LIMIT_AUTH,
+  rateLimitResponse,
+  verifyCsrfOrigin,
+} from "@/lib/apiSecurity";
+import {
+  clearAllAuthCookies,
+  getUserSessionVersion,
+  isRequestHttps,
+} from "@/lib/sessionGuard";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
-function isAuthCookie(name: string): boolean {
-  const lower = name.toLowerCase();
-  return (
-    lower.startsWith("sb-") ||
-    lower.includes("supabase") ||
-    name === SESSION_META_COOKIE
-  );
-}
-
 export async function POST(request: NextRequest) {
+  const csrfError = verifyCsrfOrigin(request);
+  if (csrfError) return csrfError;
+
+  const rl = checkRateLimit(
+    `auth:logout:${getClientIp(request)}`,
+    RATE_LIMIT_AUTH
+  );
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   let scope: "local" | "global" = "local";
   try {
     const body = (await request.json().catch(() => ({}))) as {
@@ -29,7 +40,27 @@ export async function POST(request: NextRequest) {
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createClient();
-      await supabase.auth.signOut({ scope });
+      if (scope === "global") {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        const nextVersion = user ? getUserSessionVersion(user) + 1 : 2;
+        await supabase.auth
+          .updateUser({
+            data: {
+              session_version: nextVersion,
+            },
+          })
+          .catch((err) => {
+            console.warn("[auth/logout] Failed to increment session_version:", {
+              message: err instanceof Error ? err.message : String(err),
+            });
+          });
+        await supabase.auth.signOut({ scope: "global" });
+      } else {
+        // Local signout / inactivity expiry: NEVER touch session_version or global tokens
+        await supabase.auth.signOut({ scope: "local" });
+      }
     } catch (err) {
       console.warn("[auth/logout] Supabase signOut warning:", {
         message: err instanceof Error ? err.message : String(err),
@@ -38,6 +69,7 @@ export async function POST(request: NextRequest) {
   }
 
   const cookieStore = await cookies();
+  const isHttps = isRequestHttps(request);
   const response = NextResponse.json(
     { ok: true, scope },
     {
@@ -47,27 +79,12 @@ export async function POST(request: NextRequest) {
     }
   );
 
-  // Explicitly clear every Supabase & SmartAgri session cookie so reload never re-authenticates
-  const seen = new Set<string>();
-  for (const c of [...cookieStore.getAll(), ...request.cookies.getAll()]) {
-    if (!seen.has(c.name) && isAuthCookie(c.name)) {
-      seen.add(c.name);
-      response.cookies.set(c.name, "", {
-        path: "/",
-        maxAge: 0,
-        expires: new Date(0),
-        sameSite: "lax",
-      });
-    }
-  }
+  const cookieNames = Array.from(
+    new Set([
+      ...cookieStore.getAll().map((c) => c.name),
+      ...request.cookies.getAll().map((c) => c.name),
+    ])
+  );
 
-  // Always clear custom session meta cookie even if absent in store
-  response.cookies.set(SESSION_META_COOKIE, "", {
-    path: "/",
-    maxAge: 0,
-    expires: new Date(0),
-    sameSite: "lax",
-  });
-
-  return response;
+  return clearAllAuthCookies(response, cookieNames, isHttps);
 }

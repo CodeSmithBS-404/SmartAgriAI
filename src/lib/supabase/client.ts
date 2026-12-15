@@ -14,7 +14,15 @@ export function createClient(): SupabaseClient {
   }
   if (!cachedClient) {
     const { url, publishableKey } = getSupabaseEnv();
-    cachedClient = createBrowserClient(url, publishableKey);
+    const isHttps =
+      typeof window !== "undefined" && window.location.protocol === "https:";
+    cachedClient = createBrowserClient(url, publishableKey, {
+      cookieOptions: {
+        sameSite: "lax",
+        path: "/",
+        secure: isHttps,
+      },
+    });
   }
   return cachedClient;
 }

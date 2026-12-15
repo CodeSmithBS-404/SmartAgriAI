@@ -1,4 +1,8 @@
 import React from "react";
+import {
+  buildPaddyStalkGeometry,
+  grainTeardropPath,
+} from "@/lib/paddyGeometry";
 
 interface FlourishProps {
   className?: string;
@@ -83,71 +87,141 @@ export function WheatStalkFlourish({
   );
 }
 
+const HERO_PADDY_STALKS = [
+  buildPaddyStalkGeometry({
+    id: "hero-left",
+    grainScale: 0.78,
+    stem: [
+      { x: 64, y: 168 },
+      { x: 66, y: 126 },
+      { x: 70, y: 92 },
+      { x: 80, y: 58 },
+    ],
+    rachis: [
+      { x: 80, y: 58 },
+      { x: 94, y: 44 },
+      { x: 112, y: 48 },
+      { x: 122, y: 66 },
+    ],
+    secondaryTs: [0.28],
+    leafOffsets: [
+      { t: 0.36, dx: -36, dy: -22, ctrlDx: -20, ctrlDy: -22 },
+      { t: 0.56, dx: 34, dy: -18, ctrlDx: 18, ctrlDy: -20 },
+    ],
+  }),
+  buildPaddyStalkGeometry({
+    id: "hero-center",
+    grainScale: 0.88,
+    stem: [
+      { x: 126, y: 168 },
+      { x: 128, y: 118 },
+      { x: 134, y: 76 },
+      { x: 146, y: 34 },
+    ],
+    rachis: [
+      { x: 146, y: 34 },
+      { x: 164, y: 20 },
+      { x: 186, y: 28 },
+      { x: 196, y: 52 },
+    ],
+    secondaryTs: [0.26, 0.52],
+    leafOffsets: [
+      { t: 0.34, dx: -44, dy: -26, ctrlDx: -24, ctrlDy: -26 },
+      { t: 0.55, dx: 42, dy: -20, ctrlDx: 22, ctrlDy: -22 },
+    ],
+  }),
+  buildPaddyStalkGeometry({
+    id: "hero-right",
+    grainScale: 0.72,
+    stem: [
+      { x: 188, y: 168 },
+      { x: 192, y: 132 },
+      { x: 198, y: 102 },
+      { x: 208, y: 74 },
+    ],
+    rachis: [
+      { x: 208, y: 74 },
+      { x: 220, y: 64 },
+      { x: 234, y: 70 },
+      { x: 242, y: 86 },
+    ],
+    secondaryTs: [0.3],
+    leafOffsets: [{ t: 0.44, dx: 30, dy: -16, ctrlDx: 16, ctrlDy: -18 }],
+  }),
+];
+
 /**
- * Layered cluster of softly swaying paddy panicles, golden wheat stalks, and slender leaves
- * for the dashboard hero banner (transform-only GPU animation, strict z-0 background).
+ * Layered cluster of softly swaying botanical paddy stalks & drooping panicles
+ * for the dashboard hero banner & login showcase (transform-only GPU animation).
  */
 export function HeroPaddyCluster({ className = "" }: { className?: string }) {
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 240 160"
+      viewBox="0 0 250 160"
+      overflow="visible"
       fill="none"
       className={`pointer-events-none select-none ${className}`}
     >
-      {/* Left Golden Wheat Stalk */}
-      <g className="animate-botanical-sway-b">
-        <path
-          d="M72 168 C70 118, 66 78, 56 34"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        />
-        <path d="M68 124 C46 112, 32 114, 22 126 C38 130, 54 128, 68 124 Z" fill="currentColor" opacity="0.55" />
-        <path d="M64 96 C82 86, 94 86, 104 94 C90 98, 76 98, 64 96 Z" fill="currentColor" opacity="0.45" />
-        <ellipse cx="53" cy="36" rx="4.5" ry="9.5" transform="rotate(-18 53 36)" fill="currentColor" opacity="0.9" />
-        <ellipse cx="64" cy="42" rx="4.5" ry="9.5" transform="rotate(16 64 42)" fill="currentColor" opacity="0.85" />
-        <ellipse cx="54" cy="54" rx="4.5" ry="9.5" transform="rotate(-22 54 54)" fill="currentColor" opacity="0.8" />
-        <ellipse cx="66" cy="58" rx="4.5" ry="9.5" transform="rotate(18 66 58)" fill="currentColor" opacity="0.78" />
-        <ellipse cx="57" cy="70" rx="4" ry="8.5" transform="rotate(-20 57 70)" fill="currentColor" opacity="0.72" />
-      </g>
-
-      {/* Center Tall Swaying Paddy Panicle */}
-      <g className="animate-botanical-sway-a">
-        <path
-          d="M128 168 C128 112, 132 68, 144 22"
-          stroke="currentColor"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-        <path d="M130 132 C108 114, 92 116, 80 128 C98 134, 114 134, 130 132 Z" fill="currentColor" opacity="0.6" />
-        <path d="M132 104 C156 88, 174 90, 186 102 C168 106, 150 106, 132 104 Z" fill="currentColor" opacity="0.55" />
-        {/* Drooping paddy panicle branchlets */}
-        <path d="M142 26 C158 34, 166 52, 168 72" stroke="currentColor" strokeWidth="1.4" opacity="0.8" />
-        <path d="M138 38 C124 48, 118 64, 116 82" stroke="currentColor" strokeWidth="1.4" opacity="0.75" />
-        <ellipse cx="144" cy="24" rx="4" ry="8" transform="rotate(14 144 24)" fill="currentColor" opacity="0.9" />
-        <ellipse cx="155" cy="38" rx="3.8" ry="7.5" transform="rotate(26 155 38)" fill="currentColor" opacity="0.88" />
-        <ellipse cx="163" cy="54" rx="3.8" ry="7.5" transform="rotate(20 163 54)" fill="currentColor" opacity="0.85" />
-        <ellipse cx="167" cy="70" rx="3.5" ry="7" transform="rotate(14 167 70)" fill="currentColor" opacity="0.8" />
-        <ellipse cx="129" cy="48" rx="3.8" ry="7.5" transform="rotate(-18 129 48)" fill="currentColor" opacity="0.85" />
-        <ellipse cx="120" cy="64" rx="3.8" ry="7.5" transform="rotate(-14 120 64)" fill="currentColor" opacity="0.82" />
-        <ellipse cx="116" cy="80" rx="3.5" ry="7" transform="rotate(-10 116 80)" fill="currentColor" opacity="0.75" />
-      </g>
-
-      {/* Right Slender Wheat & Leaf Blade */}
-      <g className="animate-botanical-sway-c">
-        <path
-          d="M192 168 C196 120, 204 86, 214 52"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-        <path d="M196 126 C214 114, 226 116, 234 124 C220 128, 208 128, 196 126 Z" fill="currentColor" opacity="0.5" />
-        <ellipse cx="212" cy="54" rx="4" ry="8.5" transform="rotate(12 212 54)" fill="currentColor" opacity="0.85" />
-        <ellipse cx="203" cy="68" rx="4" ry="8.5" transform="rotate(-16 203 68)" fill="currentColor" opacity="0.78" />
-        <ellipse cx="216" cy="72" rx="4" ry="8.5" transform="rotate(20 216 72)" fill="currentColor" opacity="0.75" />
-        <ellipse cx="204" cy="86" rx="3.8" ry="8" transform="rotate(-14 204 86)" fill="currentColor" opacity="0.7" />
-      </g>
+      {HERO_PADDY_STALKS.map((stalk, idx) => (
+        <g
+          key={stalk.id}
+          className={
+            idx === 0
+              ? "animate-botanical-sway-b"
+              : idx === 1
+                ? "animate-botanical-sway-a"
+                : "animate-botanical-sway-c"
+          }
+        >
+          <path
+            d={stalk.stemD}
+            stroke="currentColor"
+            strokeWidth={idx === 1 ? "2.3" : "1.9"}
+            strokeLinecap="round"
+          />
+          {stalk.leafDs.map((ld, li) => (
+            <path
+              key={li}
+              d={ld}
+              fill="currentColor"
+              opacity={0.52 + li * 0.08}
+            />
+          ))}
+          <path
+            d={stalk.rachisD}
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            opacity="0.88"
+          />
+          {stalk.branchDs.map((bd, bi) => (
+            <path
+              key={bi}
+              d={bd}
+              stroke="currentColor"
+              strokeWidth="1.15"
+              strokeLinecap="round"
+              opacity="0.78"
+            />
+          ))}
+          {stalk.grains.map((g, gi) => (
+            <path
+              key={gi}
+              d={grainTeardropPath(g.rx, g.ry)}
+              transform={`translate(${g.x} ${g.y}) rotate(${g.angleDeg})`}
+              fill="currentColor"
+              opacity={
+                g.depth === "highlight"
+                  ? 0.94
+                  : g.depth === "mid"
+                    ? 0.82
+                    : 0.68
+              }
+            />
+          ))}
+        </g>
+      ))}
     </svg>
   );
 }

@@ -1,6 +1,10 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { verifyServerSession } from "@/lib/sessionGuard";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
 
 export default async function RootPage() {
   if (!isSupabaseConfigured()) {
@@ -8,11 +12,16 @@ export default async function RootPage() {
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const cookieStore = await cookies();
+  const result = await verifyServerSession(supabase, cookieStore);
 
-  if (!user) {
+  if (!result.valid) {
+    if (result.reason === "signed_out_remotely") {
+      redirect("/login?reason=signed_out_remotely");
+    }
+    if (result.reason === "session_expired") {
+      redirect("/login?reason=session_expired");
+    }
     redirect("/login");
   }
 

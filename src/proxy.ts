@@ -1,51 +1,50 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { applySecurityHeaders } from "@/lib/apiSecurity";
 import {
-  isSessionExpired,
-  parseSessionMeta,
-  SESSION_META_COOKIE,
+  EXTENDED_MAX_AGE_MS,
+  SESSION_VER_COOKIE,
 } from "@/lib/session-activity";
+import {
+  clearAllAuthCookies,
+  isRequestHttps,
+  verifyServerSession,
+} from "@/lib/sessionGuard";
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/config";
 
 const PUBLIC_AUTH_ROUTES = ["/login", "/signup", "/auth/callback"];
-
-function clearAuthCookiesOnResponse(
-  request: NextRequest,
-  response: NextResponse
-) {
-  for (const cookie of request.cookies.getAll()) {
-    const lower = cookie.name.toLowerCase();
-    if (
-      lower.startsWith("sb-") ||
-      lower.includes("supabase") ||
-      cookie.name === SESSION_META_COOKIE
-    ) {
-      response.cookies.set(cookie.name, "", {
-        path: "/",
-        maxAge: 0,
-        expires: new Date(0),
-        sameSite: "lax",
-      });
-    }
-  }
-}
+const PUBLIC_AUTH_API_ROUTES = [
+  "/api/auth/login",
+  "/api/auth/logout",
+  "/api/auth/session-init",
+  "/api/auth/session-check",
+  "/api/status",
+];
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isPublicAuthRoute = PUBLIC_AUTH_ROUTES.some((route) =>
     pathname.startsWith(route)
   );
+  const isPublicAuthApiRoute = PUBLIC_AUTH_API_ROUTES.some((route) =>
+    pathname.startsWith(route)
+  );
   const isApiRoute = pathname.startsWith("/api");
+  const isHttps = isRequestHttps(request);
+  const cookieNames = request.cookies.getAll().map((c) => c.name);
 
-  // Strict auth: never allow unauthenticated access even if env vars are missing
+  if (isPublicAuthApiRoute) {
+    return applySecurityHeaders(NextResponse.next({ request }), isHttps);
+  }
+
   if (!isSupabaseConfigured()) {
     if (!isPublicAuthRoute && !isApiRoute) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = "/login";
       loginUrl.searchParams.set("error", "supabase_not_configured");
-      return NextResponse.redirect(loginUrl);
+      return applySecurityHeaders(NextResponse.redirect(loginUrl), isHttps);
     }
-    return NextResponse.next({ request });
+    return applySecurityHeaders(NextResponse.next({ request }), isHttps);
   }
 
   const { url, publishableKey } = getSupabaseEnv();
@@ -62,71 +61,117 @@ export async function proxy(request: NextRequest) {
         );
         supabaseResponse = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
-          supabaseResponse.cookies.set(name, value, options)
+          supabaseResponse.cookies.set(name, value, {
+            ...options,
+            sameSite: "lax",
+            path: "/",
+            secure: isHttps,
+          })
         );
       },
     },
   });
 
-  // If returning directly from a logout redirect, keep cookies cleared and let /login render cleanly
+  // Anti-loop rule: when arriving on /login with a status or reason banner param, clear cookies & stay cleanly on /login
+  const loginStatus = request.nextUrl.searchParams.get("status");
+  const loginReason = request.nextUrl.searchParams.get("reason");
+  const isLoggedOutParam = request.nextUrl.searchParams.get("loggedOut") === "1";
   if (
     pathname === "/login" &&
-    (request.nextUrl.searchParams.get("loggedOut") === "1" ||
-      request.nextUrl.searchParams.get("reason") === "session_expired" ||
-      request.nextUrl.searchParams.get("reason") === "inactive")
+    (isLoggedOutParam || Boolean(loginStatus) || Boolean(loginReason))
   ) {
-    clearAuthCookiesOnResponse(request, supabaseResponse);
-    return supabaseResponse;
+    clearAllAuthCookies(supabaseResponse, cookieNames, isHttps);
+    return applySecurityHeaders(supabaseResponse, isHttps);
   }
 
-  // Validate and refresh session strictly on the server
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const sessionResult = await verifyServerSession(supabase, request.cookies);
 
-  // Enforce server-side session inactivity / max-age expiry from smartagri_session_meta
-  const sessionMetaRaw = request.cookies.get(SESSION_META_COOKIE)?.value;
-  const sessionMeta = parseSessionMeta(sessionMetaRaw);
-  if (user && sessionMeta && isSessionExpired(sessionMeta)) {
-    try {
-      await supabase.auth.signOut({ scope: "local" });
-    } catch {
-      // Ignore upstream errors while clearing cookies
+  if (!sessionResult.valid) {
+    if (sessionResult.user) {
+      try {
+        await supabase.auth.signOut({ scope: "local" });
+      } catch {
+        // Ignore upstream signOut errors while clearing local cookies
+      }
     }
+
     if (isApiRoute) {
-      const expiredApi = NextResponse.json(
-        { error: "Session expired due to inactivity." },
-        { status: 401 }
+      const apiRes = NextResponse.json(
+        {
+          valid: false,
+          reason: sessionResult.reason,
+          error: "Authentication required.",
+        },
+        { status: 401, headers: { "Cache-Control": "no-store" } }
       );
-      clearAuthCookiesOnResponse(request, expiredApi);
-      return expiredApi;
+      return applySecurityHeaders(
+        clearAllAuthCookies(apiRes, cookieNames, isHttps),
+        isHttps
+      );
     }
-    const expiredUrl = request.nextUrl.clone();
-    expiredUrl.pathname = "/login";
-    expiredUrl.search = "?reason=session_expired";
-    const redirectRes = NextResponse.redirect(expiredUrl);
-    clearAuthCookiesOnResponse(request, redirectRes);
-    return redirectRes;
-  }
 
-  if (!user && !isPublicAuthRoute && !isApiRoute) {
+    if (isPublicAuthRoute) {
+      // Already on /login or /signup — clear stale cookies and stay cleanly without redirecting
+      return applySecurityHeaders(
+        clearAllAuthCookies(supabaseResponse, cookieNames, isHttps),
+        isHttps
+      );
+    }
+
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
-    loginUrl.search = "";
-    return NextResponse.redirect(loginUrl);
+    if (sessionResult.reason === "signed_out_remotely") {
+      loginUrl.search = "?reason=signed_out_remotely";
+    } else if (sessionResult.reason === "session_expired") {
+      loginUrl.search = "?reason=session_expired";
+    } else {
+      // unauthenticated or browser_closed -> clean /login (zero error banner)
+      loginUrl.search = "";
+    }
+    const redirectRes = NextResponse.redirect(loginUrl);
+    return applySecurityHeaders(
+      clearAllAuthCookies(redirectRes, cookieNames, isHttps),
+      isHttps
+    );
   }
 
-  if (
-    user &&
-    (pathname === "/login" || pathname === "/signup" || pathname === "/")
-  ) {
+  // Auto-heal missing smartagri_session_ver cookie for valid authenticated sessions
+  if (!request.cookies.get(SESSION_VER_COOKIE)?.value) {
+    supabaseResponse.cookies.set(
+      SESSION_VER_COOKIE,
+      String(sessionResult.sessionVersion),
+      {
+        path: "/",
+        httpOnly: true,
+        sameSite: "lax",
+        secure: isHttps,
+        maxAge: Math.floor(EXTENDED_MAX_AGE_MS / 1000),
+      }
+    );
+  }
+
+  if (pathname === "/login" || pathname === "/signup" || pathname === "/") {
     const dashboardUrl = request.nextUrl.clone();
     dashboardUrl.pathname = "/dashboard";
     dashboardUrl.search = "";
-    return NextResponse.redirect(dashboardUrl);
+    const dashRedirect = NextResponse.redirect(dashboardUrl);
+    if (!request.cookies.get(SESSION_VER_COOKIE)?.value) {
+      dashRedirect.cookies.set(
+        SESSION_VER_COOKIE,
+        String(sessionResult.sessionVersion),
+        {
+          path: "/",
+          httpOnly: true,
+          sameSite: "lax",
+          secure: isHttps,
+          maxAge: Math.floor(EXTENDED_MAX_AGE_MS / 1000),
+        }
+      );
+    }
+    return applySecurityHeaders(dashRedirect, isHttps);
   }
 
-  return supabaseResponse;
+  return applySecurityHeaders(supabaseResponse, isHttps);
 }
 
 export const config = {

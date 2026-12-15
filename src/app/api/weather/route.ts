@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { sanitizeSearchQuery } from "@/lib/apiSecurity";
 import type {
   Language,
   SpraySuitability,
@@ -107,15 +108,22 @@ function computeDewPoint(tempC: number, rh: number): number {
 async function resolveCoordsFromCity(
   cityQuery: string
 ): Promise<{ lat: number; lon: number; label: string; country: string } | null> {
-  const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
-    cityQuery
-  )}&format=json&addressdetails=1&limit=1`;
+  const safeCity = sanitizeSearchQuery(cityQuery, 80);
+  if (!safeCity) return null;
+  const params = new URLSearchParams({
+    q: safeCity,
+    format: "json",
+    addressdetails: "1",
+    limit: "1",
+  });
+  const url = `https://nominatim.openstreetmap.org/search?${params.toString()}`;
   const res = await fetch(url, {
     headers: {
       "User-Agent": "AgriSmartAI/1.0 (smartagri-weather)",
       Accept: "application/json",
     },
     next: { revalidate: 3600 },
+    signal: AbortSignal.timeout(6000),
   }).catch(() => null);
   if (!res || !res.ok) return null;
   const arr = (await res.json().catch(() => [])) as Array<{

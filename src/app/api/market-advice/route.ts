@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  checkRateLimit,
+  RATE_LIMIT_AI,
+  rateLimitResponse,
+  sanitizeFiniteNumber,
+  sanitizeSearchQuery,
+} from "@/lib/apiSecurity";
+import {
   formatGeminiErrorMessage,
   GeminiBusyError,
   generateWithGeminiFallback,
@@ -48,8 +55,16 @@ interface RawGeminiMarketAdvice {
 }
 
 export async function POST(request: NextRequest) {
-  const { errorResponse } = await requireAuthenticatedUser();
-  if (errorResponse) return errorResponse;
+  const { user, errorResponse } = await requireAuthenticatedUser(request);
+  if (errorResponse || !user) {
+    return (
+      errorResponse ??
+      NextResponse.json({ error: "Authentication required." }, { status: 401 })
+    );
+  }
+
+  const rl = checkRateLimit(`ai:market:${user.id}`, RATE_LIMIT_AI);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -76,15 +91,17 @@ export async function POST(request: NextRequest) {
   }
 
   const input = body.input;
-  if (!input || !input.crop?.trim()) {
+  const safeCrop = sanitizeSearchQuery(input?.crop, 60);
+  if (!input || !safeCrop) {
     return NextResponse.json(
       { error: "Missing crop or harvest details." },
       { status: 400 }
     );
   }
 
-  const quantity = Math.max(1, Number(input.quantityQuintals) || 10);
-  const currentPrice = Math.max(1, Number(input.currentPricePerQuintal) || 1500);
+  const quantity = sanitizeFiniteNumber(input.quantityQuintals, 0.1, 100_000) ?? 10;
+  const currentPrice =
+    sanitizeFiniteNumber(input.currentPricePerQuintal, 1, 1_000_000) ?? 1500;
   const sellNowGross = Math.round(quantity * currentPrice);
   const sellNowNet = sellNowGross;
 
@@ -140,13 +157,19 @@ Return strictly valid JSON (no markdown) matching:
 
 ${languageRule}`;
 
-    const { response } = await generateWithGeminiFallback(apiKey, {
-      contents: prompt,
-      config: {
-        systemInstruction: languageRule,
-        responseMimeType: "application/json",
+    const { response } = await generateWithGeminiFallback(
+      apiKey,
+      {
+        contents: prompt,
+        config: {
+          systemInstruction: languageRule,
+          responseMimeType: "application/json",
+          temperature: 0.3,
+          maxOutputTokens: 2048,
+        },
       },
-    });
+      { fallbackOnModelError: true }
+    );
 
     const raw = stripJsonFences(response.text || "");
     if (!raw) {

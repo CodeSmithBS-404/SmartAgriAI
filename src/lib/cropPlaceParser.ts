@@ -1,3 +1,5 @@
+import { extractVarietyFromText } from "@/lib/cropVarieties";
+
 export interface CropAliasEntry {
   canonical: string;
   agmarknetAliases: string[];
@@ -12,14 +14,24 @@ export const CROP_ALIAS_TABLE: CropAliasEntry[] = [
   },
   {
     canonical: "Paddy / Rice",
-    agmarknetAliases: ["Paddy(Dhan)(Common)", "Rice", "Paddy"],
+    agmarknetAliases: [
+      "Rice",
+      "Paddy(Dhan)(Common)",
+      "Paddy(Dhan)(Basmati)",
+      "Paddy",
+    ],
     keywords: [
+      "rice / paddy",
+      "paddy / rice",
       "paddy",
       "rice",
       "dhan",
       "chawal",
       "basmati",
       "swarna",
+      "miniket",
+      "gobindobhog",
+      "sona masoori",
       "धान",
       "चावल",
       "ধান",
@@ -108,7 +120,11 @@ export const CROP_ALIAS_TABLE: CropAliasEntry[] = [
   },
   {
     canonical: "Masur Dal",
-    agmarknetAliases: ["Lentil (Masur)(Whole)", "Masur Dal"],
+    agmarknetAliases: [
+      "Lentil (Masur)(Whole)",
+      "Lentil(Masur)(Whole)",
+      "Masur Dal",
+    ],
     keywords: ["masur", "masur dal", "lentil", "dal", "मसूर", "মসুর"],
   },
   {
@@ -120,6 +136,7 @@ export const CROP_ALIAS_TABLE: CropAliasEntry[] = [
 
 export interface ParsedCropPlaceQuery {
   crop: string;
+  variety?: string;
   agmarknetAliases: string[];
   place: string;
   isCropPlaceQuery: boolean;
@@ -143,8 +160,12 @@ function cleanFragment(raw: string): string {
 export function resolveCropAliases(cropRaw: string): {
   canonical: string;
   agmarknetAliases: string[];
+  variety?: string;
 } {
-  const lower = cropRaw.trim().toLowerCase();
+  const { variety, inferredCrop, strippedText } = extractVarietyFromText(cropRaw);
+  const candidate = (strippedText || cropRaw).trim();
+  const lower = candidate.toLowerCase();
+
   for (const entry of CROP_ALIAS_TABLE) {
     if (
       entry.canonical.toLowerCase() === lower ||
@@ -153,17 +174,31 @@ export function resolveCropAliases(cropRaw: string): {
       return {
         canonical: entry.canonical,
         agmarknetAliases: entry.agmarknetAliases,
+        variety: variety ?? undefined,
       };
     }
   }
-  const titled = cropRaw
-    .trim()
+
+  // If the user typed only a variety name (e.g., "Gobindobhog" or "Chandramukhi")
+  if (inferredCrop) {
+    const matched = CROP_ALIAS_TABLE.find((e) => e.canonical === inferredCrop);
+    if (matched) {
+      return {
+        canonical: matched.canonical,
+        agmarknetAliases: matched.agmarknetAliases,
+        variety: variety ?? undefined,
+      };
+    }
+  }
+
+  const titled = candidate
     .split(/\s+/)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
     .join(" ");
   return {
     canonical: titled,
     agmarknetAliases: [titled],
+    variety: variety ?? undefined,
   };
 }
 
@@ -173,7 +208,7 @@ export function parseCropPlaceQuery(
   const trimmed = rawInput.trim();
   if (!trimmed) return null;
 
-  // Pattern 1: Explicit separator ("potato from panjipara", "paddy in islampur", "potato · panjipara", "আलू पंजीपाड़ा से")
+  // Pattern 1: Explicit separator ("Basmati rice from Siliguri", "Jyoti potato from panjipara")
   const connectorMatch = trimmed.match(
     /^(.+?)\s+(?:from|in|at|near|of|around|·|-|,|से|में|पर|के पास|ते|থেকে|এর|কাছে)\s+(.+)$/i
   );
@@ -182,17 +217,20 @@ export function parseCropPlaceQuery(
     const rightClean = cleanFragment(connectorMatch[2]);
     if (leftClean && rightClean) {
       // Check if right side is actually the crop (e.g. "Panjipara me alu")
-      const leftMatched = CROP_ALIAS_TABLE.some((e) =>
-        e.keywords.some((k) => leftClean.toLowerCase().includes(k))
-      );
-      const rightMatched = CROP_ALIAS_TABLE.some((e) =>
-        e.keywords.some((k) => rightClean.toLowerCase().includes(k))
-      );
+      const leftMatched =
+        CROP_ALIAS_TABLE.some((e) =>
+          e.keywords.some((k) => leftClean.toLowerCase().includes(k))
+        ) || Boolean(extractVarietyFromText(leftClean).variety);
+      const rightMatched =
+        CROP_ALIAS_TABLE.some((e) =>
+          e.keywords.some((k) => rightClean.toLowerCase().includes(k))
+        ) || Boolean(extractVarietyFromText(rightClean).variety);
 
       if (!leftMatched && rightMatched) {
         const resolved = resolveCropAliases(rightClean);
         return {
           crop: resolved.canonical,
+          variety: resolved.variety,
           agmarknetAliases: resolved.agmarknetAliases,
           place: leftClean,
           isCropPlaceQuery: true,
@@ -202,6 +240,7 @@ export function parseCropPlaceQuery(
       const resolved = resolveCropAliases(leftClean);
       return {
         crop: resolved.canonical,
+        variety: resolved.variety,
         agmarknetAliases: resolved.agmarknetAliases,
         place: rightClean,
         isCropPlaceQuery: true,
@@ -209,24 +248,28 @@ export function parseCropPlaceQuery(
     }
   }
 
-  // Pattern 2: Implicit two-part phrase containing a known crop keyword (e.g. "alu panjipara", "आलू पंजीपाड़ा", "potato panjipara")
+  // Pattern 2: Implicit two-part phrase containing a known crop or variety keyword
   const cleaned = cleanFragment(trimmed);
   if (!cleaned) return null;
 
-  const lowerCleaned = cleaned.toLowerCase();
+  const { variety: extractedVar, strippedText } = extractVarietyFromText(cleaned);
+  const searchBasis = strippedText || cleaned;
+  const lowerBasis = searchBasis.toLowerCase();
+
   for (const entry of CROP_ALIAS_TABLE) {
     const sortedKws = [...entry.keywords].sort((a, b) => b.length - a.length);
     for (const kw of sortedKws) {
-      const idx = lowerCleaned.indexOf(kw);
+      const idx = lowerBasis.indexOf(kw);
       if (idx === -1) continue;
-      const before = cleaned.slice(0, idx).trim();
-      const after = cleaned.slice(idx + kw.length).trim();
+      const before = searchBasis.slice(0, idx).trim();
+      const after = searchBasis.slice(idx + kw.length).trim();
       const remainder = `${before} ${after}`
         .replace(/^(from|in|at|near|of|से|में|ते|থেকে)\s+/i, "")
         .trim();
       if (remainder.length >= 2) {
         return {
           crop: entry.canonical,
+          variety: extractedVar ?? undefined,
           agmarknetAliases: entry.agmarknetAliases,
           place: remainder,
           isCropPlaceQuery: true,
@@ -239,7 +282,7 @@ export function parseCropPlaceQuery(
 }
 
 export function isRateIntentMessage(message: string): boolean {
-  return /\b(rate|rates|price|prices|mandi|apmc|sell|bhav|dam|cost|market)\b|भाव|दाम|रेट|मंडी|दर|দাম|দর|মান্ডি|বাজার/i.test(
+  return /\b(rate|rates|price|prices|mandi|apmc|sell|bhav|dam|cost|market|compare)\b|भाव|दाम|रेट|मंडी|दर|तुलना|দাম|দর|মান্ডি|বাজার|তুলনা/i.test(
     message
   );
 }

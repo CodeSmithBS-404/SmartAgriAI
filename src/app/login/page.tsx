@@ -1,8 +1,8 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
@@ -13,15 +13,21 @@ import {
   Loader2,
   Lock,
   Mail,
+  MonitorSmartphone,
+  X,
 } from "lucide-react";
 import { AuthSplitShell } from "@/components/auth/AuthSplitShell";
 import { useApp } from "@/context/AppContext";
 import {
+  ACTIVE_TAB_SESSION_KEY,
+  clearSessionActivityFromBrowser,
   detectDeviceSummary,
+  LOCAL_LOGOUT_TS_KEY,
+  LOGOUT_BROADCAST_KEY,
+  writeLoginAtTimestamp,
   writeSessionActivityToBrowser,
 } from "@/lib/session-activity";
 import type { TranslationHelper } from "@/lib/translations";
-import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 function mapAuthError(message: string, t: TranslationHelper): string {
@@ -39,16 +45,65 @@ function mapAuthError(message: string, t: TranslationHelper): string {
 }
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
-  const { t } = useApp();
+  const { t, language, syncChatLanguageToLoginLanguage } = useApp();
   const supabaseConfigured = isSupabaseConfigured();
 
   const urlError = searchParams.get("error");
-  const reason = searchParams.get("reason");
-  const isLoggedOut = searchParams.get("loggedOut") === "1";
+  const initialStatus =
+    searchParams.get("status") ??
+    (searchParams.get("loggedOut") === "1" ? "signed_out" : null);
+  const initialReason = searchParams.get("reason");
+
+  const [bannerStatus, setBannerStatus] = useState<string | null>(initialStatus);
+  const [bannerReason, setBannerReason] = useState<string | null>(initialReason);
+
+  useEffect(() => {
+    if (initialStatus || initialReason || urlError) {
+      window.history.replaceState({}, "", "/login");
+    }
+  }, [initialReason, initialStatus, urlError]);
+
+  const dismissAuthBanner = () => {
+    setBannerStatus(null);
+    setBannerReason(null);
+  };
+
+  const isSignedOutAll = bannerStatus === "signed_out_all";
+  const isSignedOut = bannerStatus === "signed_out";
+  const isSignedOutRemotely = bannerReason === "signed_out_remotely";
   const isSessionExpired =
-    reason === "session_expired" || reason === "inactive";
+    bannerReason === "session_expired" || bannerReason === "inactive";
+
+  const activeBanner: {
+    tone: "emerald" | "amber";
+    icon: "check" | "remote" | "clock" | "alert";
+    message: string;
+  } | null = isSignedOutRemotely
+    ? {
+        tone: "amber",
+        icon: "alert",
+        message: t.auth.signedOutRemotelyNotice,
+      }
+    : isSessionExpired
+      ? {
+          tone: "amber",
+          icon: "clock",
+          message: t.auth.sessionExpiredNotice,
+        }
+      : isSignedOutAll
+        ? {
+            tone: "emerald",
+            icon: "remote",
+            message: t.auth.signedOutAllNotice,
+          }
+        : isSignedOut
+          ? {
+              tone: "emerald",
+              icon: "check",
+              message: t.auth.loggedOutNotice,
+            }
+          : null;
 
   const initialError =
     urlError === "supabase_not_configured"
@@ -58,15 +113,21 @@ function LoginForm() {
         : null;
 
   const [email, setEmail] = useState("");
+  const [emailTouched, setEmailTouched] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(initialError);
 
+  const isEmailValid =
+    email.trim().length === 0 ||
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    dismissAuthBanner();
 
     if (!supabaseConfigured) {
       setErrorMsg(
@@ -77,28 +138,66 @@ function LoginForm() {
 
     setLoading(true);
     try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
+      // Clear any stale client auth/logout markers before server sign-in
+      clearSessionActivityFromBrowser();
+      try {
+        localStorage.removeItem(LOGOUT_BROADCAST_KEY);
+        localStorage.removeItem(LOCAL_LOGOUT_TS_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+
+      const loginRes = await fetch("/api/auth/login", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password,
+          rememberMe,
+        }),
+        cache: "no-store",
       });
 
-      if (error) {
-        setErrorMsg(mapAuthError(error.message, t));
+      const loginData = (await loginRes.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+        sessionVersion?: number;
+        deviceId?: string;
+        loginAt?: number;
+      };
+
+      if (!loginRes.ok || !loginData.ok) {
+        setErrorMsg(mapAuthError(loginData.error || t.auth.errSignInGeneric, t));
         setLoading(false);
         return;
       }
 
-      const now = Date.now();
+      const loginAt =
+        typeof loginData.loginAt === "number" ? loginData.loginAt : Date.now();
+      const deviceId =
+        typeof loginData.deviceId === "string" ? loginData.deviceId : "";
+
+      writeLoginAtTimestamp(loginAt);
       writeSessionActivityToBrowser({
-        loginAt: now,
-        lastActivityAt: now,
+        loginAt,
+        lastActivityAt: Date.now(),
         rememberMe,
         deviceLabel: detectDeviceSummary(),
+        sessionVersion: loginData.sessionVersion ?? 1,
+        deviceId: deviceId || undefined,
       });
 
-      router.push("/dashboard");
-      router.refresh();
+      if (deviceId) {
+        try {
+          sessionStorage.setItem(ACTIVE_TAB_SESSION_KEY, deviceId);
+        } catch {
+          // Ignore sessionStorage restrictions
+        }
+      }
+
+      syncChatLanguageToLoginLanguage(language);
+      window.location.replace("/dashboard");
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : t.auth.errSignInGeneric
@@ -109,25 +208,45 @@ function LoginForm() {
 
   return (
     <AuthSplitShell tagline={t.auth.loginTagline}>
-      {isLoggedOut && !isSessionExpired && (
-        <div
-          role="status"
-          className="mt-5 flex items-start gap-2.5 rounded-2xl border border-emerald-300/60 bg-emerald-50 px-3.5 py-3 text-xs font-semibold text-[#064E3B] dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-200"
-        >
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span>{t.auth.loggedOutNotice}</span>
+      <div
+        className="agri-grid-expand"
+        data-open={Boolean(activeBanner)}
+        aria-live="polite"
+      >
+        <div className="agri-grid-inner">
+          {activeBanner && (
+            <div
+              role="status"
+              className={`mt-5 flex items-start justify-between gap-2.5 rounded-2xl border px-3.5 py-3 text-xs font-semibold ${
+                activeBanner.tone === "amber"
+                  ? "border-amber-300/70 bg-amber-50/95 text-amber-950 dark:border-amber-500/35 dark:bg-amber-950/60 dark:text-amber-200"
+                  : "border-emerald-300/60 bg-emerald-50 px-3.5 text-[#064E3B] dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-200"
+              }`}
+            >
+              <div className="flex items-start gap-2.5">
+                {activeBanner.icon === "alert" ? (
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706] dark:text-amber-400" />
+                ) : activeBanner.icon === "clock" ? (
+                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706] dark:text-amber-400" />
+                ) : activeBanner.icon === "remote" ? (
+                  <MonitorSmartphone className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                ) : (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                )}
+                <span>{activeBanner.message}</span>
+              </div>
+              <button
+                type="button"
+                onClick={dismissAuthBanner}
+                aria-label={t.common.dismiss}
+                className="shrink-0 rounded-full p-0.5 opacity-70 transition-opacity hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/10"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
         </div>
-      )}
-
-      {isSessionExpired && (
-        <div
-          role="status"
-          className="mt-5 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs font-semibold text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200"
-        >
-          <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
-          <span>{t.auth.sessionExpiredNotice}</span>
-        </div>
-      )}
+      </div>
 
       <div className="mt-6">
         <h2 className="text-2xl font-extrabold text-[#16241B] dark:text-slate-100">
@@ -154,11 +273,24 @@ function LoginForm() {
               required
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onBlur={() => setEmailTouched(true)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (bannerStatus || bannerReason) dismissAuthBanner();
+              }}
               placeholder={t.auth.emailPlaceholder}
-              className="min-h-[46px] w-full rounded-2xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-3.5 text-base font-medium text-[var(--input-text)] placeholder:text-[#869B8D] transition-colors focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-white/[0.15] dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20 sm:text-sm"
+              className={`min-h-[46px] w-full rounded-2xl border bg-[var(--input-bg)] py-2.5 pl-10 pr-3.5 text-base font-medium text-[var(--input-text)] placeholder:text-[#869B8D] transition-colors focus:outline-none focus:ring-2 dark:placeholder:text-slate-500 sm:text-sm ${
+                emailTouched && !isEmailValid
+                  ? "border-amber-500 focus:border-amber-500 focus:ring-amber-500/20"
+                  : "border-emerald-900/15 focus:border-[#064E3B] focus:ring-[#10B981]/20 dark:border-white/[0.15] dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20"
+              }`}
             />
           </div>
+          {emailTouched && !isEmailValid && (
+            <p className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+              {t.auth.invalidEmailHint}
+            </p>
+          )}
         </div>
 
         <div>
@@ -176,7 +308,10 @@ function LoginForm() {
               required
               autoComplete="current-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (bannerStatus || bannerReason) dismissAuthBanner();
+              }}
               placeholder={t.auth.passwordPlaceholder}
               className="min-h-[46px] w-full rounded-2xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-12 text-base font-medium text-[var(--input-text)] placeholder:text-[#869B8D] transition-colors focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-white/[0.15] dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20 sm:text-sm"
             />
@@ -197,17 +332,29 @@ function LoginForm() {
           </div>
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2.5 select-none pt-0.5">
-          <input
-            type="checkbox"
-            checked={rememberMe}
-            onChange={(e) => setRememberMe(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 text-[#064E3B] focus:ring-emerald-500 dark:border-white/20 dark:bg-[#1A2430]"
-          />
-          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+        <div className="flex min-h-[44px] items-center justify-between gap-3 rounded-2xl border border-emerald-950/10 bg-slate-50/80 px-3.5 py-2 dark:border-white/[0.1] dark:bg-[#1A2430]/75">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
             {t.auth.keepSignedIn}
           </span>
-        </label>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={rememberMe}
+            aria-label={t.auth.keepSignedIn}
+            onClick={() => setRememberMe((v) => !v)}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 ${
+              rememberMe
+                ? "bg-[#064E3B] dark:bg-emerald-500"
+                : "bg-slate-300 dark:bg-slate-600"
+            }`}
+          >
+            <span
+              className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                rememberMe ? "translate-x-[22px]" : "translate-x-[3px]"
+              }`}
+            />
+          </button>
+        </div>
 
         {errorMsg && (
           <div

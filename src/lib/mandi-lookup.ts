@@ -1,5 +1,10 @@
 import { resolveCropAliases } from "@/lib/cropPlaceParser";
 import {
+  matchesVariety,
+  mergeVarieties,
+  normalizeVarietyName,
+} from "@/lib/cropVarieties";
+import {
   getAgmarknetStateQueryCandidates,
   normalizeIndianStateName,
 } from "@/lib/india-states";
@@ -8,6 +13,12 @@ import type { MandiPriceRecord } from "@/lib/types";
 export interface MandiLookupRecord extends MandiPriceRecord {
   pricePerKg: number;
   distanceKm: number | null;
+}
+
+export interface OtherLocationMandiRecord extends MandiLookupRecord {
+  priceDiffPerQtl: number;
+  estNetGainPerQtl: number;
+  scope: "nearby_district" | "regional_hub" | "state_hub" | "national";
 }
 
 export interface ResolvedLookupPlace {
@@ -21,7 +32,7 @@ export interface ResolvedLookupPlace {
 
 export interface MandiLookupResponse {
   query: string;
-  parsed: { crop: string; place: string };
+  parsed: { crop: string; place: string; variety?: string | null };
   matchLevel:
     | "exact_market"
     | "district_apmc"
@@ -30,6 +41,11 @@ export interface MandiLookupResponse {
   resolvedPlace: ResolvedLookupPlace | null;
   primaryRecord: MandiLookupRecord | null;
   nearbyMarkets: MandiLookupRecord[];
+  otherLocations: OtherLocationMandiRecord[];
+  availableVarieties: string[];
+  selectedVariety: string | null;
+  varietyFilteredMatch?: boolean;
+  transportRatePerKm: number;
   source: "AGMARKNET (data.gov.in)";
   notice?: string;
   updatedAt: string;
@@ -79,6 +95,95 @@ const agmarknetCache = new Map<
   string,
   { records: MandiPriceRecord[]; expiresAt: number }
 >();
+
+const NEIGHBORING_STATES: Record<string, string[]> = {
+  "West Bengal": ["Bihar", "Jharkhand", "Assam", "Odisha"],
+  Bihar: ["West Bengal", "Uttar Pradesh", "Jharkhand"],
+  "Uttar Pradesh": ["Bihar", "Madhya Pradesh", "Haryana", "Uttarakhand"],
+  Maharashtra: ["Madhya Pradesh", "Gujarat", "Karnataka"],
+  Punjab: ["Haryana", "Rajasthan", "Himachal Pradesh"],
+  Haryana: ["Punjab", "Uttar Pradesh", "Rajasthan"],
+  Assam: ["West Bengal", "Meghalaya"],
+  "Madhya Pradesh": ["Maharashtra", "Uttar Pradesh", "Rajasthan", "Gujarat"],
+  Gujarat: ["Maharashtra", "Rajasthan", "Madhya Pradesh"],
+  Rajasthan: ["Haryana", "Gujarat", "Madhya Pradesh"],
+  Karnataka: ["Maharashtra", "Tamil Nadu", "Andhra Pradesh"],
+  "Tamil Nadu": ["Karnataka", "Andhra Pradesh", "Kerala"],
+};
+
+const MANDI_HUB_COORDS: Record<string, [number, number]> = {
+  panjipara: [26.153, 88.149],
+  islampur: [26.266, 88.189],
+  raiganj: [25.616, 88.125],
+  kaliyaganj: [25.631, 88.316],
+  "uttar dinajpur": [25.98, 88.15],
+  siliguri: [26.7271, 88.3953],
+  jalpaiguri: [26.5435, 88.7205],
+  malda: [25.0108, 88.1411],
+  kishanganj: [26.102, 87.945],
+  purnia: [25.777, 87.475],
+  katihar: [25.552, 87.568],
+  patna: [25.5941, 85.1376],
+  katwa: [23.643, 88.126],
+  pandua: [23.077, 88.282],
+  burdwan: [23.2324, 87.8615],
+  bardhaman: [23.2324, 87.8615],
+  "purba bardhaman": [23.2324, 87.8615],
+  kolkata: [22.5726, 88.3639],
+  sealdah: [22.567, 88.371],
+  barasat: [22.722, 88.481],
+  bethuadahari: [23.61, 88.38],
+  nadia: [23.471, 88.556],
+  murshidabad: [24.175, 88.28],
+  hooghly: [22.908, 88.397],
+  howrah: [22.5958, 88.2636],
+  coochbehar: [26.324, 89.446],
+  "cooch behar": [26.324, 89.446],
+  alipurduar: [26.489, 89.527],
+  darjeeling: [27.041, 88.266],
+  asansol: [23.6739, 86.9524],
+  durgapur: [23.5204, 87.3119],
+  medinipur: [22.425, 87.319],
+  midnapore: [22.425, 87.319],
+  bankura: [23.231, 87.078],
+  birbhum: [23.909, 87.526],
+  purulia: [23.332, 86.364],
+  bhagalpur: [25.2425, 86.9842],
+  muzaffarpur: [26.1197, 85.391],
+  gaya: [24.7914, 85.0002],
+  ranchi: [23.3441, 85.3096],
+  guwahati: [26.1445, 91.7362],
+  bhubaneswar: [20.2961, 85.8245],
+  cuttack: [20.4625, 85.883],
+  lucknow: [26.8467, 80.9462],
+  kanpur: [26.4499, 80.3319],
+  agra: [27.1767, 78.0081],
+  varanasi: [25.3176, 82.9739],
+  indore: [22.7196, 75.8577],
+  bhopal: [23.2599, 77.4126],
+  nashik: [19.9975, 73.7898],
+  lasalgaon: [20.143, 74.222],
+  pune: [18.5204, 73.8567],
+  azadpur: [28.707, 77.179],
+  delhi: [28.7041, 77.1025],
+  ludhiana: [30.901, 75.8573],
+  amritsar: [31.634, 74.8723],
+  karnal: [29.6857, 76.9905],
+  jaipur: [26.9124, 75.7873],
+  bengaluru: [12.9716, 77.5946],
+  chennai: [13.0827, 80.2707],
+};
+
+function lookupKnownHubCoords(market: string, district: string): [number, number] | null {
+  const m = market.toLowerCase();
+  const d = district.toLowerCase();
+  for (const [key, coords] of Object.entries(MANDI_HUB_COORDS)) {
+    if (m.includes(key) || d.includes(key)) {
+      return coords;
+    }
+  }
+  return null;
+}
 
 const NOMINATIM_HEADERS: Record<string, string> = {
   "User-Agent":
@@ -333,12 +438,16 @@ async function queryAgmarknetLive(
 
 async function attachDistancesAndSort(
   records: MandiPriceRecord[],
-  origin: ResolvedLookupPlace | null
+  origin: ResolvedLookupPlace | null,
+  options?: { keepDistinctVarieties?: boolean; maxGeocode?: number }
 ): Promise<MandiLookupRecord[]> {
-  // Deduplicate by market + commodity keeping latest arrival date
+  // Deduplicate keeping latest arrival date
   const latestMap = new Map<string, MandiPriceRecord>();
   for (const r of records) {
-    const k = `${r.market.toLowerCase()}|${r.district.toLowerCase()}|${r.commodity.toLowerCase()}`;
+    const varPart = options?.keepDistinctVarieties
+      ? `|${(r.variety || "Standard").toLowerCase()}`
+      : "";
+    const k = `${r.market.toLowerCase()}|${r.district.toLowerCase()}|${r.commodity.toLowerCase()}${varPart}`;
     const prev = latestMap.get(k);
     if (!prev || parseArrivalDate(r.arrivalDate) >= parseArrivalDate(prev.arrivalDate)) {
       latestMap.set(k, r);
@@ -347,11 +456,14 @@ async function attachDistancesAndSort(
 
   const deduped = Array.from(latestMap.values());
 
-  // Resolve up to 6 unique market/district coordinates cleanly using cache
+  // Resolve up to maxGeocode unique market/district coordinates not already in fast seed map
+  const maxGeo = options?.maxGeocode ?? 10;
   const uniqueGeoQueries = new Map<string, string>();
-  for (const rec of deduped.slice(0, 10)) {
+  for (const rec of deduped.slice(0, 24)) {
+    const seed = lookupKnownHubCoords(rec.market, rec.district);
+    if (seed) continue;
     const key = `${rec.market}|${rec.district}|${rec.state}`;
-    if (!uniqueGeoQueries.has(key) && uniqueGeoQueries.size < 6) {
+    if (!uniqueGeoQueries.has(key) && uniqueGeoQueries.size < maxGeo) {
       uniqueGeoQueries.set(
         key,
         [rec.market, rec.district, rec.state].filter(Boolean).join(", ")
@@ -360,7 +472,7 @@ async function attachDistancesAndSort(
   }
 
   const geoResults = new Map<string, ResolvedLookupPlace | null>();
-  if (origin?.lat != null && origin.lon != null) {
+  if (origin?.lat != null && origin.lon != null && uniqueGeoQueries.size > 0) {
     await Promise.all(
       Array.from(uniqueGeoQueries.entries()).map(async ([k, q]) => {
         geoResults.set(k, await geocodePlaceInIndia(q));
@@ -371,15 +483,20 @@ async function attachDistancesAndSort(
   const enriched: MandiLookupRecord[] = deduped.map((rec) => {
     let distanceKm: number | null = null;
     if (origin?.lat != null && origin.lon != null) {
-      const k = `${rec.market}|${rec.district}|${rec.state}`;
-      const marketLoc = geoResults.get(k);
-      if (marketLoc?.lat != null && marketLoc.lon != null) {
-        distanceKm = haversineKm(
-          origin.lat,
-          origin.lon,
-          marketLoc.lat,
-          marketLoc.lon
-        );
+      const seed = lookupKnownHubCoords(rec.market, rec.district);
+      if (seed) {
+        distanceKm = haversineKm(origin.lat, origin.lon, seed[0], seed[1]);
+      } else {
+        const k = `${rec.market}|${rec.district}|${rec.state}`;
+        const marketLoc = geoResults.get(k);
+        if (marketLoc?.lat != null && marketLoc.lon != null) {
+          distanceKm = haversineKm(
+            origin.lat,
+            origin.lon,
+            marketLoc.lat,
+            marketLoc.lon
+          );
+        }
       }
     }
     return {
@@ -404,14 +521,109 @@ async function attachDistancesAndSort(
   });
 }
 
+function buildOtherLocationsMatrix(opts: {
+  pool: MandiLookupRecord[];
+  primary: MandiLookupRecord | null;
+  resolvedPlace: ResolvedLookupPlace | null;
+  transportRatePerKm: number;
+  limit?: number;
+}): OtherLocationMandiRecord[] {
+  const { pool, primary, resolvedPlace, transportRatePerKm, limit = 12 } = opts;
+  const baselineModal =
+    primary?.modalPrice ||
+    (pool.length > 0
+      ? Math.round(
+          pool.reduce((sum, item) => sum + item.modalPrice, 0) / pool.length
+        )
+      : 0);
+
+  const originDistrict = (resolvedPlace?.district || "").toLowerCase();
+  const originState = (resolvedPlace?.state || "").toLowerCase();
+
+  // Exclude exact same market + variety as primary card, deduplicate by market + variety
+  const seen = new Set<string>();
+  const others: OtherLocationMandiRecord[] = [];
+
+  for (const rec of pool) {
+    if (
+      primary &&
+      rec.market.toLowerCase() === primary.market.toLowerCase() &&
+      rec.variety.toLowerCase() === primary.variety.toLowerCase()
+    ) {
+      continue;
+    }
+    const dedupKey = `${rec.market.toLowerCase()}|${rec.district.toLowerCase()}|${normalizeVarietyName(
+      rec.variety,
+      rec.commodity
+    ).toLowerCase()}`;
+    if (seen.has(dedupKey)) continue;
+    seen.add(dedupKey);
+
+    const priceDiffPerQtl =
+      baselineModal > 0 ? Math.round(rec.modalPrice - baselineModal) : 0;
+    const transportCost =
+      rec.distanceKm != null
+        ? Math.round(rec.distanceKm * transportRatePerKm)
+        : 0;
+    const estNetGainPerQtl = priceDiffPerQtl - transportCost;
+
+    const recDistrict = rec.district.toLowerCase();
+    const recState = rec.state.toLowerCase();
+    let scope: OtherLocationMandiRecord["scope"] = "national";
+    if (
+      (originDistrict && recDistrict.includes(originDistrict)) ||
+      (rec.distanceKm != null && rec.distanceKm <= 120)
+    ) {
+      scope = "nearby_district";
+    } else if (originState && recState === originState) {
+      scope = "state_hub";
+    } else if (
+      (rec.distanceKm != null && rec.distanceKm <= 500) ||
+      (originState &&
+        (NEIGHBORING_STATES[resolvedPlace?.state || ""] || [])
+          .map((s) => s.toLowerCase())
+          .includes(recState))
+    ) {
+      scope = "regional_hub";
+    }
+
+    others.push({
+      ...rec,
+      priceDiffPerQtl,
+      estNetGainPerQtl,
+      scope,
+    });
+  }
+
+  return others
+    .sort((a, b) => b.estNetGainPerQtl - a.estNetGainPerQtl || b.modalPrice - a.modalPrice)
+    .slice(0, limit);
+}
+
 export async function lookupMandiCropAtPlace(opts: {
   rawQuery?: string;
   crop: string;
   place: string;
+  variety?: string | null;
+  transportRatePerKm?: number;
 }): Promise<MandiLookupResponse> {
-  const { canonical, agmarknetAliases } = resolveCropAliases(opts.crop);
+  const { canonical, agmarknetAliases, variety: inferredVariety } =
+    resolveCropAliases(opts.crop);
+  const selectedVariety =
+    opts.variety && opts.variety.toLowerCase() !== "all"
+      ? opts.variety.trim()
+      : inferredVariety || null;
+  const transportRatePerKm =
+    typeof opts.transportRatePerKm === "number" &&
+    Number.isFinite(opts.transportRatePerKm) &&
+    opts.transportRatePerKm >= 0
+      ? opts.transportRatePerKm
+      : 2;
+
   const placeQuery = opts.place.trim();
-  const displayQuery = opts.rawQuery?.trim() || `${canonical} from ${placeQuery}`;
+  const displayQuery =
+    opts.rawQuery?.trim() ||
+    `${selectedVariety ? `${selectedVariety} ` : ""}${canonical} from ${placeQuery}`;
 
   const resolvedPlace = await geocodePlaceInIndia(placeQuery);
   const apiKey = process.env.DATA_GOV_API_KEY?.trim();
@@ -419,11 +631,19 @@ export async function lookupMandiCropAtPlace(opts: {
   if (!apiKey) {
     return {
       query: displayQuery,
-      parsed: { crop: canonical, place: placeQuery },
+      parsed: {
+        crop: canonical,
+        place: placeQuery,
+        variety: selectedVariety,
+      },
       matchLevel: "no_live_data",
       resolvedPlace,
       primaryRecord: null,
       nearbyMarkets: [],
+      otherLocations: [],
+      availableVarieties: mergeVarieties(canonical, []),
+      selectedVariety,
+      transportRatePerKm,
       source: "AGMARKNET (data.gov.in)",
       notice:
         "Live AGMARKNET lookup requires DATA_GOV_API_KEY in .env.local.",
@@ -440,16 +660,17 @@ export async function lookupMandiCropAtPlace(opts: {
   const districtLower = resolvedPlace?.district.toLowerCase() ?? "";
 
   let stateCommodityPool: MandiPriceRecord[] = [];
+  let neighborCommodityPool: MandiPriceRecord[] = [];
   let hadUpstreamOk = false;
 
   // Fetch state-level live rows for each commodity alias
   for (const stateCand of stateCandidates) {
-    for (const alias of agmarknetAliases) {
-      const res = await queryAgmarknetLive(
-        apiKey,
-        { state: stateCand, commodity: alias },
-        80
-      );
+    const batch = await Promise.all(
+      agmarknetAliases.map((alias) =>
+        queryAgmarknetLive(apiKey, { state: stateCand, commodity: alias }, 100)
+      )
+    );
+    for (const res of batch) {
       if (res.ok) hadUpstreamOk = true;
       if (res.records.length > 0) {
         stateCommodityPool = [...stateCommodityPool, ...res.records];
@@ -458,8 +679,79 @@ export async function lookupMandiCropAtPlace(opts: {
     if (stateCommodityPool.length > 0) break;
   }
 
-  // Tier 1: Exact Market Match inside state rows (or direct market filter)
-  const exactMarketRows = stateCommodityPool.filter((r) => {
+  // Parallel regional / neighboring state wholesale hub discovery (e.g. Bihar + Kolkata/Siliguri/Malda)
+  const neighborStateList = resolvedPlace?.state
+    ? NEIGHBORING_STATES[resolvedPlace.state]?.slice(0, 2) ?? []
+    : [];
+  if (neighborStateList.length > 0) {
+    const aliasSlice = agmarknetAliases.slice(0, 2);
+    const neighborResults = await Promise.all(
+      neighborStateList.flatMap((nState) =>
+        aliasSlice.map((alias) =>
+          queryAgmarknetLive(apiKey, { state: nState, commodity: alias }, 60)
+        )
+      )
+    );
+    for (const res of neighborResults) {
+      if (res.ok) hadUpstreamOk = true;
+      if (res.records.length > 0) {
+        neighborCommodityPool = [...neighborCommodityPool, ...res.records];
+      }
+    }
+  }
+
+  // Also grab a small national slice if local + neighbor pool has fewer than 8 markets
+  let nationalExtraPool: MandiPriceRecord[] = [];
+  if (stateCommodityPool.length + neighborCommodityPool.length < 10) {
+    const natBatches = await Promise.all(
+      agmarknetAliases
+        .slice(0, 2)
+        .map((alias) => queryAgmarknetLive(apiKey, { commodity: alias }, 60))
+    );
+    for (const natRes of natBatches) {
+      if (natRes.ok) hadUpstreamOk = true;
+      nationalExtraPool = [...nationalExtraPool, ...natRes.records];
+    }
+  }
+
+  const allCombinedRaw = [
+    ...stateCommodityPool,
+    ...neighborCommodityPool,
+    ...nationalExtraPool,
+  ].map((rec) => ({
+    ...rec,
+    variety: normalizeVarietyName(rec.variety, canonical) || rec.variety,
+  }));
+
+  const liveVarietyStrings = allCombinedRaw
+    .map((r) => r.variety)
+    .filter(Boolean);
+  const availableVarieties = mergeVarieties(canonical, liveVarietyStrings);
+
+  // Filter by variety if user asked for a specific variety
+  let varietyFilteredMatch = false;
+  const filterByVar = (rows: MandiPriceRecord[]) => {
+    if (!selectedVariety) return rows;
+    const matched = rows.filter((r) =>
+      matchesVariety(r.variety, selectedVariety, canonical)
+    );
+    if (matched.length > 0) {
+      varietyFilteredMatch = true;
+      return matched;
+    }
+    return rows;
+  };
+
+  const statePoolFiltered = filterByVar(
+    stateCommodityPool.map((rec) => ({
+      ...rec,
+      variety: normalizeVarietyName(rec.variety, canonical) || rec.variety,
+    }))
+  );
+  const combinedPoolFiltered = filterByVar(allCombinedRaw);
+
+  // Tier 1: Exact Market Match inside state rows
+  const exactMarketRows = statePoolFiltered.filter((r) => {
     const m = r.market.toLowerCase();
     return (
       m.includes(placeLower) ||
@@ -468,18 +760,39 @@ export async function lookupMandiCropAtPlace(opts: {
   });
 
   if (exactMarketRows.length > 0) {
-    const sorted = await attachDistancesAndSort(exactMarketRows, resolvedPlace);
-    const otherState = await attachDistancesAndSort(
-      stateCommodityPool.filter((r) => !exactMarketRows.includes(r)),
-      resolvedPlace
+    const sortedPrimary = await attachDistancesAndSort(
+      exactMarketRows,
+      resolvedPlace,
+      { keepDistinctVarieties: true }
     );
+    const primaryRecord = sortedPrimary[0] ?? null;
+    const otherPoolSorted = await attachDistancesAndSort(
+      combinedPoolFiltered,
+      resolvedPlace,
+      { keepDistinctVarieties: !selectedVariety, maxGeocode: 12 }
+    );
+    const otherLocations = buildOtherLocationsMatrix({
+      pool: otherPoolSorted,
+      primary: primaryRecord,
+      resolvedPlace,
+      transportRatePerKm,
+    });
     return {
       query: displayQuery,
-      parsed: { crop: canonical, place: resolvedPlace?.name || placeQuery },
+      parsed: {
+        crop: canonical,
+        place: resolvedPlace?.name || placeQuery,
+        variety: selectedVariety,
+      },
       matchLevel: "exact_market",
       resolvedPlace,
-      primaryRecord: sorted[0] ?? null,
-      nearbyMarkets: [...sorted.slice(1), ...otherState].slice(0, 4),
+      primaryRecord,
+      nearbyMarkets: otherLocations.slice(0, 4),
+      otherLocations,
+      availableVarieties,
+      selectedVariety,
+      varietyFilteredMatch,
+      transportRatePerKm,
       source: "AGMARKNET (data.gov.in)",
       updatedAt: new Date().toISOString(),
     };
@@ -487,43 +800,68 @@ export async function lookupMandiCropAtPlace(opts: {
 
   // Tier 2: Same District APMC Match
   if (districtLower) {
-    let districtRows = stateCommodityPool.filter((r) => {
+    let districtRows = statePoolFiltered.filter((r) => {
       const d = r.district.toLowerCase();
       return d.includes(districtLower) || districtLower.includes(d);
     });
 
     if (districtRows.length === 0) {
       for (const stateCand of stateCandidates) {
-        for (const alias of agmarknetAliases) {
-          const res = await queryAgmarknetLive(
-            apiKey,
-            {
-              state: stateCand,
-              district: resolvedPlace?.district,
-              commodity: alias,
-            },
-            40
-          );
+        const batch = await Promise.all(
+          agmarknetAliases.map((alias) =>
+            queryAgmarknetLive(
+              apiKey,
+              {
+                state: stateCand,
+                district: resolvedPlace?.district,
+                commodity: alias,
+              },
+              50
+            )
+          )
+        );
+        for (const res of batch) {
           if (res.ok) hadUpstreamOk = true;
           districtRows = [...districtRows, ...res.records];
         }
         if (districtRows.length > 0) break;
       }
+      districtRows = filterByVar(districtRows);
     }
 
     if (districtRows.length > 0) {
-      const sorted = await attachDistancesAndSort(districtRows, resolvedPlace);
-      const otherState = await attachDistancesAndSort(
-        stateCommodityPool.filter((r) => !districtRows.includes(r)),
-        resolvedPlace
+      const sortedPrimary = await attachDistancesAndSort(
+        districtRows,
+        resolvedPlace,
+        { keepDistinctVarieties: true }
       );
+      const primaryRecord = sortedPrimary[0] ?? null;
+      const otherPoolSorted = await attachDistancesAndSort(
+        combinedPoolFiltered,
+        resolvedPlace,
+        { keepDistinctVarieties: !selectedVariety, maxGeocode: 12 }
+      );
+      const otherLocations = buildOtherLocationsMatrix({
+        pool: otherPoolSorted,
+        primary: primaryRecord,
+        resolvedPlace,
+        transportRatePerKm,
+      });
       return {
         query: displayQuery,
-        parsed: { crop: canonical, place: resolvedPlace?.name || placeQuery },
+        parsed: {
+          crop: canonical,
+          place: resolvedPlace?.name || placeQuery,
+          variety: selectedVariety,
+        },
         matchLevel: "district_apmc",
         resolvedPlace,
-        primaryRecord: sorted[0] ?? null,
-        nearbyMarkets: [...sorted.slice(1), ...otherState].slice(0, 4),
+        primaryRecord,
+        nearbyMarkets: otherLocations.slice(0, 4),
+        otherLocations,
+        availableVarieties,
+        selectedVariety,
+        transportRatePerKm,
         source: "AGMARKNET (data.gov.in)",
         updatedAt: new Date().toISOString(),
       };
@@ -531,44 +869,73 @@ export async function lookupMandiCropAtPlace(opts: {
   }
 
   // Tier 3: Nearest State / Regional APMC Match
-  if (stateCommodityPool.length > 0) {
-    const sorted = await attachDistancesAndSort(
-      stateCommodityPool,
-      resolvedPlace
+  if (statePoolFiltered.length > 0) {
+    const sortedPrimary = await attachDistancesAndSort(
+      statePoolFiltered,
+      resolvedPlace,
+      { keepDistinctVarieties: !selectedVariety, maxGeocode: 12 }
     );
+    const primaryRecord = sortedPrimary[0] ?? null;
+    const otherPoolSorted = await attachDistancesAndSort(
+      combinedPoolFiltered,
+      resolvedPlace,
+      { keepDistinctVarieties: !selectedVariety, maxGeocode: 12 }
+    );
+    const otherLocations = buildOtherLocationsMatrix({
+      pool: otherPoolSorted,
+      primary: primaryRecord,
+      resolvedPlace,
+      transportRatePerKm,
+    });
     return {
       query: displayQuery,
-      parsed: { crop: canonical, place: resolvedPlace?.name || placeQuery },
+      parsed: {
+        crop: canonical,
+        place: resolvedPlace?.name || placeQuery,
+        variety: selectedVariety,
+      },
       matchLevel: "state_regional",
       resolvedPlace,
-      primaryRecord: sorted[0] ?? null,
-      nearbyMarkets: sorted.slice(1, 5),
+      primaryRecord,
+      nearbyMarkets: otherLocations.slice(0, 4),
+      otherLocations,
+      availableVarieties,
+      selectedVariety,
+      varietyFilteredMatch,
+      transportRatePerKm,
       source: "AGMARKNET (data.gov.in)",
       updatedAt: new Date().toISOString(),
     };
   }
 
   // No live state/district match today -> check All-India closest markets without inventing prices
-  let nationalPool: MandiPriceRecord[] = [];
-  for (const alias of agmarknetAliases.slice(0, 2)) {
-    const natRes = await queryAgmarknetLive(apiKey, { commodity: alias }, 40);
-    if (natRes.ok) hadUpstreamOk = true;
-    nationalPool = [...nationalPool, ...natRes.records];
-    if (nationalPool.length > 0) break;
-  }
-
   const closestNational = await attachDistancesAndSort(
-    nationalPool,
-    resolvedPlace
+    filterByVar(allCombinedRaw),
+    resolvedPlace,
+    { keepDistinctVarieties: !selectedVariety, maxGeocode: 10 }
   );
+  const otherLocations = buildOtherLocationsMatrix({
+    pool: closestNational,
+    primary: null,
+    resolvedPlace,
+    transportRatePerKm,
+  });
 
   return {
     query: displayQuery,
-    parsed: { crop: canonical, place: resolvedPlace?.name || placeQuery },
+    parsed: {
+      crop: canonical,
+      place: resolvedPlace?.name || placeQuery,
+      variety: selectedVariety,
+    },
     matchLevel: "no_live_data",
     resolvedPlace,
     primaryRecord: null,
-    nearbyMarkets: closestNational.slice(0, 4),
+    nearbyMarkets: otherLocations.slice(0, 4),
+    otherLocations,
+    availableVarieties,
+    selectedVariety,
+    transportRatePerKm,
     source: "AGMARKNET (data.gov.in)",
     notice: !hadUpstreamOk
       ? "AGMARKNET is temporarily unreachable right now. No live prices could be fetched."

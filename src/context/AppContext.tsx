@@ -11,7 +11,7 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import type { User } from "@supabase/supabase-js";
+import type { RealtimeChannel, User } from "@supabase/supabase-js";
 import { isPublicAuthPath } from "@/lib/auth-constants";
 import {
   createTranslator,
@@ -36,17 +36,23 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
   clearUserIndexedDbData,
   loadLocalChatSessions,
+  loadLocalKhataEntries,
   loadLocalLeafScans,
   saveLocalChatSessions,
+  saveLocalKhataEntries,
   saveLocalLeafScans,
 } from "@/lib/localStore";
 import {
+  ACTIVE_TAB_SESSION_KEY,
   clearSessionActivityFromBrowser,
   detectDeviceSummary,
   isSessionExpired,
+  LOCAL_LOGOUT_TS_KEY,
   LOGOUT_BROADCAST_KEY,
+  readLoginAtTimestamp,
   readSessionActivityFromBrowser,
   type SessionActivityMeta,
+  writeLoginAtTimestamp,
   writeSessionActivityToBrowser,
 } from "@/lib/session-activity";
 import { createSafeUUID } from "@/lib/uuid";
@@ -56,6 +62,7 @@ import type {
   ChatSession,
   CropAdvisorResult,
   DiagnosisReport,
+  FarmKhataEntry,
   FarmProfile,
   GeoLocationOption,
   GlobalLocation,
@@ -89,6 +96,7 @@ export type MandiPriceUnit = "qtl" | "kg";
 const LOCATION_STORAGE_KEY = "agrismart_global_location_v1";
 const LANGUAGE_STORAGE_KEY = "agrismart_language_v1";
 const CHAT_LANGUAGE_STORAGE_KEY = "smartagri_chat_lang";
+const CHAT_LANG_OVERRIDE_KEY = "smartagri_chat_lang_override";
 const ACTIVE_CROP_STORAGE_KEY = "agrismart_active_crop_v1";
 const PRICE_UNIT_STORAGE_KEY = "agrismart_price_unit_v1";
 const THEME_STORAGE_KEY = "agrismart_theme_v1";
@@ -163,6 +171,34 @@ function readChatLanguageFromLocalStorage(): Language | null {
     return null;
   } catch {
     return null;
+  }
+}
+
+function readChatLanguageOverride(): Language | null {
+  try {
+    const raw = localStorage.getItem(CHAT_LANG_OVERRIDE_KEY);
+    if (raw === "en" || raw === "hi" || raw === "bn") {
+      return raw;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveChatLanguageOverride(lang: Language) {
+  try {
+    localStorage.setItem(CHAT_LANG_OVERRIDE_KEY, lang);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function clearChatLanguageOverride() {
+  try {
+    localStorage.removeItem(CHAT_LANG_OVERRIDE_KEY);
+  } catch {
+    // Ignore storage errors
   }
 }
 
@@ -324,6 +360,51 @@ export interface ToastNotification {
   message: string;
 }
 
+export interface MarketCalculatorPrefill {
+  crop?: string;
+  variety?: string;
+  market?: string;
+  district?: string;
+  state?: string;
+  modalPriceQtl?: number;
+  fertilizerCost?: number;
+  yieldPerAcre?: number;
+  inputCostPerAcre?: number;
+  transportCost?: number;
+  nonce: number;
+}
+
+function subscribeOnlineStatus(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("online", callback);
+  window.addEventListener("offline", callback);
+  return () => {
+    window.removeEventListener("online", callback);
+    window.removeEventListener("offline", callback);
+  };
+}
+
+function getOnlineSnapshot(): boolean {
+  return typeof navigator === "undefined" ? true : navigator.onLine;
+}
+
+type LogoutRedirectReason =
+  | "signed_out_remotely"
+  | "session_expired"
+  | "inactive"
+  | "loggedOut"
+  | "browser_closed"
+  | "unauthenticated";
+
+function mapServerReasonToLogoutReason(reason?: string): LogoutRedirectReason {
+  if (reason === "signed_out_remotely") return "signed_out_remotely";
+  if (reason === "session_expired" || reason === "inactive") {
+    return "session_expired";
+  }
+  if (reason === "browser_closed") return "browser_closed";
+  return "unauthenticated";
+}
+
 interface AppContextValue {
   activeTab: NavTab;
   setActiveTab: (tab: NavTab) => void;
@@ -389,6 +470,20 @@ interface AppContextValue {
   // Unified Storage Sync Status
   storageSyncStatus: "synced" | "local_only" | "syncing";
   storageSyncError: string | null;
+  // Farm Khata (Season Expense & Harvest Ledger)
+  khataEntries: FarmKhataEntry[];
+  khataLoading: boolean;
+  khataError: string | null;
+  refreshKhata: (force?: boolean) => Promise<void>;
+  addKhataEntry: (
+    entry: Omit<FarmKhataEntry, "id" | "createdAt" | "updatedAt">
+  ) => Promise<FarmKhataEntry | null>;
+  updateKhataEntry: (
+    id: string,
+    patch: Partial<Omit<FarmKhataEntry, "id" | "createdAt">>
+  ) => Promise<FarmKhataEntry | null>;
+  deleteKhataEntry: (id: string) => Promise<void>;
+  clearAllKhataEntries: () => Promise<void>;
   // Mandi Market
   mandiData: MandiPricesResponse | null;
   mandiLoading: boolean;
@@ -402,12 +497,20 @@ interface AppContextValue {
     force?: boolean,
     manual?: boolean
   ) => Promise<void>;
+  marketPrefill: MarketCalculatorPrefill | null;
+  setMarketPrefill: (prefill: Omit<MarketCalculatorPrefill, "nonce"> | null) => void;
+  suggestionsJumpQuery: { query: string; nonce: number } | null;
+  setSuggestionsJumpQuery: (query: string | null) => void;
+  startNewScanSignal: number;
+  triggerNewScan: () => void;
+  isOnline: boolean;
   // Crop Advisor
   latestCropPlan: CropAdvisorResult | null;
   setLatestCropPlan: (plan: CropAdvisorResult | null) => void;
   // Chat & Multi-Session History
   chatLanguage: Language;
   setChatLanguage: (lang: Language) => void;
+  syncChatLanguageToLoginLanguage: (explicitLang?: Language) => void;
   chatMessages: ChatMessage[];
   chatSessions: ChatSession[];
   activeChatSessionId: string;
@@ -594,6 +697,35 @@ function mergeScans(
     }
   }
   return sortScans(Array.from(map.values()));
+}
+
+function sortKhataEntries(entries: FarmKhataEntry[]): FarmKhataEntry[] {
+  return [...entries]
+    .sort((a, b) => {
+      const dateCmp = (b.entryDate || "").localeCompare(a.entryDate || "");
+      if (dateCmp !== 0) return dateCmp;
+      return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+    })
+    .slice(0, 200);
+}
+
+function mergeKhataEntries(
+  remote: FarmKhataEntry[],
+  local: FarmKhataEntry[]
+): FarmKhataEntry[] {
+  const map = new Map<string, FarmKhataEntry>();
+  for (const item of local) map.set(item.id, item);
+  for (const item of remote) {
+    const existing = map.get(item.id);
+    const existingTs = existing
+      ? Date.parse(existing.updatedAt || existing.createdAt)
+      : 0;
+    const incomingTs = Date.parse(item.updatedAt || item.createdAt);
+    if (!existing || incomingTs >= existingTs) {
+      map.set(item.id, item);
+    }
+  }
+  return sortKhataEntries(Array.from(map.values()));
 }
 
 function sortSessions(sessions: ChatSession[]): ChatSession[] {
@@ -838,9 +970,54 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const lastActivityAtRef = useRef<number>(0);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const isSigningOutRef = useRef(false);
+  const isLocalGlobalSignOutRef = useRef(false);
+  const sessionChannelRef = useRef<RealtimeChannel | null>(null);
+  const sessionCheckInFlightRef = useRef(false);
+  const forceLocalLogoutRef = useRef<
+    ((
+      reason?:
+        | "signed_out_remotely"
+        | "session_expired"
+        | "inactive"
+        | "loggedOut"
+        | "browser_closed"
+        | "unauthenticated"
+    ) => Promise<void>) | null
+  >(null);
   const [signOutModalOpen, setSignOutModalOpen] = useState(false);
   const [toast, setToast] = useState<ToastNotification | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const isOnline = useSyncExternalStore(
+    subscribeOnlineStatus,
+    getOnlineSnapshot,
+    () => true
+  );
+  const [marketPrefill, setMarketPrefillState] =
+    useState<MarketCalculatorPrefill | null>(null);
+  const [suggestionsJumpQuery, setSuggestionsJumpQueryState] = useState<{
+    query: string;
+    nonce: number;
+  } | null>(null);
+  const [startNewScanSignal, setStartNewScanSignal] = useState(0);
+
+  const setMarketPrefill = useCallback(
+    (prefill: Omit<MarketCalculatorPrefill, "nonce"> | null) => {
+      setMarketPrefillState(
+        prefill ? { ...prefill, nonce: Date.now() } : null
+      );
+    },
+    []
+  );
+
+  const setSuggestionsJumpQuery = useCallback((query: string | null) => {
+    setSuggestionsJumpQueryState(
+      query && query.trim() ? { query: query.trim(), nonce: Date.now() } : null
+    );
+  }, []);
+
+  const triggerNewScan = useCallback(() => {
+    setStartNewScanSignal((prev) => prev + 1);
+  }, []);
 
   const openSignOutModal = useCallback(() => setSignOutModalOpen(true), []);
   const closeSignOutModal = useCallback(() => setSignOutModalOpen(false), []);
@@ -898,6 +1075,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     "synced" | "local_only" | "syncing"
   >("synced");
   const [storageSyncError, setStorageSyncError] = useState<string | null>(null);
+
+  // Farm Khata state
+  const [khataEntries, setKhataEntries] = useState<FarmKhataEntry[]>([]);
+  const khataEntriesRef = useRef<FarmKhataEntry[]>([]);
+  const hasHydratedKhataRef = useRef<boolean>(false);
+  const khataFetchedAtRef = useRef<number | null>(null);
+  const [khataLoading, setKhataLoading] = useState(false);
+  const [khataError, setKhataError] = useState<string | null>(null);
 
   // Weather state
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
@@ -1089,6 +1274,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           cache: "no-store",
           signal,
         });
+        if (res.status === 401) {
+          const errJson = (await res.json().catch(() => ({}))) as { reason?: string };
+          void forceLocalLogoutRef.current?.(
+            mapServerReasonToLogoutReason(errJson.reason)
+          );
+          return null;
+        }
         const json = (await res.json().catch(() => ({}))) as {
           profile?: ProfileRow;
           error?: string;
@@ -1130,8 +1322,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             setLanguageState(mapped.preferredLanguage);
             saveLanguageToLocalStorage(mapped.preferredLanguage);
           }
-          if (!readChatLanguageFromLocalStorage() && resolvedUiLang) {
+          if (!readChatLanguageOverride() && !readChatLanguageFromLocalStorage() && resolvedUiLang) {
             chatLanguageRef.current = resolvedUiLang;
+            saveChatLanguageToLocalStorage(resolvedUiLang);
             setChatLanguageState(resolvedUiLang);
           }
           profileFetchedAtRef.current = Date.now();
@@ -1165,8 +1358,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (savedLang) {
         setLanguageState(savedLang);
       }
+      const overrideChatLang = readChatLanguageOverride();
       const savedChatLang = readChatLanguageFromLocalStorage();
-      const initialChatLang = savedChatLang ?? savedLang ?? "en";
+      const initialChatLang = overrideChatLang ?? savedChatLang ?? savedLang ?? "en";
       chatLanguageRef.current = initialChatLang;
       setChatLanguageState(initialChatLang);
       const savedCrop = readActiveCropFromLocalStorage();
@@ -1192,19 +1386,92 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Sync auth state ONLY via synchronous React state updates inside onAuthStateChange
-  // (Never await Supabase queries inside onAuthStateChange — avoids Supabase JS v2 lock deadlock)
+  // Hydrate auth reliably with browser client -> server /api/auth/session-check fallback + 4s failsafe
   useEffect(() => {
     if (!isSupabaseConfigured()) {
       void Promise.resolve().then(() => setAuthLoading(false));
       return;
     }
+
+    let cancelled = false;
     const supabase = createClient();
+
+    // Hard 4-second failsafe so /dashboard never stalls indefinitely on skeletons
+    const failsafeTimer = window.setTimeout(() => {
+      if (!cancelled) {
+        setAuthLoading(false);
+      }
+    }, 4000);
+
+    const hydrateInitialSession = async () => {
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        let activeUser = sessionData?.session?.user ?? null;
+
+        if (!activeUser) {
+          const { data: userData } = await supabase.auth.getUser().catch(() => ({
+            data: { user: null },
+          }));
+          activeUser = userData?.user ?? null;
+        }
+
+        if (activeUser) {
+          if (cancelled) return;
+          const mapped = mapSupabaseUserToAuthUser(activeUser);
+          authConfirmedRef.current = activeUser.id;
+          authUserRef.current = mapped;
+          setAuthUser(mapped);
+          return;
+        }
+
+        // Browser client has no readable session (common right after HTTP LAN server login):
+        // fall back directly to authoritative server session-check endpoint.
+        if (!isPublicAuthPath(pathnameRef.current)) {
+          const res = await fetch("/api/auth/session-check", {
+            method: "GET",
+            credentials: "include",
+            cache: "no-store",
+          });
+          if (cancelled) return;
+          if (res.ok) {
+            const json = (await res.json().catch(() => ({}))) as {
+              valid?: boolean;
+              user?: {
+                id: string;
+                email?: string;
+                user_metadata?: Record<string, unknown>;
+              };
+            };
+            if (json.valid && json.user?.id) {
+              const mapped = mapSupabaseUserToAuthUser(
+                json.user as unknown as User
+              );
+              authConfirmedRef.current = json.user.id;
+              authUserRef.current = mapped;
+              setAuthUser(mapped);
+              return;
+            }
+          }
+        }
+
+        if (!cancelled && !authUserRef.current) {
+          setAuthUser(null);
+        }
+      } catch (err) {
+        console.error("[auth] Initial hydration failed:", err);
+      } finally {
+        if (!cancelled) {
+          setAuthLoading(false);
+        }
+      }
+    };
+
+    void hydrateInitialSession();
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT" || !session?.user) {
+      if (event === "SIGNED_OUT") {
         authConfirmedRef.current = null;
         locationInitializedForUserRef.current = null;
         profileFetchedAtRef.current = null;
@@ -1225,8 +1492,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setInspectedScan(null);
         setAuthLoading(false);
         if (
-          event === "SIGNED_OUT" &&
           !isSigningOutRef.current &&
+          !isLocalGlobalSignOutRef.current &&
           !isPublicAuthPath(pathnameRef.current)
         ) {
           clearSessionActivityFromBrowser();
@@ -1235,7 +1502,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           } catch {
             // Ignore
           }
-          window.location.replace("/login?loggedOut=1");
+          window.location.replace("/login?status=signed_out");
+        }
+        return;
+      }
+
+      if (!session?.user) {
+        // INITIAL_SESSION with null is common right after server-side /api/auth/login on HTTP LAN;
+        // do NOT wipe SSR initialUser or interrupt hydrateInitialSession().
+        if (event === "INITIAL_SESSION") {
+          return;
+        }
+        if (!authUserRef.current) {
+          setAuthLoading(false);
         }
         return;
       }
@@ -1248,6 +1527,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setAuthLoading(false);
 
       if (event === "SIGNED_IN" || prevUserId !== mappedUser.id) {
+        isSigningOutRef.current = false;
+        isLocalGlobalSignOutRef.current = false;
         lastActivityAtRef.current = Date.now();
         locationInitializedForUserRef.current = null;
         profileFetchedAtRef.current = null;
@@ -1257,6 +1538,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => {
+      cancelled = true;
+      window.clearTimeout(failsafeTimer);
       subscription.unsubscribe();
     };
   }, []);
@@ -1581,6 +1864,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setStorageSyncStatus("syncing");
       try {
         const res = await fetch("/api/scans", { cache: "no-store", signal });
+        if (res.status === 401) {
+          const errJson = (await res.json().catch(() => ({}))) as { reason?: string };
+          void forceLocalLogoutRef.current?.(
+            mapServerReasonToLogoutReason(errJson.reason)
+          );
+          return;
+        }
         const json = (await res.json().catch(() => ({}))) as {
           scans?: ScanHistoryRow[];
           savedToCloud?: boolean;
@@ -1653,6 +1943,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           cache: "no-store",
           signal,
         });
+        if (res.status === 401) {
+          const errJson = (await res.json().catch(() => ({}))) as { reason?: string };
+          void forceLocalLogoutRef.current?.(
+            mapServerReasonToLogoutReason(errJson.reason)
+          );
+          return;
+        }
         const json = (await res.json().catch(() => ({}))) as {
           sessions?: ChatSession[];
           savedToCloud?: boolean;
@@ -1680,7 +1977,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setStorageSyncError(null);
         }
 
-        // Fallback to legacy single-stream chat_messages if no sessions yet
+        // Fallback to legacy single-stream chat_messages if no sessions yet -> wrap into a real ChatSession so rail never says "No saved chats yet"
         if (merged.length === 0) {
           const legacyRes = await fetch("/api/chat-history", {
             cache: "no-store",
@@ -1692,7 +1989,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             };
             const legacyMsgs = (legacyJson.messages ?? []).map(mapChatRow);
             if (legacyMsgs.length > 0) {
+              const firstUserMsg = legacyMsgs.find((m) => m.role === "user");
+              const legacyTitle = firstUserMsg?.content.trim()
+                ? firstUserMsg.content.trim().slice(0, 46)
+                : "Agronomist Chat";
+              const fallbackId = createSafeUUID();
+              const wrappedSession: ChatSession = {
+                id: fallbackId,
+                title: legacyTitle,
+                language: chatLanguageRef.current,
+                messages: legacyMsgs,
+                pinned: false,
+                createdAt: legacyMsgs[0]?.timestamp || new Date().toISOString(),
+                updatedAt:
+                  legacyMsgs[legacyMsgs.length - 1]?.timestamp ||
+                  new Date().toISOString(),
+              };
+              chatSessionsRef.current = [wrappedSession];
+              setChatSessions([wrappedSession]);
+              setActiveChatSessionId(fallbackId);
               setChatMessages(legacyMsgs);
+              writeLocalSessions(userId, [wrappedSession]);
             }
           }
         }
@@ -1714,18 +2031,80 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [showError]
   );
 
-  // Hydrate saved chat & leaf scan histories as soon as authUser is ready
+  const loadKhataEntries = useCallback(
+    async (force = false, signal?: AbortSignal) => {
+      const userId = authUserRef.current?.id;
+      if (!userId) return;
+      const localMirrored = await loadLocalKhataEntries(userId);
+      if (signal?.aborted) return;
+
+      if (localMirrored.length > 0 || !hasHydratedKhataRef.current) {
+        const seeded = mergeKhataEntries(khataEntriesRef.current, localMirrored);
+        khataEntriesRef.current = seeded;
+        hasHydratedKhataRef.current = true;
+        setKhataEntries(seeded);
+      }
+      if (!force && isFresh(khataFetchedAtRef.current)) return;
+
+      setKhataLoading(true);
+      setKhataError(null);
+      try {
+        const res = await fetch("/api/khata", { cache: "no-store", signal });
+        if (res.status === 401) {
+          const errJson = (await res.json().catch(() => ({}))) as { reason?: string };
+          void forceLocalLogoutRef.current?.(
+            mapServerReasonToLogoutReason(errJson.reason)
+          );
+          return;
+        }
+        const json = (await res.json().catch(() => ({}))) as {
+          entries?: FarmKhataEntry[];
+          savedToCloud?: boolean;
+          tableMissing?: boolean;
+          cloudError?: string;
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(json.error || "Failed to load Farm Khata ledger.");
+        }
+        const latestLocal = await loadLocalKhataEntries(userId);
+        if (signal?.aborted) return;
+        const merged = mergeKhataEntries(
+          json.entries ?? [],
+          mergeKhataEntries(khataEntriesRef.current, latestLocal)
+        );
+        hasHydratedKhataRef.current = true;
+        khataEntriesRef.current = merged;
+        setKhataEntries(merged);
+        void saveLocalKhataEntries(userId, merged);
+        khataFetchedAtRef.current = Date.now();
+      } catch (err) {
+        if (isAbortError(err)) return;
+        const msg =
+          err instanceof Error
+            ? err.message
+            : "Failed to load Farm Khata ledger.";
+        setKhataError(msg);
+      } finally {
+        if (!signal?.aborted) setKhataLoading(false);
+      }
+    },
+    []
+  );
+
+  // Hydrate saved chat, leaf scan & Farm Khata histories as soon as authUser is ready
   useEffect(() => {
     if (!authUserId) return;
     const controller = new AbortController();
     void Promise.all([
       loadChatHistory(false, controller.signal),
       loadScans(false, controller.signal),
+      loadKhataEntries(false, controller.signal),
     ]);
     return () => {
       controller.abort();
     };
-  }, [authUserId, loadChatHistory, loadScans]);
+  }, [authUserId, loadChatHistory, loadKhataEntries, loadScans]);
   useEffect(() => {
     if (!authUser) return;
     const controller = new AbortController();
@@ -1741,6 +2120,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         await loadScans(false, signal);
       } else if (activeTab === "chat") {
         await loadChatHistory(false, signal);
+      } else if (activeTab === "khata") {
+        await loadKhataEntries(false, signal);
       }
     };
 
@@ -1748,7 +2129,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       controller.abort();
     };
-  }, [activeTab, authUser, loadChatHistory, loadProfile, loadScans]);
+  }, [activeTab, authUser, loadChatHistory, loadKhataEntries, loadProfile, loadScans]);
 
   const updateFarmProfile = useCallback(
     async (profile: FarmProfile): Promise<boolean> => {
@@ -2060,6 +2441,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(report),
         });
+        if (res.status === 401) {
+          const errJson = (await res.json().catch(() => ({}))) as { reason?: string };
+          void forceLocalLogoutRef.current?.(
+            mapServerReasonToLogoutReason(errJson.reason)
+          );
+          return false;
+        }
         const data = (await res.json().catch(() => ({}))) as {
           scan?: ScanHistoryRow;
           savedToCloud?: boolean;
@@ -2210,8 +2598,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const setChatLanguage = useCallback((lang: Language) => {
     chatLanguageRef.current = lang;
     saveChatLanguageToLocalStorage(lang);
+    saveChatLanguageOverride(lang);
     setChatLanguageState(lang);
   }, []);
+
+  const syncChatLanguageToLoginLanguage = useCallback(
+    (explicitLang?: Language) => {
+      const target = explicitLang ?? readLanguageFromLocalStorage() ?? language;
+      clearChatLanguageOverride();
+      chatLanguageRef.current = target;
+      saveChatLanguageToLocalStorage(target);
+      setChatLanguageState(target);
+    },
+    [language]
+  );
 
   const persistChatSessionState = useCallback(
     (sessionId: string, messagesToSave: ChatMessage[], langToSave: Language) => {
@@ -2222,36 +2622,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const firstUser = messagesToSave.find((m) => m.role === "user");
       const rawTitle = firstUser?.content.trim() || "Agronomist Chat";
       const fallbackTitle =
-        rawTitle.length > 48 ? `${rawTitle.slice(0, 48).trim()}...` : rawTitle;
+        rawTitle.length > 46 ? `${rawTitle.slice(0, 46).trim()}...` : rawTitle;
       const nowIso = new Date().toISOString();
 
-      const currentSessions = chatSessionsRef.current;
-      const existing = currentSessions.find((s) => s.id === resolvedId);
-      const updated: ChatSession = {
+      const existingFromRef = chatSessionsRef.current.find(
+        (s) => s.id === resolvedId
+      );
+      const updatedSession: ChatSession = {
         id: resolvedId,
-        title: existing?.title || fallbackTitle,
+        title: existingFromRef?.title || fallbackTitle,
         language: langToSave,
         messages: messagesToSave,
-        pinned: existing?.pinned ?? false,
-        createdAt: existing?.createdAt || nowIso,
+        pinned: existingFromRef?.pinned ?? false,
+        createdAt: existingFromRef?.createdAt || nowIso,
         updatedAt: nowIso,
       };
 
-      const next = sortSessions([
-        updated,
-        ...currentSessions.filter((s) => s.id !== resolvedId),
-      ]);
-
       hasHydratedChatSessionsRef.current = true;
-      chatSessionsRef.current = next;
-      setChatSessions(next);
-      writeLocalSessions(userId, next);
+      setChatSessions((prev) => {
+        const existing = prev.find((s) => s.id === resolvedId);
+        const mergedSession: ChatSession = existing
+          ? {
+              ...updatedSession,
+              title: existing.title || updatedSession.title,
+              pinned: existing.pinned ?? updatedSession.pinned,
+              createdAt: existing.createdAt || updatedSession.createdAt,
+            }
+          : updatedSession;
+        const next = sortSessions([
+          mergedSession,
+          ...prev.filter((s) => s.id !== resolvedId),
+        ]);
+        chatSessionsRef.current = next;
+        writeLocalSessions(userId, next);
+        return next;
+      });
 
       if (userId) {
         void fetch("/api/agronomist/history", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(updated),
+          body: JSON.stringify(updatedSession),
         })
           .then(async (r) => {
             const j = (await r.json().catch(() => ({}))) as {
@@ -2475,9 +2886,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const liveCropLabel = tr.cropStage[`crop_${liveCrop.cropId}`];
         const liveStageLabel =
           tr.cropStage[`stage_${stageMetrics.effectiveStage}`];
-        const weatherCue = weather
-          ? `, Live Weather: ${Math.round(weather.currentTemp)}C, ${Math.round(weather.rainRiskPercent)}% rain risk, ${Math.round(weather.humidity)}% humidity, Wind ${Math.round(weather.windKmh)} km/h`
-          : "";
+        const userFirstName =
+          profileRef.current.fullName?.trim() ||
+          authUserRef.current?.fullName?.trim() ||
+          "";
+        const resolvedLocStr =
+          location.label ||
+          [location.city, location.state].filter(Boolean).join(", ");
         const res = await fetch("/api/agronomist", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -2485,17 +2900,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             message: messageText,
             history: historySnapshot,
             language: getTargetLanguageLabel(activeChatLang),
-            locationName:
-              location.label ||
-              [location.city, location.state].filter(Boolean).join(", "),
-            farmContext: `Active Crop: ${liveCropLabel} (${liveStageLabel}, Day ${stageMetrics.daysElapsed} of ${stageMetrics.totalDays}), Soil: ${farmProfile.soilType}, Farm Area: ${farmProfile.acreage} acres${weatherCue}`,
+            userName: userFirstName,
+            location: resolvedLocStr,
+            locationName: resolvedLocStr,
+            activeCrop: liveCropLabel,
+            activeStage: liveStageLabel,
+            cropDay: stageMetrics.daysElapsed,
+            totalCropDays: stageMetrics.totalDays,
+            soilType: profileRef.current.soilType || undefined,
+            farmAcreage: profileRef.current.acreage || undefined,
+            weather: weather
+              ? {
+                  tempC: Math.round(weather.currentTemp),
+                  rainProb: Math.round(weather.rainRiskPercent),
+                  humidity: Math.round(weather.humidity),
+                  windKmh: Math.round(weather.windKmh),
+                }
+              : undefined,
           }),
         });
 
         const data = (await res.json().catch(() => ({}))) as {
           reply?: string;
           error?: string;
+          reason?: string;
         };
+        if (res.status === 401) {
+          void forceLocalLogoutRef.current?.(
+            mapServerReasonToLogoutReason(data.reason)
+          );
+          return;
+        }
         if (!res.ok || !data.reply) {
           throw new Error(
             data.error || "AI servers are briefly busy—please click Retry"
@@ -2534,8 +2969,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [
       authUser,
-      farmProfile.acreage,
-      farmProfile.soilType,
       location.city,
       location.label,
       location.state,
@@ -2624,37 +3057,175 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const askFollowUpInChat = useCallback(
     (report: DiagnosisReport) => {
       const targetLang = chatLanguageRef.current;
+      const orgSummary = report.organicTreatment?.slice(0, 2).join("; ");
+      const chemSummary = report.chemicalTreatment?.steps?.slice(0, 2).join("; ");
+      const treatmentNote = [orgSummary, chemSummary].filter(Boolean).join(" | ");
       const prompt =
         targetLang === "hi"
-          ? `मेरी ${report.cropName} की पत्ती की जांच में "${report.diseaseName}" (${report.confidence}% विश्वसनीयता) मिला है। इस सप्ताह मुझे तुरंत कौन-से जैविक और मौसम-सुरक्षित कदम उठाने चाहिए?`
+          ? `मेरी ${report.cropName} की पत्ती की जांच में "${report.diseaseName}" (${report.confidence}% विश्वसनीयता, गंभीरता: ${report.severity}) मिला है।${treatmentNote ? ` सुझाया गया उपचार: ${treatmentNote}।` : ""} इस सप्ताह मुझे तुरंत कौन-से जैविक, रासायनिक और मौसम-सुरक्षित कदम उठाने चाहिए?`
           : targetLang === "bn"
-            ? `আমার ${report.cropName} পাতার পরীক্ষায় "${report.diseaseName}" (${report.confidence}% নির্ভরযোগ্যতা) শনাক্ত হয়েছে। এই সপ্তাহে আমার কোন জৈব ও আবহাওয়া-নিরাপদ পদক্ষেপ নেওয়া উচিত?`
-            : `My ${report.cropName} leaf scan detected "${report.diseaseName}" (${report.confidence}% confidence, ${report.severity} severity). What immediate organic & weather-safe steps should I take this week?`;
+            ? `আমার ${report.cropName} পাতার পরীক্ষায় "${report.diseaseName}" (${report.confidence}% নির্ভরযোগ্যতা, তীব্রতা: ${report.severity}) শনাক্ত হয়েছে।${treatmentNote ? ` প্রস্তাবিত চিকিৎসা: ${treatmentNote}।` : ""} এই সপ্তাহে আমার কোন জৈব, রাসায়নিক ও আবহাওয়া-নিরাপদ পদক্ষেপ নেওয়া উচিত?`
+            : `My ${report.cropName} leaf scan detected "${report.diseaseName}" (${report.confidence}% confidence, ${report.severity} severity).${treatmentNote ? ` Current recorded treatment: ${treatmentNote}.` : ""} What immediate organic, chemical, and weather-safe steps should I take this week?`;
       setActiveTab("chat");
       void sendChatMessage(prompt, `${report.cropName} • ${report.diseaseName}`);
     },
     [sendChatMessage, setActiveTab]
   );
 
-  const signOut = useCallback(
+  const addKhataEntry = useCallback(
     async (
-      reasonOrScope?: "inactive" | "session_expired" | "local" | "global"
-    ) => {
-      if (isSigningOutRef.current) return;
-      if (!authUserRef.current && isPublicAuthPath(pathnameRef.current)) {
-        return;
+      entryInput: Omit<FarmKhataEntry, "id" | "createdAt" | "updatedAt">
+    ): Promise<FarmKhataEntry | null> => {
+      const userId = authUserRef.current?.id ?? authUser?.id;
+      const nowIso = new Date().toISOString();
+      const newEntry: FarmKhataEntry = {
+        ...entryInput,
+        id: createSafeUUID(),
+        userId: userId ?? undefined,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      const next = sortKhataEntries([newEntry, ...khataEntriesRef.current]);
+      hasHydratedKhataRef.current = true;
+      khataEntriesRef.current = next;
+      setKhataEntries(next);
+      if (userId) {
+        void saveLocalKhataEntries(userId, next);
       }
-      isSigningOutRef.current = true;
-      setIsSigningOut(true);
-      setSignOutModalOpen(false);
 
-      const scope: "local" | "global" =
-        reasonOrScope === "global" ? "global" : "local";
-      const isExpired =
-        reasonOrScope === "inactive" || reasonOrScope === "session_expired";
-      const userIdToClear = authUserRef.current?.id;
+      if (userId) {
+        try {
+          const res = await fetch("/api/khata", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(newEntry),
+          });
+          if (res.status === 401) {
+            const errJson = (await res.json().catch(() => ({}))) as { reason?: string };
+            void forceLocalLogoutRef.current?.(
+              mapServerReasonToLogoutReason(errJson.reason)
+            );
+            return newEntry;
+          }
+          const json = (await res.json().catch(() => ({}))) as {
+            entry?: FarmKhataEntry;
+          };
+          if (json.entry) {
+            const synced = sortKhataEntries([
+              json.entry,
+              ...khataEntriesRef.current.filter((e) => e.id !== newEntry.id),
+            ]);
+            khataEntriesRef.current = synced;
+            setKhataEntries(synced);
+            void saveLocalKhataEntries(userId, synced);
+            return json.entry;
+          }
+        } catch {
+          // Local IndexedDB entry already persisted
+        }
+      }
+      return newEntry;
+    },
+    [authUser]
+  );
 
-      // Clear client state immediately so UI never flashes stale data
+  const updateKhataEntry = useCallback(
+    async (
+      id: string,
+      patch: Partial<Omit<FarmKhataEntry, "id" | "createdAt">>
+    ): Promise<FarmKhataEntry | null> => {
+      const userId = authUserRef.current?.id ?? authUser?.id;
+      const existing = khataEntriesRef.current.find((item) => item.id === id);
+      if (!existing) return null;
+
+      const nowIso = new Date().toISOString();
+      const updatedEntry: FarmKhataEntry = {
+        ...existing,
+        ...patch,
+        id,
+        updatedAt: nowIso,
+      };
+
+      const next = sortKhataEntries(
+        khataEntriesRef.current.map((item) =>
+          item.id === id ? updatedEntry : item
+        )
+      );
+      hasHydratedKhataRef.current = true;
+      khataEntriesRef.current = next;
+      setKhataEntries(next);
+      if (userId) {
+        void saveLocalKhataEntries(userId, next);
+      }
+
+      if (userId) {
+        try {
+          const res = await fetch(`/api/khata/${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(updatedEntry),
+          });
+          if (res.status === 401) {
+            const errJson = (await res.json().catch(() => ({}))) as { reason?: string };
+            void forceLocalLogoutRef.current?.(
+              mapServerReasonToLogoutReason(errJson.reason)
+            );
+            return updatedEntry;
+          }
+          const json = (await res.json().catch(() => ({}))) as {
+            entry?: FarmKhataEntry;
+          };
+          if (json.entry) {
+            const synced = sortKhataEntries(
+              khataEntriesRef.current.map((item) =>
+                item.id === id ? json.entry! : item
+              )
+            );
+            khataEntriesRef.current = synced;
+            setKhataEntries(synced);
+            void saveLocalKhataEntries(userId, synced);
+            return json.entry;
+          }
+        } catch {
+          // Local IndexedDB entry already updated
+        }
+      }
+      return updatedEntry;
+    },
+    [authUser]
+  );
+
+  const deleteKhataEntry = useCallback(
+    async (id: string) => {
+      const userId = authUserRef.current?.id ?? authUser?.id;
+      const next = khataEntriesRef.current.filter((item) => item.id !== id);
+      hasHydratedKhataRef.current = true;
+      khataEntriesRef.current = next;
+      setKhataEntries(next);
+      if (userId) {
+        void saveLocalKhataEntries(userId, next);
+        void fetch(`/api/khata/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        }).catch(() => {});
+      }
+    },
+    [authUser]
+  );
+
+  const clearAllKhataEntries = useCallback(async () => {
+    const userId = authUserRef.current?.id ?? authUser?.id;
+    hasHydratedKhataRef.current = true;
+    khataEntriesRef.current = [];
+    setKhataEntries([]);
+    if (userId) {
+      void saveLocalKhataEntries(userId, []);
+      await fetch("/api/khata?all=1", { method: "DELETE" }).catch(() => {});
+    }
+  }, [authUser]);
+
+  const clearClientUserStateAndStorage = useCallback(
+    (userIdToClear?: string | null) => {
       authConfirmedRef.current = null;
       locationInitializedForUserRef.current = null;
       profileFetchedAtRef.current = null;
@@ -2674,6 +3245,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       hasHydratedScansRef.current = false;
       savedScansRef.current = [];
       setSavedScans([]);
+      hasHydratedKhataRef.current = false;
+      khataFetchedAtRef.current = null;
+      khataEntriesRef.current = [];
+      setKhataEntries([]);
       hasHydratedChatSessionsRef.current = false;
       chatSessionsRef.current = [];
       setChatMessages([]);
@@ -2693,18 +3268,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       clearSessionActivityFromBrowser();
       void clearUserIndexedDbData(userIdToClear);
       try {
-        localStorage.setItem(LOGOUT_BROADCAST_KEY, String(Date.now()));
+        localStorage.removeItem(LOGOUT_BROADCAST_KEY);
         localStorage.removeItem(LOCATION_STORAGE_KEY);
         localStorage.removeItem(ACTIVE_CROP_STORAGE_KEY);
         localStorage.removeItem(GLOBAL_CHAT_SESSIONS_KEY);
         localStorage.removeItem(LOCAL_CHAT_TRANS_KEY);
         localStorage.removeItem(CHAT_LANGUAGE_STORAGE_KEY);
+        clearChatLanguageOverride();
         for (let i = localStorage.length - 1; i >= 0; i--) {
           const k = localStorage.key(i);
           if (
             k &&
             (k.startsWith(LOCAL_SCANS_PREFIX) ||
               k.startsWith(LOCAL_SESSIONS_PREFIX) ||
+              k.startsWith("agrismart_farm_khata_v1_") ||
               k.startsWith("sb-"))
           ) {
             localStorage.removeItem(k);
@@ -2715,16 +3292,174 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Ignore storage errors
       }
+    },
+    []
+  );
+
+  const forceLocalLogoutAndRedirect = useCallback(
+    async (
+      reason:
+        | "signed_out_remotely"
+        | "session_expired"
+        | "inactive"
+        | "loggedOut"
+        | "browser_closed"
+        | "unauthenticated" = "signed_out_remotely"
+    ) => {
+      if (isSigningOutRef.current || isLocalGlobalSignOutRef.current) return;
+      isSigningOutRef.current = true;
+      setIsSigningOut(true);
+      setSignOutModalOpen(false);
+
+      const userIdToClear = authUserRef.current?.id;
+      clearClientUserStateAndStorage(userIdToClear);
+      try {
+        localStorage.setItem(LOCAL_LOGOUT_TS_KEY, String(Date.now()));
+      } catch {
+        // Ignore storage errors
+      }
 
       try {
         await Promise.race([
           fetch("/api/auth/logout", {
             method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ scope: "local" }),
+            keepalive: true,
+            cache: "no-store",
+          }),
+          new Promise<void>((resolve) => setTimeout(resolve, 2000)),
+        ]);
+      } catch {
+        // Ignore network errors while completing local signout
+      }
+
+      try {
+        if (isSupabaseConfigured()) {
+          const supabase = createClient();
+          await Promise.race([
+            supabase.auth.signOut({ scope: "local" }),
+            new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+          ]);
+        }
+      } catch {
+        // Ignore client signOut errors
+      } finally {
+        const target =
+          reason === "browser_closed" || reason === "unauthenticated"
+            ? "/login"
+            : reason === "loggedOut"
+              ? "/login?status=signed_out"
+              : `/login?reason=${encodeURIComponent(reason)}`;
+        if (typeof window !== "undefined") {
+          window.location.replace(target);
+        } else {
+          router.replace(target);
+        }
+      }
+    },
+    [clearClientUserStateAndStorage, router]
+  );
+
+  useEffect(() => {
+    forceLocalLogoutRef.current = forceLocalLogoutAndRedirect;
+  }, [forceLocalLogoutAndRedirect]);
+
+  const signOut = useCallback(
+    async (
+      reasonOrScope?: "inactive" | "session_expired" | "local" | "global"
+    ) => {
+      if (isSigningOutRef.current) return;
+      if (!authUserRef.current && isPublicAuthPath(pathnameRef.current)) {
+        return;
+      }
+      isSigningOutRef.current = true;
+      setIsSigningOut(true);
+      setSignOutModalOpen(false);
+
+      const scope: "local" | "global" =
+        reasonOrScope === "global" ? "global" : "local";
+      const isExpired =
+        reasonOrScope === "inactive" || reasonOrScope === "session_expired";
+      const userIdToClear = authUserRef.current?.id;
+      const currentSessionVersion = sessionMetaRef.current?.sessionVersion ?? 1;
+      const originDeviceId =
+        sessionMetaRef.current?.deviceId ||
+        (() => {
+          try {
+            return sessionStorage.getItem(ACTIVE_TAB_SESSION_KEY) || "";
+          } catch {
+            return "";
+          }
+        })();
+
+      // Instant cross-device broadcast ONLY when user explicitly triggers "Sign Out All Devices"
+      if (scope === "global") {
+        isLocalGlobalSignOutRef.current = true;
+      }
+      if (scope === "global" && userIdToClear && isSupabaseConfigured()) {
+        const broadcastPayload = {
+          nextVersion: currentSessionVersion + 1,
+          originDeviceId,
+          issuedAt: Date.now(),
+          reason: "signed_out_remotely",
+        };
+        try {
+          const activeChannel = sessionChannelRef.current;
+          if (activeChannel) {
+            await Promise.race([
+              activeChannel.send({
+                type: "broadcast",
+                event: "force_logout",
+                payload: broadcastPayload,
+              }),
+              new Promise<void>((resolve) => setTimeout(resolve, 700)),
+            ]);
+          } else {
+            const supabase = createClient();
+            const ch = supabase.channel(`user-session:${userIdToClear}`);
+            await Promise.race([
+              new Promise<void>((resolve) => {
+                ch.subscribe((status) => {
+                  if (status === "SUBSCRIBED") {
+                    void ch
+                      .send({
+                        type: "broadcast",
+                        event: "force_logout",
+                        payload: broadcastPayload,
+                      })
+                      .finally(resolve);
+                  }
+                });
+              }),
+              new Promise<void>((resolve) => setTimeout(resolve, 900)),
+            ]);
+            void supabase.removeChannel(ch);
+          }
+        } catch {
+          // Proceed with server-side session_version increment even if Realtime is offline
+        }
+      }
+
+      clearClientUserStateAndStorage(userIdToClear);
+      try {
+        localStorage.setItem(LOCAL_LOGOUT_TS_KEY, String(Date.now()));
+      } catch {
+        // Ignore storage errors
+      }
+
+      try {
+        await Promise.race([
+          fetch("/api/auth/logout", {
+            method: "POST",
+            credentials: "include",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ scope }),
             cache: "no-store",
+            keepalive: true,
           }),
-          new Promise<void>((resolve) => setTimeout(resolve, 3000)),
+          new Promise<void>((resolve) => setTimeout(resolve, 3500)),
         ]);
       } catch {
         // Ignore network errors while completing local signout
@@ -2741,9 +3476,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Ignore client signOut errors after server cookie clear
       } finally {
-        const target = isExpired
-          ? "/login?reason=session_expired"
-          : "/login?loggedOut=1";
+        const target =
+          scope === "global"
+            ? "/login?status=signed_out_all"
+            : isExpired
+              ? "/login?reason=session_expired"
+              : "/login?status=signed_out";
         if (typeof window !== "undefined") {
           window.location.replace(target);
         } else {
@@ -2751,45 +3489,212 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [router]
+    [clearClientUserStateAndStorage, router]
   );
 
-  // Hydrate & enforce session activity metadata + cross-tab logout listener
+  useEffect(() => {
+    forceLocalLogoutRef.current = forceLocalLogoutAndRedirect;
+  }, [forceLocalLogoutAndRedirect]);
+
+  // Hydrate & enforce session activity metadata + Realtime force-logout + deterministic session_version check
   useEffect(() => {
     if (!authUserId || isPublicAuthPath(pathnameRef.current)) return;
 
     void Promise.resolve().then(() => {
+      const now = Date.now();
       const existing = readSessionActivityFromBrowser();
-      if (existing && isSessionExpired(existing)) {
-        void signOut("session_expired");
+      // Only enforce idle expiry from stored metadata if it wasn't just created (< 10s grace)
+      if (existing && now - existing.loginAt > 10_000 && isSessionExpired(existing, now)) {
+        void forceLocalLogoutAndRedirect("session_expired");
         return;
       }
-      const now = Date.now();
-      const hydrated: SessionActivityMeta = existing ?? {
-        loginAt: now,
-        lastActivityAt: now,
-        rememberMe: true,
-        deviceLabel: detectDeviceSummary(),
-      };
+      const hydrated: SessionActivityMeta = existing
+        ? {
+            ...existing,
+            lastActivityAt: Math.max(existing.lastActivityAt, now - 5_000),
+          }
+        : {
+            loginAt: now,
+            lastActivityAt: now,
+            rememberMe: true,
+            deviceLabel: detectDeviceSummary(),
+          };
       sessionMetaRef.current = hydrated;
       lastPersistedActivityRef.current = hydrated.lastActivityAt;
       lastActivityAtRef.current = hydrated.lastActivityAt;
       setSessionMeta(hydrated);
       writeSessionActivityToBrowser(hydrated);
+      if (!readLoginAtTimestamp()) {
+        writeLoginAtTimestamp(hydrated.loginAt);
+      }
     });
 
+    const validateRemoteSession = async () => {
+      const loginAtMs = sessionMetaRef.current?.loginAt ?? 0;
+      if (
+        isSigningOutRef.current ||
+        sessionCheckInFlightRef.current ||
+        isPublicAuthPath(pathnameRef.current) ||
+        (loginAtMs > 0 && Date.now() - loginAtMs < 3000)
+      ) {
+        return;
+      }
+      sessionCheckInFlightRef.current = true;
+      try {
+        const res = await fetch("/api/auth/session-check", {
+          cache: "no-store",
+          credentials: "include",
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          valid?: boolean;
+          sessionVersion?: number;
+          reason?:
+            | "signed_out_remotely"
+            | "session_expired"
+            | "browser_closed"
+            | "unauthenticated";
+        };
+        if (res.status === 401 || json.valid === false) {
+          if (isLocalGlobalSignOutRef.current) return;
+          void forceLocalLogoutAndRedirect(
+            mapServerReasonToLogoutReason(json.reason)
+          );
+        } else if (
+          res.ok &&
+          typeof json.sessionVersion === "number" &&
+          sessionMetaRef.current &&
+          sessionMetaRef.current.sessionVersion !== json.sessionVersion
+        ) {
+          const updated = {
+            ...sessionMetaRef.current,
+            sessionVersion: json.sessionVersion,
+          };
+          sessionMetaRef.current = updated;
+          setSessionMeta(updated);
+          writeSessionActivityToBrowser(updated);
+        }
+      } catch {
+        // Ignore transient offline errors; visibility/online/interval checks retry automatically
+      } finally {
+        sessionCheckInFlightRef.current = false;
+      }
+    };
+
+    // Wait 3s post-login grace window before initial remote check so newly minted cookies settle
+    const initialCheckTimer = window.setTimeout(() => {
+      void validateRemoteSession();
+    }, 3000);
+
+    let channel: RealtimeChannel | null = null;
+    if (isSupabaseConfigured()) {
+      const supabase = createClient();
+      channel = supabase
+        .channel(`user-session:${authUserId}`)
+        .on("broadcast", { event: "force_logout" }, (msg) => {
+          if (
+            isSigningOutRef.current ||
+            isLocalGlobalSignOutRef.current ||
+            isPublicAuthPath(pathnameRef.current)
+          ) {
+            return;
+          }
+          const payload = (msg?.payload ?? {}) as {
+            nextVersion?: number;
+            originDeviceId?: string;
+            reason?: string;
+          };
+          const myDeviceId =
+            sessionMetaRef.current?.deviceId ||
+            (() => {
+              try {
+                return sessionStorage.getItem(ACTIVE_TAB_SESSION_KEY) || "";
+              } catch {
+                return "";
+              }
+            })();
+          const myVersion = sessionMetaRef.current?.sessionVersion ?? 1;
+
+          if (payload.originDeviceId && myDeviceId && payload.originDeviceId === myDeviceId) {
+            return;
+          }
+          if (
+            typeof payload.nextVersion === "number" &&
+            payload.nextVersion <= myVersion
+          ) {
+            return;
+          }
+
+          void forceLocalLogoutAndRedirect("signed_out_remotely");
+        })
+        .subscribe();
+      sessionChannelRef.current = channel;
+    }
+
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === LOGOUT_BROADCAST_KEY && e.newValue && !isSigningOutRef.current) {
-        if (!isPublicAuthPath(pathnameRef.current)) {
-          window.location.replace("/login?loggedOut=1");
+      if (
+        e.key === LOCAL_LOGOUT_TS_KEY &&
+        e.newValue &&
+        !isSigningOutRef.current &&
+        !isLocalGlobalSignOutRef.current
+      ) {
+        const logoutTs = Number(e.newValue);
+        const tabLoginAt = sessionMetaRef.current?.loginAt ?? 0;
+        if (
+          Number.isFinite(logoutTs) &&
+          logoutTs > tabLoginAt &&
+          !isPublicAuthPath(pathnameRef.current)
+        ) {
+          window.location.replace("/login?status=signed_out");
         }
       }
     };
-    window.addEventListener("storage", handleStorage);
-    return () => {
-      window.removeEventListener("storage", handleStorage);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void validateRemoteSession();
+      }
     };
-  }, [authUserId, signOut]);
+    const handleFocus = () => {
+      void validateRemoteSession();
+    };
+    const handleOnline = () => {
+      void validateRemoteSession();
+    };
+    const handlePageShow = (e: PageTransitionEvent) => {
+      if (e.persisted || document.visibilityState === "visible") {
+        void validateRemoteSession();
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", handleFocus);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("pageshow", handlePageShow);
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void validateRemoteSession();
+      }
+    }, 35_000);
+
+    return () => {
+      window.clearTimeout(initialCheckTimer);
+      window.clearInterval(intervalId);
+      window.removeEventListener("storage", handleStorage);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", handleFocus);
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("pageshow", handlePageShow);
+      if (channel && isSupabaseConfigured()) {
+        const supabase = createClient();
+        void supabase.removeChannel(channel);
+        if (sessionChannelRef.current === channel) {
+          sessionChannelRef.current = null;
+        }
+      }
+    };
+  }, [authUserId, forceLocalLogoutAndRedirect]);
 
   const refreshProfile = useCallback(
     async (force = true) => {
@@ -2810,6 +3715,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await loadChatHistory(force);
     },
     [loadChatHistory]
+  );
+
+  const refreshKhata = useCallback(
+    async (force = true) => {
+      await loadKhataEntries(force);
+    },
+    [loadKhataEntries]
   );
 
   const t = useMemo(() => createTranslator(language), [language]);
@@ -2878,6 +3790,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         clearAllScans,
         storageSyncStatus,
         storageSyncError,
+        khataEntries,
+        khataLoading,
+        khataError,
+        refreshKhata,
+        addKhataEntry,
+        updateKhataEntry,
+        deleteKhataEntry,
+        clearAllKhataEntries,
         mandiData,
         mandiLoading,
         mandiError,
@@ -2887,10 +3807,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setPriceUnit,
         fetchMandiPrices: (filters, force, manual) =>
           fetchMandiPrices(filters, force, undefined, manual),
+        marketPrefill,
+        setMarketPrefill,
+        suggestionsJumpQuery,
+        setSuggestionsJumpQuery,
+        startNewScanSignal,
+        triggerNewScan,
+        isOnline,
         latestCropPlan,
         setLatestCropPlan,
         chatLanguage,
         setChatLanguage,
+        syncChatLanguageToLoginLanguage,
         chatMessages,
         chatSessions,
         activeChatSessionId,

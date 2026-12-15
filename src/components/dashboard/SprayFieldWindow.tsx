@@ -131,7 +131,7 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
           </div>
           <div className="shimmer-skeleton h-7 w-28 rounded-full" />
         </div>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="shimmer-skeleton h-36 rounded-2xl" />
           ))}
@@ -221,11 +221,11 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
         </div>
       </div>
 
-      {/* 4 Compact Advisory Cards */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+      {/* 4 Compact Advisory Cards (2x2 on mobile, 4-col on xl) */}
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         {/* 1. Pesticide / Foliar Spray */}
         <div
-          className={`flex flex-col justify-between rounded-2xl border p-4 transition-colors ${
+          className={`flex flex-col justify-between rounded-2xl border p-3 transition-colors sm:p-4 ${
             sprayVerdict === "Avoid"
               ? "border-rose-200/80 bg-rose-50/70 dark:border-rose-500/25 dark:bg-rose-950/35"
               : sprayVerdict === "Caution"
@@ -234,10 +234,10 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
           }`}
         >
           <div>
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Leaf className="h-4 w-4 shrink-0 text-[#064E3B] dark:text-emerald-300" />
-                <p className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+            <div className="flex flex-wrap items-start justify-between gap-1.5">
+              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                <Leaf className="h-3.5 w-3.5 shrink-0 text-[#064E3B] dark:text-emerald-300 sm:h-4 sm:w-4" />
+                <p className="text-[10px] font-extrabold uppercase leading-tight tracking-wider text-slate-700 dark:text-slate-200 sm:text-xs">
                   {t.sprayWindow.pesticideTitle}
                 </p>
               </div>
@@ -267,12 +267,12 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
         </div>
 
         {/* 2. Irrigation & Water Balance */}
-        <div className="flex flex-col justify-between rounded-2xl border border-sky-200/80 bg-sky-50/70 p-4 dark:border-sky-500/25 dark:bg-sky-950/35">
+        <div className="flex flex-col justify-between rounded-2xl border border-sky-200/80 bg-sky-50/70 p-3 dark:border-sky-500/25 dark:bg-sky-950/35 sm:p-4">
           <div>
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Droplets className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
-                <p className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+            <div className="flex flex-wrap items-start justify-between gap-1.5">
+              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                <Droplets className="h-3.5 w-3.5 shrink-0 text-sky-600 dark:text-sky-400 sm:h-4 sm:w-4" />
+                <p className="text-[10px] font-extrabold uppercase leading-tight tracking-wider text-slate-700 dark:text-slate-200 sm:text-xs">
                   {t.sprayWindow.irrigationTitle}
                 </p>
               </div>
@@ -317,12 +317,12 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
         </div>
 
         {/* 3. Wind Drift & Evaporation (Delta-T) */}
-        <div className="flex flex-col justify-between rounded-2xl border border-teal-200/80 bg-teal-50/65 p-4 dark:border-teal-500/25 dark:bg-teal-950/35">
+        <div className="flex flex-col justify-between rounded-2xl border border-teal-200/80 bg-teal-50/65 p-3 dark:border-teal-500/25 dark:bg-teal-950/35 sm:p-4">
           <div>
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Gauge className="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" />
-                <p className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+            <div className="flex flex-wrap items-start justify-between gap-1.5">
+              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                <Gauge className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400 sm:h-4 sm:w-4" />
+                <p className="text-[10px] font-extrabold uppercase leading-tight tracking-wider text-slate-700 dark:text-slate-200 sm:text-xs">
                   {t.sprayWindow.windDriftTitle}
                 </p>
               </div>
@@ -367,12 +367,12 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
         </div>
 
         {/* 4. Fertilizer & Field Access */}
-        <div className="flex flex-col justify-between rounded-2xl border border-amber-200/80 bg-amber-50/60 p-4 dark:border-amber-500/25 dark:bg-amber-950/30">
+        <div className="flex flex-col justify-between rounded-2xl border border-amber-200/80 bg-amber-50/60 p-3 dark:border-amber-500/25 dark:bg-amber-950/30 sm:p-4">
           <div>
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Sprout className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                <p className="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+            <div className="flex flex-wrap items-start justify-between gap-1.5">
+              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                <Sprout className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400 sm:h-4 sm:w-4" />
+                <p className="text-[10px] font-extrabold uppercase leading-tight tracking-wider text-slate-700 dark:text-slate-200 sm:text-xs">
                   {t.sprayWindow.fertilizerTitle}
                 </p>
               </div>

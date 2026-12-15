@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isValidUuid } from "@/lib/apiSecurity";
 import { deleteFromCloudinary } from "@/lib/cloudinary";
 import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
 
@@ -26,7 +27,7 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { user, supabase, errorResponse } = await requireAuthenticatedUser();
+  const { user, supabase, errorResponse } = await requireAuthenticatedUser(request);
   if (errorResponse || !user || !supabase) {
     return (
       errorResponse ??
@@ -35,8 +36,8 @@ export async function PATCH(
   }
 
   const { id } = await context.params;
-  if (!id) {
-    return NextResponse.json({ error: "Missing scan id." }, { status: 400 });
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid scan id." }, { status: 400 });
   }
 
   let body: { title?: string; pinned?: boolean } = {};
@@ -105,10 +106,10 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { user, supabase, errorResponse } = await requireAuthenticatedUser();
+  const { user, supabase, errorResponse } = await requireAuthenticatedUser(request);
   if (errorResponse || !user || !supabase) {
     return (
       errorResponse ??
@@ -117,8 +118,8 @@ export async function DELETE(
   }
 
   const { id } = await context.params;
-  if (!id) {
-    return NextResponse.json({ error: "Missing scan id." }, { status: 400 });
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Invalid scan id." }, { status: 400 });
   }
 
   const { data: existing } = await supabase

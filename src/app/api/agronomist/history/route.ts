@@ -86,7 +86,7 @@ export async function GET() {
 }
 
 async function upsertSession(request: NextRequest) {
-  const { user, supabase, errorResponse } = await requireAuthenticatedUser();
+  const { user, supabase, errorResponse } = await requireAuthenticatedUser(request);
   if (errorResponse || !user || !supabase) {
     return (
       errorResponse ??
@@ -210,8 +210,8 @@ export async function PATCH(request: NextRequest) {
   return upsertSession(request);
 }
 
-export async function DELETE() {
-  const { user, supabase, errorResponse } = await requireAuthenticatedUser();
+export async function DELETE(request: NextRequest) {
+  const { user, supabase, errorResponse } = await requireAuthenticatedUser(request);
   if (errorResponse || !user || !supabase) {
     return (
       errorResponse ??

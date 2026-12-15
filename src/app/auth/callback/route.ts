@@ -1,6 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  DEVICE_ID_COOKIE,
+  EXTENDED_MAX_AGE_MS,
+  LOGIN_AT_COOKIE,
+  REMEMBER_COOKIE,
+  SESSION_VER_COOKIE,
+} from "@/lib/session-activity";
+import { getUserSessionVersion, isRequestHttps } from "@/lib/sessionGuard";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
+import { createSafeUUID } from "@/lib/uuid";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
@@ -9,9 +18,41 @@ export async function GET(request: NextRequest) {
 
   if (code && isSupabaseConfigured()) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      return NextResponse.redirect(`${origin}${next}`);
+      const isHttps = isRequestHttps(request) || origin.startsWith("https://");
+      const maxAgeSec = Math.floor(EXTENDED_MAX_AGE_MS / 1000);
+      const sessionVer = data.user ? getUserSessionVersion(data.user) : 1;
+      const response = NextResponse.redirect(`${origin}${next}`);
+      response.cookies.set(SESSION_VER_COOKIE, String(sessionVer), {
+        path: "/",
+        httpOnly: true,
+        sameSite: "lax",
+        maxAge: maxAgeSec,
+        secure: isHttps,
+      });
+      response.cookies.set(DEVICE_ID_COOKIE, createSafeUUID(), {
+        path: "/",
+        httpOnly: false,
+        sameSite: "lax",
+        maxAge: maxAgeSec,
+        secure: isHttps,
+      });
+      response.cookies.set(LOGIN_AT_COOKIE, String(Date.now()), {
+        path: "/",
+        httpOnly: false,
+        sameSite: "lax",
+        maxAge: maxAgeSec,
+        secure: isHttps,
+      });
+      response.cookies.set(REMEMBER_COOKIE, "1", {
+        path: "/",
+        httpOnly: false,
+        sameSite: "lax",
+        maxAge: maxAgeSec,
+        secure: isHttps,
+      });
+      return response;
     }
   }
 

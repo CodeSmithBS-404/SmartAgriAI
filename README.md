@@ -1,166 +1,132 @@
-# 🌱 SmartAgri AI
+# SmartAgri AI
 
-**Precision Farming Co-Pilot — Multilingual AI Leaf Diagnostics, Real-Time Weather & Spray Telemetry, Live Mandi Profit Analytics, and Cold Storage Locator.**
+**SmartAgri AI** is a multilingual (**English**, **Hindi (हिन्दी)**, **Bengali (বাংলা)**) precision-agriculture platform built with **Next.js 16 (Turbopack)**, **React 19**, **Tailwind CSS v4**, **Supabase**, **Cloudinary**, **Google Gemini AI**, **AGMARKNET (`data.gov.in`)**, **Open-Meteo**, **OpenWeatherMap**, and **Ola Maps / Leaflet**.
 
-[![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=nextdotjs)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react)](https://react.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss)](https://tailwindcss.com/)
-[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?style=flat-square&logo=supabase)](https://supabase.com/)
-[![Google Gemini](https://img.shields.io/badge/Google_Gemini-AI-4285F4?style=flat-square&logo=googlegemini)](https://ai.google.dev/)
-[![Cloudinary](https://img.shields.io/badge/Cloudinary-Media-3448C5?style=flat-square&logo=cloudinary)](https://cloudinary.com/)
-[![Leaflet](https://img.shields.io/badge/Leaflet-Maps-199900?style=flat-square&logo=leaflet)](https://leafletjs.com/)
+It brings together real-time field weather telemetry, crop growth stage tracking, computer-vision leaf disease diagnostics, multi-location mandi & MSP intelligence, nearby cold storage mapping, a seasonal **Farm Khata** ledger, and a persistent **Agri Copilot** inside a calm, dual-theme mobile & desktop workspace.
 
 ---
 
-## Live Preview & Screenshots
+## Architecture & Tech Stack
 
-- **Live Deployment:** _Add your Vercel production URL here_
-- **Light Mode & Dark Mode Previews:**
-
-| Light Mode (Pearl Luminous Glass) | Dark Mode (Obsidian Emerald Glass) |
-| :---: | :---: |
-| ![SmartAgri AI Light Mode Placeholder](docs/screenshots/dashboard-light.png) | ![SmartAgri AI Dark Mode Placeholder](docs/screenshots/dashboard-dark.png) |
-
----
-
-## Key Features
-
-### 1. Interactive Precision Dashboard
-- **Luminous Dual-Theme Glass UI:** Apple / ColorOS-inspired specular frosted glass (`backdrop-blur-2xl backdrop-saturate-[180%]`), frosted sage-pearl desktop sidebar, spring-eased transitions, drifting ambient orbs, and GPU-composited swaying paddy/wheat margin graphics (`prefers-reduced-motion` aware).
-- **Equal-Height Domain KPI Cards:**
-  - **Soil Health Score** with N / P / K status badges.
-  - **24h Rain Risk** with circular rain gauge, humidity, and wind speed pills.
-  - **Live Multilingual Active Crop Stage** synced via `AppContext` & persisted per farm (`localStorage` + Supabase profile), featuring a React Portal crop/stage/sowing-date switcher modal with live progress calculation and weather suitability indicator.
-  - **Top Mandi Prices** ticker with prominent commodity typography, trend sparkline, and synced `qtl / kg` toggle.
-- **Expanded Spray & Field Window:** 4 field-readiness advisories (*Pesticide / Foliar Spray* with auto-computed **Next Best Window**, *Irrigation & `ET₀` Water Balance*, *Wind Drift & Dew Point*, *Fertilizer & Field Access*) paired with a horizontally scrollable **24-Hour Spray Timeline** (`Now` through `+21h` in 3-hour cards).
-- **7-Day Weather & Spray Suitability:** Powered by **Open-Meteo** (7-day daily + 48-hour hourly telemetry) and **OpenWeatherMap** (current conditions/naming fallback), featuring `Overview | Spray Focus | Temp & Rain` views, Recharts composed visualization, scrollable 7-day forecast cards, and an expanded daily action strip.
-- **Pest & Disease Risk Radar + Smart Daily Field Checklist:** Live crop- and weather-linked outbreak scoring for 7 major crops (*Wheat, Rice/Paddy, Potato, Tomato, Mustard, Maize, Tea*), expandable prevention tips, latest leaf scan preview, and an interactive daily field checklist with custom tasks.
-
-### 2. AI Leaf Disease Scanner
-- **Live Camera & Upload:** WebRTC live viewfinder (`getUserMedia`) across desktop webcams and mobile cameras with automatic hardware/permission detection, drag-and-drop upload, and mobile camera capture.
-- **Bioluminescent Wave Scan Animation:** Sweeping emerald-to-cyan SVG wave beam, concentric pulse ripples, and 3-stage live telemetry pill during Gemini Vision analysis.
-- **Pre-Scan Quality & Context Hints:** Instant client-side `<canvas>` brightness/sharpness check (`Good Clarity`, `Low Light`, `Slightly Blurry`) plus optional Crop Hint (`Auto-Detect`, `Rice`, `Potato`, `Tomato`, `Wheat`, `Mustard`) and Affected Part (`Leaf`, `Stem`, `Fruit`) chips.
-- **Actionable Diagnosis Reports:** Visual **Affected Severity Gauge**, **Organic vs. Chemical** segmented treatment tabs (with dosage & safety caution), **"Compare with Last Scan"** side-by-side view against history, **WhatsApp Share**, **Copy Plan**, and **Save Summary** (`.txt` download).
-- **Cloud Persistence:** Automatically uploads scanned leaf photos to **Cloudinary** (`smartagri/leaf-scans`) and stores reports in **Supabase PostgreSQL** (`scan_history`).
-
-### 3. Mandi Market Prices & Profit Calculator
-- **Live AGMARKNET Wholesale Feed:** Real-time Indian mandi commodity prices via `data.gov.in` with State, District, Commodity, and Market filters plus 7-day / cross-market Recharts price charts.
-- **Instant `₹ / Quintal` & `₹ / Kg` Switcher:** Exact `1 Quintal = 100 kg` conversion across table rates, charts, and calculator inputs, synced with the Dashboard's Top Mandi card, plus `Est. Transport & Mandi Cost (₹)`.
-- **Smart Profit Suggestions:** Live **Best Mandi Arbitrage Alert**, **Break-Even Selling Price** (`₹/qtl` & `₹/kg`), **Sell Now vs. Cold Storage Hold** guidance (with one-tap navigation to Cold Storage), and **Margin Health** diagnostics.
-
-### 4. Post-Harvest & Cold Storage Locator
-- **"Sell Now vs. Store" AI Advisor:** Gemini-powered hold/sell verdict, net profit estimator accounting for storage rent and shrinkage, ideal temperature/humidity ranges, and government scheme quick guide (*MIDH, AIF, PMKSY, e-NAM*).
-- **Interactive Cold Storage Minimap:** Dynamic **Leaflet** map (`ssr: false`) with automatic Live GPS lock (`watchPosition`), draggable user pin, regional **Quick City Chips**, city/mandi search, selectable radius (`50 km | 75 km | 100 km`), and facility status badges powered by **Ola Maps** (optional Tier 1) with **Overpass + Nominatim** fallback.
-
-### 5. Precision Crop Advisor & Multilingual AI Agronomist
-- **NPK & Crop Planner:** Interactive soil NPK, pH, rainfall, temperature, and season controls generating top 3 recommended crops, expected yield/ROI, and fertilizer schedules.
-- **Multilingual AI Chat & Instant Translation:** Voice-enabled agronomy chat synced to Supabase (`chat_messages`) with instant per-message batch translation (`/api/translate`) and full UI localization across **English (`en`)**, **Hindi (`hi`)**, and **Bengali (`bn`)**.
+| Layer | Technologies & Implementation |
+| --- | --- |
+| **Framework** | Next.js `^16.5.1` (App Router, Turbopack, `src/proxy.ts`), React `^19.3.1`, TypeScript `^6.0.3` |
+| **Styling & Motion** | Tailwind CSS `^4.3.5`, Lucide React, Framer Motion, Recharts, GPU `translate3d`/`skewX` HTML-wrapper animations |
+| **Auth & Storage** | Supabase (`@supabase/ssr`, `@supabase/supabase-js`) Auth + PostgreSQL + RLS + Realtime Broadcast, plus IndexedDB offline fallback |
+| **AI & Vision** | Google Gemini (`@google/genai`, `src/lib/gemini.ts`: `gemini-3.5-flash-lite`, `gemini-2.5-flash-lite`, `gemini-2.5-flash`, `gemini-3.8-flash`) |
+| **Media Storage** | Cloudinary (`cloudinary` v2, uploaded to `smartagri/leaf-scans`) |
+| **Weather & Maps** | Open-Meteo, OpenWeatherMap, India Open Government Data AGMARKNET (`data.gov.in`), Ola Maps API, OpenStreetMap Overpass API, Leaflet |
 
 ---
 
-## Tech Stack
+## Authentication & Multi-Device Session Security
 
-| Layer | Technologies |
-| :--- | :--- |
-| **Framework & UI** | Next.js 16.5 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS 4, Framer Motion, Lucide React |
-| **AI & Vision** | Google Gemini API (`@google/genai`) |
-| **Auth & Database** | Supabase (`@supabase/ssr`, `@supabase/supabase-js`), PostgreSQL with Row-Level Security |
-| **Media & Charts** | Cloudinary (`cloudinary`), `next/image`, Recharts |
-| **Maps & Agronomy Data** | Leaflet & React-Leaflet, Ola Maps Places API, OpenStreetMap Overpass/Nominatim, Open-Meteo, OpenWeatherMap, AGMARKNET (`data.gov.in`) |
+- **Atomic Server Sign-In (`POST /api/auth/login`):** Authenticates email/password server-side and returns all Supabase `sb-*` auth cookies plus session metadata cookies (`smartagri_session_ver`, `smartagri_device_id`, `smartagri_login_at`, `smartagri_remember`, `smartagri_browser_session`) in a single HTTP response with HTTP/HTTPS-aware flags (`secure: isHttps`, `sameSite: "lax"`, `path: "/"`), enabling seamless sign-in on both local HTTP LAN testing (`http://192.168.x.x:3000`) and HTTPS production.
+- **Immediate Signup & Resilient Client Hydration:**
+  - `POST /api/auth/session-init` supports `{ accessToken, refreshToken, rememberMe }` hydration via `supabase.auth.setSession(...)`.
+  - `GET /api/auth/session-check` serves as an authoritative server fallback if browser-client session storage hasn't settled immediately after login, paired with a 4-second failsafe so `/dashboard` never hangs on loading skeletons.
+- **Deterministic `session_version` Revocation & Realtime Broadcast:**
+  - Local sign-out clears only the current browser (`scope: "local"`).
+  - **Sign Out All Devices** (`scope: "global"`) increments `user_metadata.session_version` and broadcasts `force_logout` over Supabase Realtime so other active devices are immediately signed out cleanly.
+- **Browser-Session vs. Remember Me Enforcement (`src/proxy.ts`, `src/lib/sessionGuard.ts`):** When **Keep me signed in** is off, `smartagri_browser_session` has no `maxAge` or `expires`, letting browsers delete it on close so reopening `/dashboard` redirects straight to `/login` at the proxy edge without flashing dashboard content.
+- **Standard Per-Device Redirect Banners (`src/app/login/page.tsx`):**
+  - Local sign-out: `/login?status=signed_out` -> `"You have been signed out."`
+  - Initiating device global sign-out: `/login?status=signed_out_all` -> `"You have been signed out of all devices."`
+  - Remote devices ended from elsewhere: `/login?reason=signed_out_remotely` -> `"Your session was ended from another device. Please sign in again."`
+  - Idle timeout: `/login?reason=session_expired` -> `"Your session expired due to inactivity. Please sign in again."`
+  - Browser close / fresh visit: clean `/login` with zero banner. Query parameters are cleared immediately via `window.history.replaceState({}, "", "/login")`.
+- **Hardened App & API Security (`src/lib/apiSecurity.ts`, `next.config.ts`):**
+  - Strict Content Security Policy (CSP), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy` headers.
+  - CSRF Origin validation and sliding-window per-IP rate limiting across auth and AI/data endpoints.
+  - Strict image MIME/size validation on uploads, `sanitizeCsvCell()` formula-injection protection on Farm Khata exports, HTTP-safe `createSafeUUID()` (`src/lib/uuid.ts`), and PostgreSQL RLS with `anon` revoked on private user tables.
 
 ---
 
-## Project Structure
+## Atmospheric UI & Responsive Experience
 
-```text
-src/
-├── app/
-│   ├── api/                  # Route handlers (analyze-leaf, chat, cold-storage, crop-advisor, mandi-prices, market-advice, scans, translate, weather, etc.)
-│   ├── auth/callback/        # Supabase OAuth/email verification callback
-│   ├── dashboard/            # Main authenticated workspace route
-│   ├── login/ & signup/      # Responsive auth pages with theme/autofill parity
-│   ├── globals.css           # Luminous glass utilities, spring tokens & GPU motion keyframes
-│   └── layout.tsx            # Root typography (Plus Jakarta Sans, Noto Sans Devanagari & Bengali) & viewport config
-├── components/
-│   ├── advisor/              # Soil NPK inputs, fertilizer charts & crop recommendations
-│   ├── auth/                 # AuthSplitShell & InactivityGuard
-│   ├── chat/                 # Voice-enabled multilingual AgronomistChatView
-│   ├── common/               # AgriMotionBackground, BotanicalAccents, LocationAutocomplete, LanguageSwitcher
-│   ├── dashboard/            # DashboardView, ActiveCropStageCard, SprayFieldWindow, WeatherForecastChart, PestRadarAndTasks
-│   ├── history/              # Farm profile editor & saved scan archive
-│   ├── layout/               # AppShell (collapsible glass sidebar, mobile dock, toast notifications) & TopBar
-│   ├── market/               # MarketPricesView (qtl/kg switcher, profit calculator, smart suggestions)
-│   ├── scanner/              # LeafScannerView (wave scan, quality check, WebRTC camera) & DiagnosisReportCard
-│   └── storage/              # PostHarvestStorageView & Leaflet ColdStorageMap
-├── context/
-│   └── AppContext.tsx        # Unified state for location, weather, activeCrop, mandi, scans, chat, theme & language
-└── lib/
-    ├── supabase/             # Browser, server & auth helper clients
-    ├── cloudinary.ts         # Cloudinary upload helpers (smartagri/leaf-scans)
-    ├── crop-stages.ts        # Growth stage metrics & weather fit calculations
-    ├── pest-radar.ts         # Crop pest/disease threat & daily task engine
-    ├── translations.ts       # Full EN / HI / BN localization dictionaries
-    └── types.ts              # Shared TypeScript domain interfaces
-supabase/
-└── schema.sql                # PostgreSQL tables & RLS policies (profiles, scan_history, chat_messages)
+- **Calm Dual-Theme Ambient Backdrop (`src/components/common/AgriMotionBackground.tsx`, `src/lib/paddyGeometry.ts`):**
+  - Low-opacity pastel Light Mode watercolor sage/oat-cream scenery (`opacity-[0.28]` dashboard / `0.38` login) and quiet muted moonlit Dark Mode scenery (`opacity-[0.34]` dashboard / `0.42` login) uniting drooping ripe paddy, braided golden wheat (`WheatStalkSvg`), leafy pulse sprigs (`PulseSprigSvg`), taller meadow grass, faint breeze ribbons, and a muted slow-rolling cylindrical hay bale (`52s` desktop / `26s` mobile).
+  - Theme-triggered softly blurred radial Sun (Light Mode) and astronomically calculated Lunar-Phase Moon (`src/lib/lunarPhase.ts`, Dark Mode).
+  - Locked `100dvh` foreground scroll container with pinned desktop sidebar (`256px` expanded / `76px` icon rail), crisp `bg-white/[0.95] dark:bg-[#111C26]/[0.95]` cards, `prefers-reduced-motion` support, and Next.js `devIndicators: { position: "bottom-right" }`.
+- **Full Mobile (`360px–430px`) & Desktop (`1024px–1920px`) Parity:** Responsive 5-tab mobile floating glass dock + "More" tools sheet and desktop rail navigation.
+
+---
+
+## Complete Module Guide
+
+1. **Dashboard (`DashboardView`):** Equal-height KPI cards (`Soil Health Score`, `24h Rain Risk`, live changeable multilingual `Active Crop Stage`, and `Top Mandi Prices`), 7-day weather & spray suitability forecast (`Open-Meteo` + `OpenWeatherMap`), and horizontally scrollable 24-hour Spray & Field Window timeline.
+2. **Agri Copilot (`AgronomistChatView`):** Context-aware multilingual agronomy assistant with isolated `chatLanguage` (locked to login language until switched), instant cached in-chat translation (`/api/translate-chat`), background-resilient answering, ChatGPT-style collapsible history side rail, pin/rename/delete (`...`) actions, and exportable advice.
+3. **AI Leaf Scanner (`LeafScannerView`):** Live `getUserMedia` camera viewfinder (desktop webcam + mobile rear camera with `OverconstrainedError` fallback), client-side image clarity check, circular dot-ripple scan overlay, lightbox image preview inside diagnosis reports, Organic vs. Chemical treatment tabs, Cloudinary (`smartagri/leaf-scans`) image hosting, and collapsible scan history rail synced to `public.scan_history` + IndexedDB.
+4. **Smart Suggestions & Variety Radar (`SuggestionsView`):** Title-Case normalized crop selector, live AGMARKNET variety filter strip (`src/lib/cropVarieties.ts`), multi-location cross-market price discovery matrix (`/api/mandi/lookup`), and integrated Field Dosage Calculator access.
+5. **Mandi & Profit (`MarketPricesView`):** Live regional mandi prices paired with Official Government of India MSP benchmarks (`Kharif 2026–27` & `RMS 2026–27 / 2027–28` via `src/lib/mspData.ts`), **Per Quintal (`₹/qtl`) ↔ Per Kg (`₹/kg`)** unit toggle, transport cost input, and Net Take-Home Profit ranking.
+6. **Farm Khata (`FarmKhataView`):** Season and per-crop Expense & Harvest Sale P&L ledger with inline editing, sanitized CSV export (`sanitizeCsvCell`), WhatsApp summary sharing, and dual Supabase (`public.farm_khata_entries`) + IndexedDB sync.
+7. **Crop Advisor & Dosage Calculator (`CropAdvisorView`):** NPK/soil condition inputs, crop recommendations, and area-based seed/fertilizer/spray dosage planning.
+8. **Post-Harvest & Cold Storage (`PostHarvestStorageView`):** AI `"Sell Now vs. Store"` advisor (`/api/market-advice`), Tier 1 Ola Maps + Tier 2 Overpass nearby cold storage finder (`/api/cold-storage`, 50–100 km radius), live `watchPosition` GPS + draggable pin, and a permanently Light-Mode Leaflet map.
+9. **Installable PWA (`src/app/manifest.ts`):** Standalone web-app manifest for mobile home-screen installation and offline snapshot fallback.
+
+---
+
+## Local Development Setup
+
+### 1. Install Dependencies
+```bash
+npm install
+```
+
+### 2. Configure Environment Variables
+Copy `.env.example` to `.env.local` and supply your own API keys (never commit `.env.local` or real secrets):
+```bash
+cp .env.example .env.local
+```
+
+| Variable | Purpose | Required |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Yes |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase client key (both supported by `src/lib/supabase/config.ts`) | Yes |
+| `GEMINI_API_KEY` | Google Gemini AI key (Scanner, Advisor, Market Advice, Copilot, Translation) | Yes |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary image upload storage (`smartagri/leaf-scans`) | Yes |
+| `DATA_GOV_API_KEY` | data.gov.in API key for live AGMARKNET mandi rates | Yes |
+| `OPENWEATHER_API_KEY` | OpenWeatherMap telemetry alongside Open-Meteo | Yes |
+| `OLA_MAPS_API_KEY` | Enables Tier 1 Ola Maps Cold Storage Places search | Optional |
+| `NEXT_PUBLIC_APP_URL` | Canonical production origin URL | Optional |
+
+### 3. Run Database Schema Migration in Supabase
+Open **Supabase Dashboard -> SQL Editor**, paste [`supabase/storage_schema.sql`](supabase/storage_schema.sql), and execute it.
+
+The script idempotently creates/updates tables, indexes, `authenticated` grants, `anon` privilege revocations, and user-scoped Row Level Security (`auth.uid() = id` / `auth.uid() = user_id`) for:
+- `public.profiles`
+- `public.chat_sessions`
+- `public.chat_messages`
+- `public.scan_history`
+- `public.farm_khata_entries`
+
+### 4. Configure Supabase Authentication URLs
+In **Supabase Dashboard -> Authentication -> URL Configuration**:
+- Set **Site URL** to `http://localhost:3000` (local) or your production domain (e.g. `https://your-app.vercel.app`).
+- Add **Redirect URLs**:
+  - `http://localhost:3000/auth/callback`
+  - `https://your-app.vercel.app/auth/callback`
+
+### 5. Start Development Server
+```bash
+npm run dev
 ```
 
 ---
 
-## Environment Variables
+## Production Deployment Checklist (Vercel)
 
-Copy `.env.example` to `.env.local` and configure your keys (keep `.env.local` untracked):
-
-| Variable | Status | Purpose | Where to Obtain |
-| :--- | :--- | :--- | :--- |
-| `GEMINI_API_KEY` | **Required** | AI Leaf Scanner, Crop Advisor, Market Advice, Chat & Translation | [Google AI Studio](https://aistudio.google.com/apikey) |
-| `NEXT_PUBLIC_SUPABASE_URL` | **Required** | Supabase project URL for Auth & PostgreSQL | Supabase Dashboard → Project Settings → API |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | **Required** | Supabase public anon/publishable key | Supabase Dashboard → Project Settings → API |
-| `CLOUDINARY_CLOUD_NAME` | **Required** (for cloud scan storage) | Cloudinary cloud identifier for `smartagri/leaf-scans` | Cloudinary Console → API Keys |
-| `CLOUDINARY_API_KEY` | **Required** (for cloud scan storage) | Cloudinary upload API key | Cloudinary Console → API Keys |
-| `CLOUDINARY_API_SECRET` | **Required** (for cloud scan storage) | Cloudinary upload secret | Cloudinary Console → API Keys |
-| `OPENWEATHER_API_KEY` | Recommended | Live current weather & city resolution (falls back to Open-Meteo) | [OpenWeatherMap](https://openweathermap.org/api) |
-| `DATA_GOV_API_KEY` | Recommended | Live AGMARKNET Indian mandi commodity rates | [Open Government Data India](https://data.gov.in) |
-| `OLA_MAPS_API_KEY` | Optional | Primary cold storage & city geocoding (falls back to Overpass & Nominatim) | [Ola Maps](https://maps.olakrutrim.com) |
+1. Push the repository to GitHub/GitLab and import into Vercel.
+2. Add all variables from `.env.example` in **Vercel -> Project Settings -> Environment Variables**.
+3. Run [`supabase/storage_schema.sql`](supabase/storage_schema.sql) against your production Supabase project.
+4. Set **Site URL** and **Redirect URLs** (`/auth/callback`) in Supabase Authentication settings to match your Vercel domain.
+5. Verify sign-in/sign-up (`/login` -> `/dashboard`), multi-device global sign-out, `/api/diagnose`, `/api/agronomist`, `/api/khata`, and `/api/cold-storage`.
 
 ---
 
-## Getting Started (Local Development)
+## Verification Commands
 
-1. **Clone the repository and install dependencies:**
-   ```bash
-   git clone <your-repo-url>
-   cd SmartAgri
-   npm install
-   ```
-
-2. **Configure environment variables:**
-   ```bash
-   cp .env.example .env.local
-   ```
-   Fill in the placeholder values inside `.env.local`.
-
-3. **Initialize the Supabase PostgreSQL schema:**
-   - Open your Supabase Dashboard → **SQL Editor**.
-   - Paste and execute the contents of [`supabase/schema.sql`](supabase/schema.sql) to create `public.profiles`, `public.scan_history`, `public.chat_messages`, and Row-Level Security (RLS) policies.
-
-4. **Start the development server:**
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-5. **Run lint & production build checks:**
-   ```bash
-   npm run lint && npm run build
-   ```
-
----
-
-## Deploying to Vercel
-
-1. Push your repository to GitHub (confirm `.env.local` is ignored by Git).
-2. Import the project in the [Vercel Dashboard](https://vercel.com/new).
-3. Add every variable from `.env.example` under **Project Settings → Environment Variables**.
-4. In Supabase Auth settings, add your Vercel production domain and `/auth/callback` redirect URL.
-5. Deploy — Vercel automatically builds and serves Next.js App Router pages and serverless API routes.
+```bash
+npm run lint
+npm run build
+```

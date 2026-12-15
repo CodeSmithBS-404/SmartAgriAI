@@ -1,12 +1,14 @@
-import type { ChatSession, DiagnosisReport } from "@/lib/types";
+import type { ChatSession, DiagnosisReport, FarmKhataEntry } from "@/lib/types";
 
 const IDB_NAME = "smartagri_local_db";
-const IDB_VERSION = 1;
+const IDB_VERSION = 2;
 const STORE_CHATS = "chat_sessions";
 const STORE_SCANS = "leaf_scans";
+const STORE_KHATA = "farm_khata_entries";
 
 const LS_CHATS_PREFIX = "agrismart_chat_sessions_v1_";
 const LS_SCANS_PREFIX = "agrismart_scan_history_v1_";
+const LS_KHATA_PREFIX = "agrismart_farm_khata_v1_";
 
 interface StoredChatEntry {
   key: string; // `${userId}:${id}`
@@ -18,6 +20,12 @@ interface StoredScanEntry {
   key: string; // `${userId}:${id}`
   userId: string;
   scan: DiagnosisReport;
+}
+
+interface StoredKhataEntry {
+  key: string; // `${userId}:${id}`
+  userId: string;
+  entry: FarmKhataEntry;
 }
 
 function openDatabase(): Promise<IDBDatabase | null> {
@@ -41,6 +49,12 @@ function openDatabase(): Promise<IDBDatabase | null> {
             keyPath: "key",
           });
           scanStore.createIndex("by_user", "userId", { unique: false });
+        }
+        if (!db.objectStoreNames.contains(STORE_KHATA)) {
+          const khataStore = db.createObjectStore(STORE_KHATA, {
+            keyPath: "key",
+          });
+          khataStore.createIndex("by_user", "userId", { unique: false });
         }
       };
       request.onsuccess = () => resolve(request.result);
@@ -239,10 +253,93 @@ export async function saveLocalLeafScans(
   });
 }
 
+export async function loadLocalKhataEntries(
+  userId: string
+): Promise<FarmKhataEntry[]> {
+  if (!userId) return [];
+  const lsFallback = readLocalStorageJson<FarmKhataEntry>(
+    `${LS_KHATA_PREFIX}${userId}`
+  );
+  const db = await openDatabase();
+  if (!db) return lsFallback;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_KHATA, "readonly");
+      const store = tx.objectStore(STORE_KHATA);
+      const index = store.index("by_user");
+      const req = index.getAll(userId);
+      req.onsuccess = () => {
+        const rows = (req.result ?? []) as StoredKhataEntry[];
+        const entries = rows.map((r) => r.entry).filter(Boolean);
+        resolve(entries.length > 0 ? entries : lsFallback);
+      };
+      req.onerror = () => resolve(lsFallback);
+    } catch {
+      resolve(lsFallback);
+    }
+  });
+}
+
+export async function saveLocalKhataEntries(
+  userId: string,
+  entries: FarmKhataEntry[]
+): Promise<void> {
+  if (!userId || typeof window === "undefined") return;
+
+  const trimmed = entries.slice(0, 200);
+  try {
+    window.localStorage.setItem(
+      `${LS_KHATA_PREFIX}${userId}`,
+      JSON.stringify(trimmed)
+    );
+  } catch {
+    // Ignore localStorage quota limits
+  }
+
+  const db = await openDatabase();
+  if (!db) return;
+
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_KHATA, "readwrite");
+      const store = tx.objectStore(STORE_KHATA);
+      const index = store.index("by_user");
+      const cursorReq = index.openCursor(userId);
+      const keepIds = new Set(trimmed.map((e) => `${userId}:${e.id}`));
+
+      cursorReq.onsuccess = () => {
+        const cursor = cursorReq.result;
+        if (cursor) {
+          const item = cursor.value as StoredKhataEntry;
+          if (!keepIds.has(item.key)) {
+            cursor.delete();
+          }
+          cursor.continue();
+        } else {
+          for (const entry of trimmed) {
+            store.put({
+              key: `${userId}:${entry.id}`,
+              userId,
+              entry,
+            } satisfies StoredKhataEntry);
+          }
+        }
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
 export async function clearUserIndexedDbData(userId?: string | null): Promise<void> {
   if (!userId) return;
   await Promise.all([
     saveLocalChatSessions(userId, []),
     saveLocalLeafScans(userId, []),
+    saveLocalKhataEntries(userId, []),
   ]);
 }

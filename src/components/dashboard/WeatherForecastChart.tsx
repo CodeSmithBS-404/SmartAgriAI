@@ -294,7 +294,7 @@ export const WeatherForecastChart = React.memo(function WeatherForecastChart() {
 
   return (
     <section className="agri-glass-card relative overflow-hidden p-5 sm:p-6">
-      <LeafSproutFlourish className="absolute -right-2 -top-2 hidden h-24 w-24 text-emerald-700 opacity-[0.18] dark:text-emerald-400 dark:opacity-[0.14] sm:block" />
+      <LeafSproutFlourish className="absolute -right-2 -top-2 h-16 w-16 text-emerald-700 opacity-[0.13] dark:text-emerald-400 dark:opacity-[0.12] sm:h-24 sm:w-24 sm:opacity-[0.18] dark:sm:opacity-[0.14]" />
 
       {/* Top Header: Title + Legend + View Filter Pills */}
       <div className="relative z-10 mb-4 flex flex-col items-start justify-between gap-3 lg:flex-row lg:items-center">

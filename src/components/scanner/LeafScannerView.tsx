@@ -16,6 +16,7 @@ import {
   Cloud,
   Copy,
   FileImage,
+  Globe,
   HardDrive,
   ImagePlus,
   Loader2,
@@ -181,6 +182,8 @@ export function LeafScannerView() {
     togglePinScan,
     deleteScan,
     clearAllScans,
+    askFollowUpInChat,
+    startNewScanSignal,
     showToast,
     showError,
   } = useApp();
@@ -228,6 +231,23 @@ export function LeafScannerView() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    if (startNewScanSignal === 0) return;
+    const timer = window.setTimeout(() => {
+      setPreviewUrl(null);
+      setFileBadge(null);
+      setSelectedSampleId(undefined);
+      setClarityStatus(null);
+      setReport(null);
+      setInspectedScan(null);
+      setErrorMsg(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [startNewScanSignal, setInspectedScan]);
 
   const stopCameraStream = useCallback(() => {
     if (cameraStreamRef.current) {
@@ -730,15 +750,68 @@ export function LeafScannerView() {
     const title = scan.title || `${scan.cropName} — ${scan.diseaseName}`;
     const org = scan.organicTreatment?.join("\n• ") || "";
     const chem = scan.chemicalTreatment?.steps?.join("\n• ") || "";
+    const prev = scan.preventionSteps?.join("\n• ") || "";
     return [
       `🌿 SmartAgri AI — ${title}`,
       `${t.scanner.severity}: ${scan.isHealthy ? t.scanner.healthStatusHealthy : scan.severity} (${Math.round(scan.confidence)}%)`,
       scan.summary ? `\n${scan.summary}` : "",
       org ? `\n${t.scanner.organicTab}:\n• ${org}` : "",
       chem ? `\n${t.scanner.chemicalTab}:\n• ${chem}` : "",
+      scan.chemicalTreatment?.caution
+        ? `\n${t.scanner.dosageCaution}: ${scan.chemicalTreatment.caution}`
+        : "",
+      prev ? `\n${t.scanner.tabPrevention}:\n• ${prev}` : "",
     ]
       .filter(Boolean)
       .join("\n");
+  };
+
+  const handleDownloadScanReport = (scan: DiagnosisReport) => {
+    try {
+      const content = [
+        "==================================================",
+        "SmartAgri AI — Leaf Disease Diagnostic Report",
+        "==================================================",
+        `Date: ${new Date(scan.updatedAt || scan.timestamp).toLocaleString()}`,
+        `Crop: ${scan.cropName}`,
+        `Diagnosis: ${scan.diseaseName}`,
+        "",
+        buildShareText(scan),
+        "",
+        "==================================================",
+      ].join("\n");
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safeName = (scan.cropName || "leaf-scan")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "");
+      a.href = url;
+      a.download = `smartagri-${safeName || "report"}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(t.scanner.reportDownloadedToast, "success");
+    } catch {
+      showError(t.scanner.copyFailedToast);
+    }
+  };
+
+  const canNativeShare =
+    typeof navigator !== "undefined" && typeof navigator.share === "function";
+
+  const handleNativeShareScan = async (scan: DiagnosisReport) => {
+    if (!canNativeShare) return;
+    try {
+      await navigator.share({
+        title: scan.title || `${scan.cropName} — ${scan.diseaseName}`,
+        text: buildShareText(scan),
+      });
+    } catch {
+      // User dismissed share sheet
+    }
   };
 
   const handleCopyShareSummary = async (scan: DiagnosisReport) => {
@@ -771,6 +844,8 @@ export function LeafScannerView() {
           onSelectScan={handleSelectSavedScan}
           onTogglePin={togglePinScan}
           onRenameScan={renameScan}
+          onAskCopilotScan={askFollowUpInChat}
+          onDownloadReport={handleDownloadScanReport}
           onShareScan={(scan) => {
             setCopiedShare(false);
             setShareScanTarget(scan);
@@ -1384,17 +1459,22 @@ export function LeafScannerView() {
         </section>
       </div>
 
-      {/* Share Scan Portal Modal */}
+      {/* Share Scan Portal Modal (Bottom Sheet on Mobile) */}
       {isClient &&
         shareScanTarget &&
         createPortal(
           <div
-            className="fixed inset-0 z-[95] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[95] flex items-end justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
             role="dialog"
             aria-modal="true"
             aria-label={t.scanner.shareReport}
+            onClick={() => setShareScanTarget(null)}
           >
-            <div className="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl dark:border-white/15 dark:bg-[#111820]">
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-t-[28px] border border-slate-200/80 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-white/15 dark:bg-[#111820] sm:rounded-3xl"
+            >
+              <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-300 dark:bg-slate-700 sm:hidden" />
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-slate-50">
@@ -1448,6 +1528,17 @@ export function LeafScannerView() {
                   <span>{t.scanner.shareWhatsApp}</span>
                 </a>
               </div>
+
+              {canNativeShare && (
+                <button
+                  type="button"
+                  onClick={() => void handleNativeShareScan(shareScanTarget)}
+                  className="mt-2 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-white/15 dark:bg-[#1A2430] dark:text-slate-100 dark:hover:bg-slate-800"
+                >
+                  <Globe className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                  <span>{t.chat.nativeShare}</span>
+                </button>
+              )}
             </div>
           </div>,
           document.body

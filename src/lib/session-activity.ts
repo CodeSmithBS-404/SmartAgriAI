@@ -1,6 +1,14 @@
 export const SESSION_META_COOKIE = "smartagri_session_meta";
 export const SESSION_ACTIVITY_STORAGE_KEY = "smartagri_session_activity";
 export const LOGOUT_BROADCAST_KEY = "smartagri_logout_broadcast";
+export const LOCAL_LOGOUT_TS_KEY = "smartagri_local_logout_ts";
+export const ACTIVE_TAB_SESSION_KEY = "smartagri_active_tab_session";
+export const LOGIN_AT_STORAGE_KEY = "smartagri_login_at";
+export const LOGIN_AT_COOKIE = "smartagri_login_at";
+export const SESSION_VER_COOKIE = "smartagri_session_ver";
+export const DEVICE_ID_COOKIE = "smartagri_device_id";
+export const REMEMBER_COOKIE = "smartagri_remember";
+export const BROWSER_SESSION_COOKIE = "smartagri_browser_session";
 
 export const STANDARD_IDLE_TIMEOUT_MS = 2 * 60 * 60 * 1000; // 2 hours
 export const STANDARD_MAX_AGE_MS = 12 * 60 * 60 * 1000; // 12 hours
@@ -13,6 +21,8 @@ export interface SessionActivityMeta {
   lastActivityAt: number;
   rememberMe: boolean;
   deviceLabel: string;
+  sessionVersion?: number;
+  deviceId?: string;
 }
 
 export function getSessionLimits(rememberMe: boolean): {
@@ -40,6 +50,17 @@ export function isSessionExpired(
   return idleElapsed > idleLimitMs || ageElapsed > maxAgeMs;
 }
 
+export function isLoginAgeExceeded(
+  loginAtRaw: unknown,
+  rememberMe: boolean,
+  now = Date.now()
+): boolean {
+  const loginMs = parseTimestampMs(loginAtRaw);
+  if (loginMs === null) return false;
+  const { maxAgeMs } = getSessionLimits(rememberMe);
+  return now - loginMs > maxAgeMs;
+}
+
 export function parseSessionMeta(
   raw: string | null | undefined
 ): SessionActivityMeta | null {
@@ -61,6 +82,15 @@ export function parseSessionMeta(
           typeof parsed.deviceLabel === "string" && parsed.deviceLabel.trim()
             ? parsed.deviceLabel.trim()
             : "Web Browser",
+        sessionVersion:
+          typeof parsed.sessionVersion === "number" &&
+          Number.isFinite(parsed.sessionVersion)
+            ? parsed.sessionVersion
+            : undefined,
+        deviceId:
+          typeof parsed.deviceId === "string" && parsed.deviceId.trim()
+            ? parsed.deviceId.trim()
+            : undefined,
       };
     }
     return null;
@@ -161,18 +191,109 @@ export function readSessionActivityFromBrowser(): SessionActivityMeta | null {
   }
 }
 
+export function writeLoginAtTimestamp(isoOrMs: string | number): string {
+  const ms =
+    typeof isoOrMs === "number"
+      ? isoOrMs
+      : Number.isFinite(Date.parse(isoOrMs))
+        ? Date.parse(isoOrMs)
+        : Date.now();
+  const iso = new Date(ms).toISOString();
+  if (typeof window === "undefined") return iso;
+
+  try {
+    localStorage.setItem(LOGIN_AT_STORAGE_KEY, iso);
+  } catch {
+    // Ignore storage errors
+  }
+
+  try {
+    const secureFlag = window.location.protocol === "https:" ? "; Secure" : "";
+    const maxAgeSec = Math.floor(EXTENDED_MAX_AGE_MS / 1000);
+    document.cookie = `${LOGIN_AT_COOKIE}=${encodeURIComponent(iso)}; Path=/; SameSite=Lax; Max-Age=${maxAgeSec}${secureFlag}`;
+  } catch {
+    // Ignore cookie errors
+  }
+
+  return iso;
+}
+
+export function readLoginAtTimestamp(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const ls = localStorage.getItem(LOGIN_AT_STORAGE_KEY);
+    if (ls && Number.isFinite(Date.parse(ls))) return ls;
+  } catch {
+    // Ignore
+  }
+  try {
+    const prefix = `${LOGIN_AT_COOKIE}=`;
+    const part = document.cookie
+      .split(";")
+      .map((s) => s.trim())
+      .find((s) => s.startsWith(prefix));
+    if (part) {
+      const val = decodeURIComponent(part.slice(prefix.length));
+      if (val && Number.isFinite(Date.parse(val))) return val;
+    }
+  } catch {
+    // Ignore
+  }
+  const meta = readSessionActivityFromBrowser();
+  if (meta?.loginAt && Number.isFinite(meta.loginAt)) {
+    return new Date(meta.loginAt).toISOString();
+  }
+  return null;
+}
+
+export function clearLoginAtTimestamp(): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(LOGIN_AT_STORAGE_KEY);
+  } catch {
+    // Ignore
+  }
+  try {
+    document.cookie = `${LOGIN_AT_COOKIE}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+  } catch {
+    // Ignore
+  }
+}
+
+export function parseTimestampMs(raw: unknown): number | null {
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    return raw;
+  }
+  if (typeof raw === "string" && raw.trim()) {
+    const asNum = Number(raw);
+    if (Number.isFinite(asNum) && asNum > 1_000_000_000_000) {
+      return asNum;
+    }
+    const parsed = Date.parse(raw);
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+  return null;
+}
+
 export function clearSessionActivityFromBrowser(): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.removeItem(SESSION_ACTIVITY_STORAGE_KEY);
+    sessionStorage.removeItem(ACTIVE_TAB_SESSION_KEY);
   } catch {
     // Ignore
   }
   try {
     document.cookie = `${SESSION_META_COOKIE}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+    document.cookie = `${REMEMBER_COOKIE}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+    document.cookie = `${BROWSER_SESSION_COOKIE}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+    document.cookie = `${DEVICE_ID_COOKIE}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
   } catch {
     // Ignore
   }
+  clearLoginAtTimestamp();
 }
 
 export function formatSessionDuration(elapsedMs: number): string {

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   AlertCircle,
   CloudRain,
@@ -23,6 +24,22 @@ import type {
   SoilType,
 } from "@/lib/types";
 import { SoilAndCropResults } from "./SoilAndCropResults";
+
+const DosageCalculatorCard = dynamic(
+  () =>
+    import("@/components/DosageCalculatorCard").then(
+      (m) => m.DosageCalculatorCard
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="agri-glass-card space-y-3 p-5">
+        <div className="shimmer-skeleton h-6 w-1/3 rounded-lg" />
+        <div className="shimmer-skeleton h-28 w-full rounded-2xl" />
+      </div>
+    ),
+  }
+);
 
 const SOIL_TYPES: SoilType[] = [
   "Alluvial Loam",
@@ -667,6 +684,9 @@ export function CropAdvisorView() {
           )}
         </div>
       </div>
+
+      {/* Indian Land-Unit & Fertilizer / Seed Dosage Calculator */}
+      <DosageCalculatorCard />
     </div>
   );
 }

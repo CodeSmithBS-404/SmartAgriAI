@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Area,
@@ -17,10 +17,14 @@ import {
 import {
   AlertCircle,
   ArrowRight,
+  BadgeCheck,
+  BookOpenText,
   Calculator,
   Filter,
   Info,
   MapPin,
+  Mic,
+  MicOff,
   Radio,
   RefreshCw,
   RotateCcw,
@@ -33,15 +37,18 @@ import {
 import { BackButton } from "@/components/common/BackButton";
 import { WheatStalkFlourish } from "@/components/common/BotanicalAccents";
 import { useApp } from "@/context/AppContext";
+import { useVoiceInput } from "@/hooks/useVoiceInput";
 import {
   ALL_INDIA_STATES_AND_UTS,
   normalizeIndianStateName,
 } from "@/lib/india-states";
+import { lookupMspBenchmark } from "@/lib/mspData";
 import type { MandiPriceRecord } from "@/lib/types";
 
 export function MarketPricesView() {
   const {
     t,
+    language,
     location,
     farmProfile,
     mandiData,
@@ -51,6 +58,10 @@ export function MarketPricesView() {
     fetchMandiPrices,
     priceUnit,
     setPriceUnit,
+    marketPrefill,
+    setMarketPrefill,
+    addKhataEntry,
+    showToast,
     setActiveTab,
   } = useApp();
 
@@ -94,6 +105,76 @@ export function MarketPricesView() {
   const [acreage, setAcreage] = useState<number>(farmProfile.acreage || 2);
   const [inputCostPerAcre, setInputCostPerAcre] = useState<number>(16000);
   const [transportCost, setTransportCost] = useState<number>(1200);
+
+  const voice = useVoiceInput(language, (text, isFinal) => {
+    setFilterOverride({
+      syncKey: mandiSyncKey,
+      state: stateFilter,
+      district: districtFilter,
+      commodity: text,
+      market: marketFilter,
+    });
+    if (isFinal) {
+      void fetchMandiPrices(
+        {
+          state: stateFilter,
+          district: districtFilter,
+          commodity: text,
+          market: marketFilter,
+        },
+        true,
+        true
+      );
+    }
+  });
+
+  useEffect(() => {
+    if (!marketPrefill) return;
+    const pre = marketPrefill;
+    const timer = window.setTimeout(() => {
+      if (pre.crop) {
+        setCustomCropName(
+          pre.variety ? `${pre.crop} (${pre.variety})` : pre.crop
+        );
+      }
+      if (typeof pre.modalPriceQtl === "number" && pre.modalPriceQtl > 0) {
+        setCustomPrice(pre.modalPriceQtl);
+      }
+      if (typeof pre.yieldPerAcre === "number" && pre.yieldPerAcre > 0) {
+        setYieldPerAcre(pre.yieldPerAcre);
+      }
+      if (typeof pre.inputCostPerAcre === "number" && pre.inputCostPerAcre > 0) {
+        setInputCostPerAcre(pre.inputCostPerAcre);
+      }
+      if (typeof pre.transportCost === "number" && pre.transportCost >= 0) {
+        setTransportCost(pre.transportCost);
+      }
+      if (typeof pre.fertilizerCost === "number" && pre.fertilizerCost > 0) {
+        const acresSafe = Math.max(1, acreage);
+        setInputCostPerAcre(Math.round(pre.fertilizerCost / acresSafe));
+      }
+      if (pre.state || pre.market || pre.crop) {
+        setFilterOverride({
+          syncKey: mandiSyncKey,
+          state: pre.state ?? stateFilter,
+          district: pre.district ?? districtFilter,
+          commodity: pre.crop ?? commodityFilter,
+          market: pre.market ?? marketFilter,
+        });
+      }
+      setMarketPrefill(null);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [
+    acreage,
+    commodityFilter,
+    districtFilter,
+    mandiSyncKey,
+    marketFilter,
+    marketPrefill,
+    setMarketPrefill,
+    stateFilter,
+  ]);
 
   const records = useMemo(() => mandiData?.records ?? [], [mandiData]);
   const trend7d = useMemo(() => mandiData?.trend7d ?? [], [mandiData]);
@@ -154,6 +235,15 @@ export function MarketPricesView() {
     customCropName ?? selectedRecord?.commodity ?? farmProfile.primaryCrop ?? "Wheat";
   const calcPricePerQuintal =
     customPrice ?? selectedRecord?.modalPrice ?? 0;
+
+  const mspBenchmark = useMemo(
+    () =>
+      lookupMspBenchmark(calcCropName, {
+        variety: selectedRecord?.variety,
+        marketModalPerQtl: calcPricePerQuintal,
+      }),
+    [calcCropName, calcPricePerQuintal, selectedRecord?.variety]
+  );
 
   const estYieldQuintals = Math.max(0, acreage) * Math.max(0, yieldPerAcre);
   const grossRevenue = Math.round(
@@ -423,18 +513,18 @@ export function MarketPricesView() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="min-w-0 space-y-5 lg:col-span-7">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <div className="min-w-0 space-y-5 xl:col-span-7">
           <form
             onSubmit={handleApplyFilters}
             className="agri-glass-card p-4"
           >
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-12">
               <select
                 value={stateFilter}
                 onChange={(e) => handleStateChange(e.target.value)}
                 aria-label="Filter by State or Union Territory"
-                className="min-w-0 rounded-xl border border-emerald-900/15 bg-white px-3 py-2 text-base font-semibold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100 dark:focus:border-[#10B981] sm:text-xs lg:col-span-3"
+                className="min-w-0 rounded-xl border border-emerald-900/15 bg-white px-3 py-2 text-base font-semibold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100 dark:focus:border-[#10B981] sm:text-xs xl:col-span-3"
               >
                 <option value="" className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100">
                   {t.market.allIndiaOption}
@@ -455,25 +545,56 @@ export function MarketPricesView() {
                 onChange={(e) => updateDraftField("district", e.target.value)}
                 placeholder={t.market.districtPlaceholder}
                 aria-label={t.market.districtPlaceholder}
-                className="min-w-0 rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs lg:col-span-2"
+                className="min-w-0 rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs xl:col-span-2"
               />
-              <input
-                type="text"
-                value={commodityFilter}
-                onChange={(e) => updateDraftField("commodity", e.target.value)}
-                placeholder={t.market.commodityPlaceholder}
-                aria-label={t.market.commodityPlaceholder}
-                className="min-w-0 rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs lg:col-span-3"
-              />
+              <div className="relative min-w-0 xl:col-span-3">
+                <input
+                  type="text"
+                  value={commodityFilter}
+                  onChange={(e) => updateDraftField("commodity", e.target.value)}
+                  placeholder={t.market.commodityPlaceholder}
+                  aria-label={t.market.commodityPlaceholder}
+                  className={`min-w-0 w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2 pl-3 ${
+                    voice.supported ? "pr-10" : "pr-3"
+                  } text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs`}
+                />
+                {voice.supported && (
+                  <button
+                    type="button"
+                    onClick={voice.toggleListening}
+                    aria-label={
+                      voice.listening
+                        ? t.suggestionsHub.voiceListening
+                        : t.suggestionsHub.voiceSearchBtn
+                    }
+                    title={
+                      voice.listening
+                        ? t.suggestionsHub.voiceListening
+                        : t.suggestionsHub.voiceSearchBtn
+                    }
+                    className={`absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full transition-colors ${
+                      voice.listening
+                        ? "animate-pulse bg-emerald-500 text-white ring-2 ring-emerald-400/50"
+                        : "text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-white/10"
+                    }`}
+                  >
+                    {voice.listening ? (
+                      <MicOff className="h-3.5 w-3.5" />
+                    ) : (
+                      <Mic className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                )}
+              </div>
               <input
                 type="text"
                 value={marketFilter}
                 onChange={(e) => updateDraftField("market", e.target.value)}
                 placeholder={t.market.marketPlaceholder}
                 aria-label={t.market.marketPlaceholder}
-                className="min-w-0 rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs lg:col-span-2"
+                className="min-w-0 rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs xl:col-span-2"
               />
-              <div className="grid grid-cols-2 gap-2 sm:col-span-2 lg:col-span-2">
+              <div className="grid grid-cols-2 gap-2 sm:col-span-2 xl:col-span-2">
                 <button
                   type="submit"
                   disabled={mandiLoading}
@@ -576,8 +697,74 @@ export function MarketPricesView() {
                 <div className="shimmer-skeleton h-12 w-full rounded-xl" />
               </div>
             ) : (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-left text-xs sm:text-sm">
+              <div className="mt-4">
+                {/* Mobile Stacked Market Cards (< md) */}
+                <div className="space-y-2.5 md:hidden">
+                  {records.map((rec) => {
+                    const active = selectedRecord?.id === rec.id;
+                    return (
+                      <button
+                        key={`mob-${rec.id}`}
+                        type="button"
+                        onClick={() => handleSelectRow(rec)}
+                        className={`w-full rounded-2xl border p-3.5 text-left transition-colors ${
+                          active
+                            ? "border-emerald-500/50 bg-emerald-50/90 dark:border-emerald-400/40 dark:bg-emerald-950/45"
+                            : "border-slate-200/80 bg-white/90 hover:border-emerald-400/50 dark:border-white/[0.12] dark:bg-[#1A2430]"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-50">
+                              {rec.commodity}
+                            </p>
+                            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                              {rec.variety}
+                              {rec.arrivalDate ? ` • ${rec.arrivalDate}` : ""}
+                            </p>
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="text-base font-black text-[#064E3B] dark:text-emerald-300">
+                              ₹{formatPriceValue(rec.modalPrice)}
+                              <span className="ml-0.5 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                /{priceUnit === "kg" ? t.market.perKgShort : t.common.quintalShort}
+                              </span>
+                            </p>
+                            {priceUnit === "qtl" && (
+                              <p className="text-[10px] font-semibold text-emerald-700/85 dark:text-emerald-400/85">
+                                {t("market.approxPerKg", {
+                                  price: (rec.modalPrice / 100).toFixed(2),
+                                })}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2 text-[11px] dark:border-white/[0.08]">
+                          <span className="min-w-0 truncate font-semibold text-slate-600 dark:text-slate-300">
+                            {rec.market}
+                            {rec.district ? `, ${rec.district}` : ""}
+                            {rec.state ? `, ${rec.state}` : ""}
+                          </span>
+                          <span className="shrink-0 font-bold text-slate-500 dark:text-slate-400">
+                            ₹{formatPriceValue(rec.minPrice)}–₹{formatPriceValue(rec.maxPrice)}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                  {!mandiError && records.length === 0 && (
+                    <div className="rounded-2xl border border-dashed border-slate-300/80 py-6 text-center text-xs text-slate-500 dark:border-white/[0.12] dark:text-slate-400">
+                      {t.market.noRecordsPrefix}{" "}
+                      <strong>{t.common.clear}</strong>{" "}
+                      {t.market.noRecordsSuffix}
+                    </div>
+                  )}
+                </div>
+
+                {/* Desktop Table (md+) */}
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full text-left text-xs sm:text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:text-slate-400">
                       <th className="py-2.5 pr-3">{t.market.colCommodity}</th>
@@ -651,6 +838,7 @@ export function MarketPricesView() {
                     )}
                   </tbody>
                 </table>
+                </div>
               </div>
             )}
             {!mandiLoading && records.length > 0 && (
@@ -813,7 +1001,7 @@ export function MarketPricesView() {
         </div>
 
         {/* Right: Profit Estimator */}
-        <div className="lg:col-span-5">
+        <div className="min-w-0 xl:col-span-5">
           <div className="agri-glass-card sticky top-20 overflow-hidden p-5">
             <WheatStalkFlourish className="absolute -bottom-3 -right-3 h-28 w-24 text-amber-600 opacity-10 dark:text-amber-400 dark:opacity-10" />
             <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#064E3B] dark:text-emerald-300">
@@ -829,6 +1017,42 @@ export function MarketPricesView() {
                   }`,
                 })}
               </p>
+            )}
+
+            {mspBenchmark && (
+              <div
+                className={`mt-2.5 inline-flex flex-wrap items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-bold ring-1 ${
+                  mspBenchmark.isAboveOrEqual
+                    ? "bg-emerald-500/12 text-emerald-800 ring-emerald-500/25 dark:text-emerald-300"
+                    : "bg-amber-500/12 text-amber-800 ring-amber-500/25 dark:text-amber-300"
+                }`}
+              >
+                <BadgeCheck className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {t.suggestionsHub.mspBenchmarkLabel}: ₹
+                  {priceUnit === "kg"
+                    ? `${mspBenchmark.mspPerKg.toFixed(2)}/kg`
+                    : `${mspBenchmark.mspPerQtl.toLocaleString("en-IN")}/qtl`}
+                  {mspBenchmark.diffPerQtl !== undefined && (
+                    <>
+                      {" "}•{" "}
+                      {mspBenchmark.diffPerQtl > 0
+                        ? `+₹${
+                            priceUnit === "kg"
+                              ? mspBenchmark.diffPerKg?.toFixed(2)
+                              : mspBenchmark.diffPerQtl
+                          } ${t.suggestionsHub.aboveMsp}`
+                        : mspBenchmark.diffPerQtl < 0
+                          ? `₹${
+                              priceUnit === "kg"
+                                ? Math.abs(mspBenchmark.diffPerKg ?? 0).toFixed(2)
+                                : Math.abs(mspBenchmark.diffPerQtl)
+                            } ${t.suggestionsHub.belowMsp}`
+                          : t.suggestionsHub.atMsp}
+                    </>
+                  )}
+                </span>
+              </div>
             )}
 
             <div className="mt-4 space-y-3.5">
@@ -1031,6 +1255,38 @@ export function MarketPricesView() {
                   </span>
                 </div>
               </div>
+
+              <button
+                type="button"
+                disabled={grossRevenue <= 0}
+                onClick={() => {
+                  const qtyInUnit =
+                    priceUnit === "kg"
+                      ? Math.round(estYieldQuintals * 100)
+                      : Number(estYieldQuintals.toFixed(2));
+                  const rateInUnit =
+                    priceUnit === "kg"
+                      ? Number((calcPricePerQuintal / 100).toFixed(2))
+                      : Math.round(calcPricePerQuintal);
+                  void addKhataEntry({
+                    type: "sale",
+                    crop: calcCropName,
+                    amount: Math.round(grossRevenue),
+                    quantity: qtyInUnit,
+                    quantityUnit: priceUnit,
+                    ratePerUnit: rateInUnit,
+                    note: selectedRecord
+                      ? `${selectedRecord.market}${selectedRecord.state ? `, ${selectedRecord.state}` : ""}`
+                      : undefined,
+                    entryDate: new Date().toISOString().slice(0, 10),
+                  });
+                  showToast(t.khata.loggedFromMandiToast, "success");
+                }}
+                className="mt-2 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-full border border-emerald-700/25 bg-white/85 px-4 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 active:scale-[0.98] disabled:opacity-50 dark:border-emerald-400/25 dark:bg-[#111820] dark:text-emerald-300 dark:hover:bg-white/10"
+              >
+                <BookOpenText className="h-3.5 w-3.5 shrink-0" />
+                <span>{t.khata.logToKhataBtn}</span>
+              </button>
             </div>
 
             {/* Smart Profit Suggestions Panel */}

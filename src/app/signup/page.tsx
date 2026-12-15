@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowRight,
@@ -18,7 +17,12 @@ import { AuthSplitShell } from "@/components/auth/AuthSplitShell";
 import { LocationAutocomplete } from "@/components/common/LocationAutocomplete";
 import { useApp } from "@/context/AppContext";
 import {
+  ACTIVE_TAB_SESSION_KEY,
+  clearSessionActivityFromBrowser,
   detectDeviceSummary,
+  LOCAL_LOGOUT_TS_KEY,
+  LOGOUT_BROADCAST_KEY,
+  writeLoginAtTimestamp,
   writeSessionActivityToBrowser,
 } from "@/lib/session-activity";
 import type { TranslationHelper } from "@/lib/translations";
@@ -42,14 +46,14 @@ function mapSignupError(message: string, t: TranslationHelper): string {
 }
 
 export default function SignupPage() {
-  const router = useRouter();
-  const { language, t } = useApp();
+  const { language, t, syncChatLanguageToLoginLanguage } = useApp();
   const supabaseConfigured = isSupabaseConfigured();
 
   const [fullName, setFullName] = useState("");
   const [selectedLoc, setSelectedLoc] = useState<GeoLocationOption | null>(null);
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
   const [email, setEmail] = useState("");
+  const [emailTouched, setEmailTouched] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -57,6 +61,27 @@ export default function SignupPage() {
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(
     null
   );
+
+  const isEmailValid =
+    email.trim().length === 0 ||
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+  const hasMinLen = password.length >= 8;
+  const hasNumber = /\d/.test(password);
+  const hasSymbol = /[^A-Za-z0-9]/.test(password);
+  const hasMixedCase = /[a-z]/.test(password) && /[A-Z]/.test(password);
+  const pwScore =
+    password.length === 0
+      ? 0
+      : Math.min(
+          4,
+          (hasMinLen ? 1 : password.length >= 6 ? 0.5 : 0) +
+            (hasNumber ? 1 : 0) +
+            (hasSymbol ? 1 : 0) +
+            (hasMixedCase ? 1 : 0)
+        );
+  const pwLevel =
+    pwScore >= 3.5 ? 4 : pwScore >= 2.5 ? 3 : pwScore >= 1.5 ? 2 : 1;
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,13 +132,14 @@ export default function SignupPage() {
       }
 
       if (data.session && data.user) {
-        const now = Date.now();
-        writeSessionActivityToBrowser({
-          loginAt: now,
-          lastActivityAt: now,
-          rememberMe: true,
-          deviceLabel: detectDeviceSummary(),
-        });
+        clearSessionActivityFromBrowser();
+        try {
+          localStorage.removeItem(LOGOUT_BROADCAST_KEY);
+          localStorage.removeItem(LOCAL_LOGOUT_TS_KEY);
+        } catch {
+          // Ignore storage errors
+        }
+
         await supabase.from("profiles").upsert({
           id: data.user.id,
           full_name: cleanName,
@@ -121,8 +147,57 @@ export default function SignupPage() {
           preferred_language: language,
           updated_at: new Date().toISOString(),
         });
-        router.push("/dashboard");
-        router.refresh();
+
+        const initRes = await fetch("/api/auth/session-init", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            rememberMe: true,
+            accessToken: data.session.access_token,
+            refreshToken: data.session.refresh_token,
+          }),
+          cache: "no-store",
+        });
+
+        if (!initRes.ok) {
+          const initErr = (await initRes.json().catch(() => ({}))) as {
+            error?: string;
+          };
+          setErrorMsg(initErr.error || t.auth.errSignUpGeneric);
+          setLoading(false);
+          return;
+        }
+
+        const initData = (await initRes.json().catch(() => ({}))) as {
+          sessionVersion?: number;
+          deviceId?: string;
+          loginAt?: number;
+        };
+        const loginAt =
+          typeof initData.loginAt === "number" ? initData.loginAt : Date.now();
+        const deviceId =
+          typeof initData.deviceId === "string" ? initData.deviceId : "";
+
+        writeLoginAtTimestamp(loginAt);
+        writeSessionActivityToBrowser({
+          loginAt,
+          lastActivityAt: Date.now(),
+          rememberMe: true,
+          deviceLabel: detectDeviceSummary(),
+          sessionVersion: initData.sessionVersion ?? 1,
+          deviceId: deviceId || undefined,
+        });
+        if (deviceId) {
+          try {
+            sessionStorage.setItem(ACTIVE_TAB_SESSION_KEY, deviceId);
+          } catch {
+            // Ignore
+          }
+        }
+
+        syncChatLanguageToLoginLanguage(language);
+        window.location.replace("/dashboard");
         return;
       }
 
@@ -233,11 +308,21 @@ export default function SignupPage() {
                   required
                   autoComplete="email"
                   value={email}
+                  onBlur={() => setEmailTouched(true)}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t.auth.emailPlaceholder}
-                  className="min-h-[46px] w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2.5 pl-10 pr-3.5 text-base font-medium text-[var(--input-text)] placeholder:text-slate-400 transition focus:border-[#064E3B] focus:outline-none focus:ring-2 focus:ring-[#10B981]/20 dark:border-emerald-400/20 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20 sm:text-sm"
+                  className={`min-h-[46px] w-full rounded-xl border bg-[var(--input-bg)] py-2.5 pl-10 pr-3.5 text-base font-medium text-[var(--input-text)] placeholder:text-slate-400 transition focus:outline-none focus:ring-2 dark:placeholder:text-slate-500 sm:text-sm ${
+                    emailTouched && !isEmailValid
+                      ? "border-amber-500 focus:border-amber-500 focus:ring-amber-500/20"
+                      : "border-emerald-900/15 focus:border-[#064E3B] focus:ring-[#10B981]/20 dark:border-emerald-400/20 dark:focus:border-[#10B981] dark:focus:ring-emerald-400/20"
+                  }`}
                 />
               </div>
+              {emailTouched && !isEmailValid && (
+                <p className="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                  {t.auth.invalidEmailHint}
+                </p>
+              )}
             </div>
 
             <div>
@@ -275,6 +360,75 @@ export default function SignupPage() {
                   )}
                 </button>
               </div>
+
+              {/* Live 4-Segment Password Strength Meter */}
+              {password.length > 0 && (
+                <div className="mt-2 space-y-1.5 rounded-xl border border-slate-200/70 bg-slate-50/80 p-2.5 dark:border-white/[0.1] dark:bg-[#1A2430]">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="grid flex-1 grid-cols-4 gap-1">
+                      {[1, 2, 3, 4].map((seg) => {
+                        const active = seg <= pwLevel;
+                        const color =
+                          pwLevel >= 4
+                            ? "bg-emerald-500"
+                            : pwLevel === 3
+                              ? "bg-teal-500"
+                              : pwLevel === 2
+                                ? "bg-amber-500"
+                                : "bg-rose-500";
+                        return (
+                          <span
+                            key={seg}
+                            className={`h-1.5 rounded-full transition-colors duration-200 ${
+                              active
+                                ? color
+                                : "bg-slate-200 dark:bg-white/10"
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
+                    <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                      {pwLevel >= 4
+                        ? t.auth.pwStrengthStrong
+                        : pwLevel === 3
+                          ? t.auth.pwStrengthGood
+                          : pwLevel === 2
+                            ? t.auth.pwStrengthFair
+                            : t.auth.pwStrengthWeak}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] font-semibold">
+                    <span
+                      className={
+                        hasMinLen
+                          ? "text-emerald-700 dark:text-emerald-300"
+                          : "text-slate-500 dark:text-slate-400"
+                      }
+                    >
+                      {hasMinLen ? "✓" : "•"} {t.auth.pwRuleChars}
+                    </span>
+                    <span
+                      className={
+                        hasNumber
+                          ? "text-emerald-700 dark:text-emerald-300"
+                          : "text-slate-500 dark:text-slate-400"
+                      }
+                    >
+                      {hasNumber ? "✓" : "•"} {t.auth.pwRuleNumber}
+                    </span>
+                    <span
+                      className={
+                        hasSymbol
+                          ? "text-emerald-700 dark:text-emerald-300"
+                          : "text-slate-500 dark:text-slate-400"
+                      }
+                    >
+                      {hasSymbol ? "✓" : "•"} {t.auth.pwRuleSymbol}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {errorMsg && (

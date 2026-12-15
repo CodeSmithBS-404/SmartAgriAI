@@ -1,4 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  checkRateLimit,
+  RATE_LIMIT_AI,
+  rateLimitResponse,
+  sanitizeSearchQuery,
+  validateLeafImagePayload,
+} from "@/lib/apiSecurity";
 import { uploadLeafScanWithMeta } from "@/lib/cloudinary";
 import {
   formatGeminiErrorMessage,
@@ -85,7 +92,7 @@ interface RawGeminiLeafPayload {
 }
 
 export async function POST(request: NextRequest) {
-  const { user, supabase, errorResponse } = await requireAuthenticatedUser();
+  const { user, supabase, errorResponse } = await requireAuthenticatedUser(request);
   if (errorResponse || !user || !supabase) {
     return (
       errorResponse ??
@@ -95,6 +102,9 @@ export async function POST(request: NextRequest) {
       )
     );
   }
+
+  const rl = checkRateLimit(`ai:leaf:${user.id}`, RATE_LIMIT_AI);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -124,10 +134,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
-  if (!body.rasterBase64) {
+  const validatedImg = validateLeafImagePayload(
+    body.rasterBase64,
+    body.mimeType
+  );
+  if (!validatedImg.ok) {
     return NextResponse.json(
-      { error: "Missing leaf image data. Please upload or capture a leaf photo." },
-      { status: 400 }
+      { error: validatedImg.error },
+      { status: validatedImg.status }
     );
   }
 
@@ -140,8 +154,8 @@ export async function POST(request: NextRequest) {
       'Keep ONLY the JSON property keys and the two fixed enum values ("condition_type" and "severity") in English so the frontend UI does not break.',
   });
 
-  const cropHint = body.cropHint?.trim();
-  const affectedPart = body.affectedPart?.trim();
+  const cropHint = sanitizeSearchQuery(body.cropHint, 48);
+  const affectedPart = sanitizeSearchQuery(body.affectedPart, 24);
   const farmerHintContext =
     cropHint || affectedPart
       ? `\nFarmer Context Hint (use to narrow down identification if visually consistent): Expected Crop = ${cropHint || "Auto-Detect"}; Affected Plant Part = ${affectedPart || "Leaf"}.\n`
@@ -183,26 +197,32 @@ Inspect spots, lesions, chlorosis, fungal mycelium, pest damage, or abiotic burn
 
 ${languageRule}`;
 
-    const { response } = await generateWithGeminiFallback(apiKey, {
-      contents: [
-        {
-          role: "user",
-          parts: [
-            { text: prompt },
-            {
-              inlineData: {
-                mimeType: body.mimeType || "image/jpeg",
-                data: body.rasterBase64,
+    const { response } = await generateWithGeminiFallback(
+      apiKey,
+      {
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: prompt },
+              {
+                inlineData: {
+                  mimeType: validatedImg.mimeType,
+                  data: validatedImg.base64,
+                },
               },
-            },
-          ],
+            ],
+          },
+        ],
+        config: {
+          systemInstruction: languageRule,
+          responseMimeType: "application/json",
+          temperature: 0.2,
+          maxOutputTokens: 2048,
         },
-      ],
-      config: {
-        systemInstruction: languageRule,
-        responseMimeType: "application/json",
       },
-    });
+      { fallbackOnModelError: true }
+    );
 
     const rawText = stripJsonFences(response.text || "");
     if (!rawText) {
@@ -269,10 +289,14 @@ ${languageRule}`;
     let saveError: string | undefined;
 
     if (isPlant) {
-      const mimeType = body.mimeType || "image/jpeg";
+      const safeImageDataUrl =
+        typeof body.imageDataUrl === "string" &&
+        /^data:image\/(jpeg|png|webp);base64,/i.test(body.imageDataUrl.trim())
+          ? body.imageDataUrl.trim()
+          : "";
       const uploadSource =
-        persistedImageUrl.trim() ||
-        `data:${mimeType};base64,${body.rasterBase64}`;
+        safeImageDataUrl ||
+        `data:${validatedImg.mimeType};base64,${validatedImg.base64}`;
       const cloudRes = await uploadLeafScanWithMeta(uploadSource, scanId);
       if (cloudRes) {
         persistedImageUrl = cloudRes.secureUrl;

@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  checkRateLimit,
+  MAX_PROMPT_CHARS,
+  RATE_LIMIT_TRANSLATE_MANDI,
+  rateLimitResponse,
+} from "@/lib/apiSecurity";
+import {
   formatGeminiErrorMessage,
   GeminiBusyError,
   generateWithGeminiFallback,
@@ -71,8 +77,19 @@ interface TranslateMarketPayload {
 }
 
 export async function POST(request: NextRequest) {
-  const { errorResponse } = await requireAuthenticatedUser();
-  if (errorResponse) return errorResponse;
+  const { user, errorResponse } = await requireAuthenticatedUser(request);
+  if (errorResponse || !user) {
+    return (
+      errorResponse ??
+      NextResponse.json({ error: "Authentication required." }, { status: 401 })
+    );
+  }
+
+  const rl = checkRateLimit(
+    `translate:doc:${user.id}`,
+    RATE_LIMIT_TRANSLATE_MANDI
+  );
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -103,10 +120,16 @@ export async function POST(request: NextRequest) {
   try {
     // 1. Batch chat message translation: { messages: { id, text }[], targetLanguage }
     if (Array.isArray(body.messages)) {
-      const items = body.messages.filter(
-        (m): m is TranslateMessageItem =>
-          Boolean(m) && typeof m.id === "string" && typeof m.text === "string"
-      );
+      const items = body.messages
+        .filter(
+          (m): m is TranslateMessageItem =>
+            Boolean(m) && typeof m.id === "string" && typeof m.text === "string"
+        )
+        .slice(0, 24)
+        .map((m) => ({
+          id: m.id.slice(0, 80),
+          text: m.text.slice(0, MAX_PROMPT_CHARS),
+        }));
 
       if (items.length === 0) {
         return NextResponse.json({ translations: {} });

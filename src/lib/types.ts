@@ -8,6 +8,7 @@ export type NavTab =
   | "market"
   | "storage"
   | "suggestions"
+  | "khata"
   | "history";
 
 export type SpraySuitability = "Good" | "Caution" | "Avoid";
@@ -346,4 +347,35 @@ export interface ChatSession {
   pinned?: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export type KhataEntryType = "expense" | "sale";
+
+export type KhataExpenseCategory =
+  | "seeds"
+  | "fertilizer"
+  | "pesticide"
+  | "irrigation"
+  | "labor"
+  | "machinery"
+  | "transport"
+  | "storage"
+  | "other";
+
+export type KhataQuantityUnit = "qtl" | "kg";
+
+export interface FarmKhataEntry {
+  id: string;
+  userId?: string;
+  type: KhataEntryType;
+  crop: string;
+  category?: KhataExpenseCategory;
+  amount: number;
+  quantity?: number;
+  quantityUnit?: KhataQuantityUnit;
+  ratePerUnit?: number;
+  note?: string;
+  entryDate: string; // YYYY-MM-DD
+  createdAt: string;
+  updatedAt?: string;
 }

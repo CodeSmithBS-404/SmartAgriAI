@@ -294,7 +294,7 @@ export function DiagnosisReportCard({
             onClick={() => {
               if (displayImageSrc) setLightboxOpen(true);
             }}
-            className="group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 text-left shadow-sm transition-transform duration-200 hover:scale-[1.01] disabled:cursor-default dark:border-white/15 dark:bg-[#1A2430]"
+            className="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 text-left shadow-sm transition-transform duration-200 hover:scale-[1.01] disabled:cursor-default dark:border-white/15 dark:bg-[#1A2430] sm:aspect-[4/3]"
           >
             {displayImageSrc ? (
               <img
