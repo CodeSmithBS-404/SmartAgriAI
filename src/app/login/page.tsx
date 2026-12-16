@@ -24,6 +24,7 @@ import {
   detectDeviceSummary,
   LOCAL_LOGOUT_TS_KEY,
   LOGOUT_BROADCAST_KEY,
+  writeFreshLoginUserCache,
   writeLoginAtTimestamp,
   writeSessionActivityToBrowser,
 } from "@/lib/session-activity";
@@ -162,6 +163,7 @@ function LoginForm() {
       const loginData = (await loginRes.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
+        user?: unknown;
         sessionVersion?: number;
         deviceId?: string;
         loginAt?: number;
@@ -187,6 +189,13 @@ function LoginForm() {
         sessionVersion: loginData.sessionVersion ?? 1,
         deviceId: deviceId || undefined,
       });
+
+      if (loginData.user) {
+        writeFreshLoginUserCache(
+          loginData.user,
+          loginData.sessionVersion ?? 1
+        );
+      }
 
       if (deviceId) {
         try {

@@ -1137,16 +1137,26 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
   const isDark = theme === "dark";
   const windKmh = weather?.windKmh ?? 9;
   const [pageHidden, setPageHidden] = useState(false);
+  const [modalPaused, setModalPaused] = useState(false);
 
   useEffect(() => {
     const onVisibility = () => {
       setPageHidden(document.hidden);
     };
+    const onPauseEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ paused?: boolean }>).detail;
+      setModalPaused(Boolean(detail?.paused));
+    };
     document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
+    window.addEventListener("smartagri:bg-pause", onPauseEvent);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("smartagri:bg-pause", onPauseEvent);
+    };
   }, []);
 
-  const pauseAnimations = pageHidden || authLoading || !isBootReady;
+  const pauseAnimations =
+    pageHidden || authLoading || !isBootReady || modalPaused;
   const breezeDuration =
     windKmh < 6 ? "6.2s" : windKmh > 16 ? "3.2s" : "4.4s";
 
@@ -1301,8 +1311,8 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
         />
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 origin-bottom">
-          {/* Mobile Bottom-Left (1 consolidated GPU layer for < 4 total mobile GPU layers) */}
-          <div className="plant-sway-tall pointer-events-none absolute bottom-0 left-0 z-[1] h-[145px] w-[140px] origin-bottom-left scale-[0.58]">
+          {/* Mobile Bottom-Left (static botanical accent on mobile for 60fps scroll) */}
+          <div className="pointer-events-none absolute bottom-0 left-0 z-[1] h-[145px] w-[140px] origin-bottom-left scale-[0.58]">
             <svg
               viewBox="0 0 140 145"
               overflow="visible"
@@ -1331,8 +1341,8 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
             </svg>
           </div>
 
-          {/* Mobile Bottom-Right (1 consolidated GPU layer) */}
-          <div className="plant-sway-wheat pointer-events-none absolute bottom-0 right-0 z-[1] h-[145px] w-[140px] origin-bottom-right scale-[0.58]">
+          {/* Mobile Bottom-Right (static botanical accent on mobile for 60fps scroll) */}
+          <div className="pointer-events-none absolute bottom-0 right-0 z-[1] h-[145px] w-[140px] origin-bottom-right scale-[0.58]">
             <svg
               viewBox="0 0 140 145"
               overflow="visible"
@@ -1425,9 +1435,9 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
               : "opacity-[0.40] dark:opacity-[0.54]"
           }
         >
-          {/* Bottom-Left Interlaced Harvest Cluster (scaled calm 0.82) */}
-          <div className="pointer-events-none absolute bottom-0 left-0 h-[265px] w-[340px] origin-bottom-left scale-[0.82]">
-            <div className="plant-sway-wheat-back pointer-events-none absolute bottom-0 left-0 z-[1] h-[205px] w-[340px]">
+          {/* Bottom-Left Interlaced Harvest Cluster (GPU layer 1) */}
+          <div className="plant-sway-tall pointer-events-none absolute bottom-0 left-0 h-[265px] w-[340px] origin-bottom-left scale-[0.82]">
+            <div className="pointer-events-none absolute bottom-0 left-0 z-[1] h-[205px] w-[340px]">
               <svg
                 viewBox="0 0 340 205"
                 overflow="visible"
@@ -1439,7 +1449,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
                 ))}
               </svg>
             </div>
-            <div className="plant-sway-tall pointer-events-none absolute bottom-0 left-0 z-[1] h-[265px] w-[340px]">
+            <div className="pointer-events-none absolute bottom-0 left-0 z-[1] h-[265px] w-[340px]">
               <svg
                 viewBox="0 0 340 265"
                 overflow="visible"
@@ -1457,7 +1467,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
                 ))}
               </svg>
             </div>
-            <div className="plant-sway-wheat pointer-events-none absolute bottom-0 left-0 z-[1] h-[205px] w-[340px]">
+            <div className="pointer-events-none absolute bottom-0 left-0 z-[1] h-[205px] w-[340px]">
               <svg
                 viewBox="0 0 340 205"
                 overflow="visible"
@@ -1469,7 +1479,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
                 ))}
               </svg>
             </div>
-            <div className="plant-sway-short pointer-events-none absolute bottom-0 left-0 z-[1] h-[135px] w-[340px]">
+            <div className="pointer-events-none absolute bottom-0 left-0 z-[1] h-[135px] w-[340px]">
               <svg
                 viewBox="0 0 340 135"
                 overflow="visible"
@@ -1483,9 +1493,9 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
             </div>
           </div>
 
-          {/* Bottom-Right Interlaced Harvest Cluster (scaled calm 0.82) */}
-          <div className="pointer-events-none absolute bottom-0 right-0 h-[265px] w-[340px] origin-bottom-right scale-[0.82]">
-            <div className="plant-sway-wheat-back pointer-events-none absolute bottom-0 right-0 z-[1] h-[205px] w-[340px]">
+          {/* Bottom-Right Interlaced Harvest Cluster (GPU layer 2) */}
+          <div className="plant-sway-wheat pointer-events-none absolute bottom-0 right-0 h-[265px] w-[340px] origin-bottom-right scale-[0.82]">
+            <div className="pointer-events-none absolute bottom-0 right-0 z-[1] h-[205px] w-[340px]">
               <svg
                 viewBox="0 0 340 205"
                 overflow="visible"
@@ -1497,7 +1507,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
                 ))}
               </svg>
             </div>
-            <div className="plant-sway-tall pointer-events-none absolute bottom-0 right-0 z-[1] h-[265px] w-[340px]">
+            <div className="pointer-events-none absolute bottom-0 right-0 z-[1] h-[265px] w-[340px]">
               <svg
                 viewBox="0 0 340 265"
                 overflow="visible"
@@ -1508,7 +1518,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
                   transform="translate(260, -190)"
                   className="text-[#8EB89E] opacity-[0.45] dark:text-[#2F5446] dark:opacity-[0.5]"
                 >
-                  <g className="animate-radar-ccw">
+                  <g>
                     <circle
                       cx="0"
                       cy="0"
@@ -1544,7 +1554,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
                 ))}
               </svg>
             </div>
-            <div className="plant-sway-wheat pointer-events-none absolute bottom-0 right-0 z-[1] h-[205px] w-[340px]">
+            <div className="pointer-events-none absolute bottom-0 right-0 z-[1] h-[205px] w-[340px]">
               <svg
                 viewBox="0 0 340 205"
                 overflow="visible"
@@ -1556,7 +1566,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
                 ))}
               </svg>
             </div>
-            <div className="plant-sway-short pointer-events-none absolute bottom-0 right-0 z-[1] h-[135px] w-[340px]">
+            <div className="pointer-events-none absolute bottom-0 right-0 z-[1] h-[135px] w-[340px]">
               <svg
                 viewBox="0 0 340 135"
                 overflow="visible"
@@ -1619,8 +1629,8 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
           </svg>
         </div>
 
-        {/* Full-Width Track: Muted, Slow Rolling Cylindrical Hay Bale (z-[2]) */}
-        <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-[2] h-[74px] overflow-hidden">
+        {/* Full-Width Track: Muted, Slow Rolling Cylindrical Hay Bale (Desktop GPU layer 3, hidden on < md mobile) */}
+        <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-[2] hidden h-[74px] overflow-hidden md:block">
           <div
             className="animate-hay-travel absolute bottom-0 left-0 origin-bottom scale-[0.65] opacity-[0.52] dark:opacity-[0.56] sm:scale-[0.78] lg:scale-100"
           >

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useDeferredValue, useMemo, useRef, useState } from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -137,6 +137,7 @@ function getSeasonFromDate(entryDate: string): Exclude<SeasonFilter, "all"> {
 export function FarmKhataView() {
   const {
     t,
+    language,
     activeCrop,
     khataEntries,
     khataLoading,
@@ -174,6 +175,8 @@ export function FarmKhataView() {
   const [dateFrom, setDateFrom] = useState<string>("");
   const [dateTo, setDateTo] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const [showAllEntries, setShowAllEntries] = useState(false);
 
   const cropPresets = useMemo(
     () => ACTIVE_CROP_IDS.map((cid) => t(`cropStage.crop_${cid}`)),
@@ -200,7 +203,7 @@ export function FarmKhataView() {
   }, [khataEntries]);
 
   const filteredEntries = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredSearchQuery.trim().toLowerCase();
     return khataEntries.filter((entry) => {
       if (typeFilter !== "all" && entry.type !== typeFilter) return false;
       if (
@@ -228,10 +231,15 @@ export function FarmKhataView() {
     dateFrom,
     dateTo,
     khataEntries,
-    searchQuery,
+    deferredSearchQuery,
     seasonFilter,
     typeFilter,
   ]);
+
+  const visibleEntries = useMemo(
+    () => (showAllEntries ? filteredEntries : filteredEntries.slice(0, 24)),
+    [filteredEntries, showAllEntries]
+  );
 
   const summary = useMemo(() => {
     let totalSpent = 0;
@@ -750,7 +758,7 @@ export function FarmKhataView() {
                 key={cat.id}
                 title={`${t.khata[`cat_${cat.id}`]}: ₹${cat.amount.toLocaleString("en-IN")} (${cat.percent}%)`}
                 style={{ width: `${Math.max(3, cat.percent)}%` }}
-                className={`h-full transition-[width] duration-300 ${cat.barClass}`}
+                className={`h-full transition-opacity duration-200 ${cat.barClass}`}
               />
             ))}
           </div>
@@ -1190,7 +1198,7 @@ export function FarmKhataView() {
             </div>
           ) : (
             <div className="agri-thin-scrollbar max-h-[520px] space-y-2 overflow-y-auto pr-1">
-              {filteredEntries.map((entry: FarmKhataEntry) => {
+              {visibleEntries.map((entry: FarmKhataEntry) => {
                 const isSale = entry.type === "sale";
                 const catMeta = entry.category
                   ? CATEGORY_MAP.get(entry.category)
@@ -1284,6 +1292,19 @@ export function FarmKhataView() {
                   </div>
                 );
               })}
+              {!showAllEntries && filteredEntries.length > visibleEntries.length && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllEntries(true)}
+                  className="mt-2 inline-flex min-h-[38px] w-full items-center justify-center rounded-xl border border-emerald-950/12 bg-white/90 px-4 py-1.5 text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-emerald-300 dark:hover:bg-white/[0.08]"
+                >
+                  {language === "hi"
+                    ? `और ${filteredEntries.length - visibleEntries.length} प्रविष्टियाँ दिखाएं`
+                    : language === "bn"
+                      ? `আরও ${filteredEntries.length - visibleEntries.length}টি এন্ট্রি দেখুন`
+                      : `Show ${filteredEntries.length - visibleEntries.length} more entries`}
+                </button>
+              )}
             </div>
           )}
         </section>

@@ -19,11 +19,16 @@ const CONTENT_SECURITY_POLICY = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  compress: true,
   devIndicators: {
     position: "bottom-right",
   },
   allowedDevOrigins: ["192.168.2.55"],
+  experimental: {
+    optimizePackageImports: ["lucide-react"],
+  },
   images: {
+    unoptimized: false,
     remotePatterns: [
       {
         protocol: "https",

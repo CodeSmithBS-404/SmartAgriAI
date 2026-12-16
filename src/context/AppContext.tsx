@@ -51,6 +51,7 @@ import {
   isSessionExpired,
   LOCAL_LOGOUT_TS_KEY,
   LOGOUT_BROADCAST_KEY,
+  readFreshLoginUserCache,
   readLoginAtTimestamp,
   readSessionActivityFromBrowser,
   type SessionActivityMeta,
@@ -945,6 +946,7 @@ export function AppProvider({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const isAuthRoute = isPublicAuthPath(pathname);
   const pathnameRef = useRef(pathname);
   const [activeTab, setActiveTabState] = useState<NavTab>("dashboard");
   const activeTabRef = useRef<NavTab>("dashboard");
@@ -981,14 +983,17 @@ export function AppProvider({
     return () => window.removeEventListener("storage", handleStorage);
   }, [initialTheme]);
 
-  // Hard boot veil timeout cap: 1.5s max on auth pages, 4s max on dashboard
+  // Hard boot veil timeout cap: instant release on auth routes, 4s max on dashboard
   useEffect(() => {
-    const capMs = isPublicAuthPath(pathnameRef.current) ? 1500 : 4000;
+    if (isAuthRoute) {
+      const t0 = window.setTimeout(() => setBootCapReached(true), 0);
+      return () => window.clearTimeout(t0);
+    }
     const timer = window.setTimeout(() => {
       setBootCapReached(true);
-    }, capMs);
+    }, 4000);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [isAuthRoute]);
 
   const setTheme = useCallback((mode: ThemeMode) => {
     setThemeState(mode);
@@ -1457,9 +1462,9 @@ export function AppProvider({
     };
   }, []);
 
-  // Hydrate auth reliably with browser client -> server /api/auth/session-check fallback + 4s failsafe
+  // Hydrate auth in a single fast path (0ms on /login, fresh login cache -> getSession -> session-check fallback)
   useEffect(() => {
-    if (!isSupabaseConfigured()) {
+    if (isAuthRoute || !isSupabaseConfigured()) {
       void Promise.resolve().then(() => setAuthLoading(false));
       return;
     }
@@ -1467,7 +1472,7 @@ export function AppProvider({
     let cancelled = false;
     const supabase = createClient();
 
-    // Hard 4-second failsafe so /dashboard never stalls indefinitely on skeletons
+    // Hard 4-second failsafe so /dashboard never stalls indefinitely
     const failsafeTimer = window.setTimeout(() => {
       if (!cancelled) {
         setAuthLoading(false);
@@ -1476,15 +1481,31 @@ export function AppProvider({
 
     const hydrateInitialSession = async () => {
       try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        let activeUser = sessionData?.session?.user ?? null;
-
-        if (!activeUser) {
-          const { data: userData } = await supabase.auth.getUser().catch(() => ({
-            data: { user: null },
-          }));
-          activeUser = userData?.user ?? null;
+        // 1. Instant 0ms handoff from POST /api/auth/login (smartagri_fresh_login_user, 30s TTL)
+        const freshLogin = readFreshLoginUserCache();
+        if (freshLogin?.user?.id) {
+          if (cancelled) return;
+          const mapped = mapSupabaseUserToAuthUser(
+            freshLogin.user as unknown as User
+          );
+          authConfirmedRef.current = freshLogin.user.id;
+          authUserRef.current = mapped;
+          setAuthUser(mapped);
+          setAuthLoading(false);
+          // Warm browser Supabase client cache non-blockingly
+          void supabase.auth.getSession().catch(() => {});
+          return;
         }
+
+        // 2. If SSR initialUser was already supplied to HomeClient, unblock UI immediately
+        if (authUserRef.current?.id) {
+          setAuthLoading(false);
+          return;
+        }
+
+        // 3. Single fast local browser session read (no sequential getUser() waterfall)
+        const { data: sessionData } = await supabase.auth.getSession();
+        const activeUser = sessionData?.session?.user ?? null;
 
         if (activeUser) {
           if (cancelled) return;
@@ -1492,11 +1513,11 @@ export function AppProvider({
           authConfirmedRef.current = activeUser.id;
           authUserRef.current = mapped;
           setAuthUser(mapped);
+          setAuthLoading(false);
           return;
         }
 
-        // Browser client has no readable session (common right after HTTP LAN server login):
-        // fall back directly to authoritative server session-check endpoint.
+        // 4. Server cookie fallback (handles HTTP LAN cookies before browser client reads session)
         if (!isPublicAuthPath(pathnameRef.current)) {
           const res = await fetch("/api/auth/session-check", {
             method: "GET",
@@ -1613,12 +1634,16 @@ export function AppProvider({
       window.clearTimeout(failsafeTimer);
       subscription.unsubscribe();
     };
-  }, []);
+  }, [isAuthRoute]);
 
   // Initialize profile & Global Location in a separate effect watching authUser?.id
   const authUserId = authUser?.id ?? null;
   useEffect(() => {
-    if (!authUserId || locationInitializedForUserRef.current === authUserId) {
+    if (
+      isAuthRoute ||
+      !authUserId ||
+      locationInitializedForUserRef.current === authUserId
+    ) {
       return;
     }
 
@@ -1754,16 +1779,22 @@ export function AppProvider({
     return () => {
       controller.abort();
     };
-  }, [authUserId, loadProfile]);
+  }, [isAuthRoute, authUserId, loadProfile]);
 
   const loadWeatherForCoords = useCallback(
-    async (lat: number, lon: number, lang: Language, signal?: AbortSignal) => {
+    async (
+      lat: number,
+      lon: number,
+      lang: Language,
+      signal?: AbortSignal,
+      force = false
+    ) => {
       setWeatherLoading(true);
       setWeatherError(null);
       try {
         const res = await fetch(
           `/api/weather?lat=${encodeURIComponent(String(lat))}&lon=${encodeURIComponent(String(lon))}&lang=${lang}`,
-          { cache: "no-store", signal }
+          { cache: force ? "no-store" : "default", signal }
         );
         const data = (await res.json().catch(() => ({}))) as WeatherResponse & {
           error?: string;
@@ -1806,7 +1837,13 @@ export function AppProvider({
   }, [pathname, location.lat, location.lon, locationReady, language, loadWeatherForCoords]);
 
   const refreshWeather = useCallback(async () => {
-    await loadWeatherForCoords(location.lat, location.lon, language);
+    await loadWeatherForCoords(
+      location.lat,
+      location.lon,
+      language,
+      undefined,
+      true
+    );
   }, [language, loadWeatherForCoords, location.lat, location.lon]);
 
   const fetchMandiPrices = useCallback(
@@ -1858,7 +1895,7 @@ export function AppProvider({
         if (force) params.set("refresh", "1");
 
         const res = await fetch(`/api/mandi-prices?${params.toString()}`, {
-          cache: "no-store",
+          cache: force ? "no-store" : "default",
           signal,
         });
         const json = (await res.json().catch(() => ({}))) as MandiPricesResponse & {
@@ -2178,7 +2215,7 @@ export function AppProvider({
 
   // Hydrate saved chat, leaf scan & Farm Khata histories as soon as authUser is ready
   useEffect(() => {
-    if (!authUserId) return;
+    if (isAuthRoute || !authUserId) return;
     const controller = new AbortController();
     void Promise.all([
       loadChatHistory(false, controller.signal),
@@ -2188,9 +2225,9 @@ export function AppProvider({
     return () => {
       controller.abort();
     };
-  }, [authUserId, loadChatHistory, loadKhataEntries, loadScans]);
+  }, [isAuthRoute, authUserId, loadChatHistory, loadKhataEntries, loadScans]);
   useEffect(() => {
-    if (!authUser) return;
+    if (isAuthRoute || !authUser) return;
     const controller = new AbortController();
     const { signal } = controller;
 
@@ -2213,7 +2250,7 @@ export function AppProvider({
     return () => {
       controller.abort();
     };
-  }, [activeTab, authUser, loadChatHistory, loadKhataEntries, loadProfile, loadScans]);
+  }, [isAuthRoute, activeTab, authUser, loadChatHistory, loadKhataEntries, loadProfile, loadScans]);
 
   const updateFarmProfile = useCallback(
     async (profile: FarmProfile): Promise<boolean> => {
@@ -4153,7 +4190,7 @@ export function AppProvider({
   return (
     <AppContext.Provider value={contextValue}>
       {children}
-      {bootPhase !== "hidden" && (
+      {!isAuthRoute && bootPhase !== "hidden" && (
         <AgriRippleLoader
           variant="fullscreen"
           exiting={bootPhase === "exiting"}

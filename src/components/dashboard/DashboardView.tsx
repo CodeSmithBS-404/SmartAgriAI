@@ -595,8 +595,10 @@ export function DashboardView() {
                           className="flex h-full flex-1 flex-col justify-end"
                         >
                           <div
-                            style={{ height: `${barPct}%` }}
-                            className={`w-full rounded-t-sm transition-[height] duration-300 ${barColor}`}
+                            style={{
+                              transform: `scaleY(${(barPct / 100).toFixed(3)})`,
+                            }}
+                            className={`h-full w-full origin-bottom rounded-t-sm transition-transform duration-200 ${barColor}`}
                           />
                         </div>
                       );

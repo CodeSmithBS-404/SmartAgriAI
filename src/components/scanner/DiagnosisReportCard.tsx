@@ -279,7 +279,7 @@ export function DiagnosisReportCard({
                 <button
                   type="button"
                   onClick={onTryAnotherPhoto}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-emerald-300/40 bg-emerald-500/85 px-5 py-2.5 text-xs font-bold text-white shadow-[0_8px_24px_rgba(16,185,129,0.28)] ring-1 ring-inset ring-white/25 backdrop-blur-xl transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-emerald-500 active:scale-[0.97] sm:text-sm"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-emerald-300/40 bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-[0_8px_24px_rgba(16,185,129,0.28)] ring-1 ring-inset ring-white/25 transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-emerald-500 active:scale-[0.97] sm:text-sm"
                 >
                   <Camera className="h-4 w-4" />
                   <span>{t.scanner.tryAnotherPhoto}</span>
@@ -641,7 +641,7 @@ export function DiagnosisReportCard({
 
       {/* Compare With Previous Scan (when a matching crop scan exists in history) */}
       {previousMatchingScan && (
-        <div className="mt-3.5 rounded-2xl border border-white/60 bg-white/45 p-3 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/35">
+        <div className="mt-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-3 dark:border-white/10 dark:bg-[#182633]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
@@ -1043,10 +1043,10 @@ export function DiagnosisReportCard({
           type="button"
           onClick={() => void handleSave()}
           disabled={isSaved || saving}
-          className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold backdrop-blur-xl transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.98] sm:text-sm ${
+          className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.98] sm:text-sm ${
             isSaved
-              ? "border border-emerald-300/60 bg-emerald-50/80 text-[#064E3B] ring-1 ring-inset ring-white/40 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-white/10"
-              : "border border-emerald-950/15 bg-white/50 text-[#064E3B] shadow-[0_6px_20px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/40 hover:bg-white/75 dark:border-white/15 dark:bg-slate-900/50 dark:text-emerald-300 dark:ring-white/10 dark:hover:bg-slate-800/70"
+              ? "border border-emerald-300/60 bg-emerald-50 text-[#064E3B] ring-1 ring-inset ring-white/40 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-white/10"
+              : "border border-emerald-950/15 bg-white/90 text-[#064E3B] shadow-[0_6px_20px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/40 hover:bg-white dark:border-white/15 dark:bg-[#182633] dark:text-emerald-300 dark:ring-white/10 dark:hover:bg-slate-800"
           }`}
         >
           {saving ? (
@@ -1065,7 +1065,7 @@ export function DiagnosisReportCard({
             e.stopPropagation();
             askFollowUpInChat(report);
           }}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-emerald-300/40 bg-[#064E3B]/90 px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_22px_rgba(6,78,59,0.28)] ring-1 ring-inset ring-white/20 backdrop-blur-xl transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-[#043b2d] active:scale-[0.98] dark:bg-emerald-600/90 dark:hover:bg-emerald-500 sm:text-sm"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-emerald-300/40 bg-[#064E3B] px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_22px_rgba(6,78,59,0.28)] ring-1 ring-inset ring-white/20 transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-[#043b2d] active:scale-[0.98] dark:bg-emerald-600 dark:hover:bg-emerald-500 sm:text-sm"
         >
           <MessageSquarePlus className="h-4 w-4" />
           {t.scanner.askCopilotMenu}
@@ -1075,7 +1075,7 @@ export function DiagnosisReportCard({
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-emerald-300/40 bg-emerald-500/85 px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_22px_rgba(16,185,129,0.28)] ring-1 ring-inset ring-white/25 backdrop-blur-xl transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-emerald-500 active:scale-[0.98] sm:text-sm"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-emerald-300/40 bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_22px_rgba(16,185,129,0.28)] ring-1 ring-inset ring-white/25 transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-emerald-500 active:scale-[0.98] sm:text-sm"
         >
           <Share2 className="h-4 w-4" />
           {t.scanner.shareWhatsApp}
@@ -1085,7 +1085,7 @@ export function DiagnosisReportCard({
           <button
             type="button"
             onClick={() => void handleCopyPlan()}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-white/45 bg-white/35 px-3 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 backdrop-blur-xl transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-white/60 active:scale-[0.98] dark:border-white/15 dark:bg-slate-900/50 dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800/70"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-slate-200/85 bg-white/90 px-3 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-white active:scale-[0.98] dark:border-white/15 dark:bg-[#182633] dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800"
           >
             {copied ? (
               <Check className="h-4 w-4 text-[#10B981]" />
@@ -1108,7 +1108,7 @@ export function DiagnosisReportCard({
               a.click();
               URL.revokeObjectURL(url);
             }}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-white/45 bg-white/35 px-3 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 backdrop-blur-xl transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-white/60 active:scale-[0.98] dark:border-white/15 dark:bg-slate-900/50 dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800/70"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-slate-200/85 bg-white/90 px-3 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-white active:scale-[0.98] dark:border-white/15 dark:bg-[#182633] dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800"
           >
             <Download className="h-4 w-4 text-[#10B981]" />
             <span className="truncate">{t.scanner.saveSummary}</span>
@@ -1117,7 +1117,7 @@ export function DiagnosisReportCard({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-white/45 bg-white/35 px-3 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 backdrop-blur-xl transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-white/60 active:scale-[0.98] dark:border-white/15 dark:bg-slate-900/50 dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800/70"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-slate-200/85 bg-white/90 px-3 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-white active:scale-[0.98] dark:border-white/15 dark:bg-[#182633] dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800"
           >
             <Printer className="h-4 w-4 text-slate-600 dark:text-slate-300" />
             <span className="truncate">{t.scanner.printReportBtn}</span>
@@ -1130,7 +1130,7 @@ export function DiagnosisReportCard({
           <button
             type="button"
             onClick={onResetScanner ?? onTryAnotherPhoto}
-            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-white/40 bg-white/25 px-5 py-3 text-xs font-bold text-[#064E3B] shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-inset ring-white/30 transition-[transform,background-color] duration-200 hover:bg-white/45 active:scale-[0.97] md:backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/45 dark:text-emerald-200 dark:ring-white/10 dark:hover:bg-slate-900/65 sm:text-sm"
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-emerald-950/10 bg-white/90 px-5 py-3 text-xs font-bold text-[#064E3B] shadow-[0_8px_24px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/30 transition-[transform,background-color] duration-200 hover:bg-white active:scale-[0.97] dark:border-white/15 dark:bg-[#182633] dark:text-emerald-200 dark:ring-white/10 dark:hover:bg-slate-800 sm:text-sm"
           >
             <RotateCcw className="h-4 w-4 shrink-0 text-[#10B981]" />
             <span>

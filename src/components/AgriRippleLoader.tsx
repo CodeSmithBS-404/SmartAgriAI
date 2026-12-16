@@ -166,7 +166,7 @@ export function AgriRippleLoader({
       aria-live="polite"
       aria-busy={!exiting}
       aria-label={statusText}
-      className={`fixed inset-0 z-[9999] flex h-[100dvh] w-[100dvw] items-center justify-center overflow-hidden bg-[#F2F8F4] p-4 transition-[opacity,transform] duration-[300ms] ease-[var(--ease-buttery)] dark:bg-[#0B151E] ${
+      className={`fixed inset-0 z-[9999] flex h-[100dvh] w-[100dvw] items-center justify-center overflow-hidden bg-[#F2F8F4] p-4 transition-[opacity,transform] duration-[280ms] ease-[var(--ease-buttery)] dark:bg-[#0B151E] ${
         exiting
           ? "pointer-events-none scale-[1.015] opacity-0"
           : "scale-100 opacity-100"

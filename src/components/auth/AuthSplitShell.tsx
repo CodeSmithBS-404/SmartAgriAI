@@ -143,7 +143,7 @@ const MobileAuthShowcase = React.memo(function MobileAuthShowcase({
                   setActiveSlide(idx);
                 }}
                 aria-label={`Slide ${idx + 1}: ${s.title}`}
-                className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ${
+                className={`h-1.5 rounded-full transition-colors duration-200 ${
                   idx === activeSlide
                     ? "w-6 bg-emerald-300"
                     : "w-2 bg-white/35 hover:bg-white/60"
@@ -285,7 +285,7 @@ const DesktopAuthShowcase = React.memo(function DesktopAuthShowcase({
                 type="button"
                 onClick={() => setActiveSlide(idx)}
                 aria-label={s.title}
-                className={`h-2 rounded-full transition-[width,background-color] duration-300 ${
+                className={`h-2 rounded-full transition-colors duration-200 ${
                   idx === activeSlide
                     ? "w-7 bg-emerald-300"
                     : "w-2 bg-white/35 hover:bg-white/60"

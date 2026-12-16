@@ -268,7 +268,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Desktop Pinned Floating-Rail Sidebar (w-[256px] expanded / w-[76px] icon rail) */}
         <aside
-          className={`fixed left-0 top-0 z-30 hidden h-full md:flex md:flex-col md:border-r md:border-emerald-950/10 md:bg-white/90 md:text-slate-800 md:backdrop-blur-xl md:transition-[width,background-color] md:duration-200 md:ease-out dark:md:border-white/[0.08] dark:md:bg-[#111C26]/95 dark:md:text-slate-100 ${
+          className={`fixed left-0 top-0 z-30 hidden h-full md:flex md:flex-col md:border-r md:border-emerald-950/10 md:bg-white/95 md:text-slate-800 md:transition-[width,background-color] md:duration-200 md:ease-out dark:md:border-white/[0.08] dark:md:bg-[#111C26]/98 dark:md:text-slate-100 ${
             collapsed ? "md:w-[76px]" : "md:w-[256px]"
           }`}
         >
@@ -598,7 +598,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               >
                 {children}
               </motion.div>
@@ -609,7 +609,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Native 5-Tab Floating Bottom Navigation Dock (< md) */}
         <nav
           aria-label="Mobile navigation"
-          className={`fixed bottom-3 left-3 right-3 z-40 grid grid-cols-5 rounded-[24px] border border-slate-200/80 bg-white/94 px-1.5 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.22)] backdrop-blur-xl transition-[transform,opacity] duration-200 dark:border-white/12 dark:bg-[#111820]/96 dark:shadow-[0_14px_34px_rgba(0,0,0,0.65)] md:hidden ${
+          className={`fixed bottom-3 left-3 right-3 z-40 grid grid-cols-5 rounded-[24px] border border-slate-200/80 bg-white/97 px-1.5 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.22)] transition-[transform,opacity] duration-200 dark:border-white/12 dark:bg-[#111820]/98 dark:shadow-[0_14px_34px_rgba(0,0,0,0.65)] md:hidden ${
             mobileKeyboardOpen
               ? "pointer-events-none translate-y-24 opacity-0"
               : "translate-y-0 opacity-100"

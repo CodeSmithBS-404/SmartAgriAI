@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useDeferredValue, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   AlertCircle,
@@ -629,6 +629,8 @@ export function HistoryProfileView() {
   const [editOpen, setEditOpen] = useState(false);
   const [activityTab, setActivityTab] = useState<ActivityTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const [showAllHistory, setShowAllHistory] = useState(false);
   const [confirmSignOutScope, setConfirmSignOutScope] = useState<
     "local" | "global" | null
   >(null);
@@ -709,7 +711,7 @@ export function HistoryProfileView() {
     storageSyncStatus === "syncing";
 
   const unifiedItems = useMemo<UnifiedActivityItem[]>(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredSearchQuery.trim().toLowerCase();
     const list: UnifiedActivityItem[] = [];
 
     if (activityTab === "all" || activityTab === "chats") {
@@ -773,7 +775,12 @@ export function HistoryProfileView() {
 
     list.sort((a, b) => b.sortMs - a.sortMs);
     return list;
-  }, [activityTab, chatSessions, khataEntries, savedScans, searchQuery]);
+  }, [activityTab, chatSessions, khataEntries, savedScans, deferredSearchQuery]);
+
+  const visibleUnifiedItems = useMemo(
+    () => (showAllHistory ? unifiedItems : unifiedItems.slice(0, 24)),
+    [unifiedItems, showAllHistory]
+  );
 
   const historyLoadingActive =
     (activityTab === "scans" && scansLoading && savedScans.length === 0) ||
@@ -1224,13 +1231,14 @@ export function HistoryProfileView() {
             </div>
           ) : (
             <div className="agri-thin-scrollbar mt-4 max-h-[640px] space-y-2.5 overflow-y-auto pr-1">
-              {unifiedItems.map((item) => {
+              {visibleUnifiedItems.map((item) => {
                 if (item.kind === "scan" && item.scan) {
                   const scan = item.scan;
                   const thumbSrc = getOptimizedCloudinaryUrl(
                     scan.thumbnailUrl || scan.imageDataUrl,
-                    120,
-                    "fill"
+                    160,
+                    "fill",
+                    160
                   );
                   return (
                     <div
@@ -1475,6 +1483,19 @@ export function HistoryProfileView() {
 
                 return null;
               })}
+              {!showAllHistory && unifiedItems.length > visibleUnifiedItems.length && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllHistory(true)}
+                  className="mt-2 inline-flex min-h-[38px] w-full items-center justify-center rounded-xl border border-emerald-950/12 bg-white/90 px-4 py-1.5 text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-emerald-300 dark:hover:bg-white/[0.08]"
+                >
+                  {language === "hi"
+                    ? `और ${unifiedItems.length - visibleUnifiedItems.length} आइटम दिखाएं`
+                    : language === "bn"
+                      ? `আরও ${unifiedItems.length - visibleUnifiedItems.length}টি আইটেম দেখুন`
+                      : `Show ${unifiedItems.length - visibleUnifiedItems.length} more items`}
+                </button>
+              )}
             </div>
           )}
         </section>

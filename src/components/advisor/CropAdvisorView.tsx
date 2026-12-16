@@ -425,10 +425,12 @@ export function CropAdvisorView() {
 
               {/* pH Visual Spectrum Track */}
               <div className="relative mt-3 h-3 w-full rounded-full bg-gradient-to-r from-rose-500 via-emerald-500 to-indigo-500 shadow-inner">
-                <span
-                  style={{ left: `calc(${phPercent}% - 8px)` }}
-                  className="absolute -top-1 h-5 w-4 rounded-full border-2 border-white bg-slate-900 shadow-md transition-[left] duration-150 dark:border-slate-900 dark:bg-white"
-                />
+                <div
+                  style={{ transform: `translateX(${phPercent}%)` }}
+                  className="pointer-events-none absolute inset-y-0 left-0 right-4 transition-transform duration-150"
+                >
+                  <span className="-mt-1 block h-5 w-4 rounded-full border-2 border-white bg-slate-900 shadow-md dark:border-slate-900 dark:bg-white" />
+                </div>
               </div>
               <div className="mt-1 flex justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400">
                 <span>4.0 ({t.advisor.phZoneAcidic})</span>

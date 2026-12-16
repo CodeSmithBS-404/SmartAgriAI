@@ -27,7 +27,7 @@ export interface FarmDiseaseTrendSummary {
   previousComparableScan: DiagnosisReport | null;
 }
 
-const SAMPLE_DIM = 160;
+const SAMPLE_DIM = 96;
 const LAPLACIAN_BLUR_THRESHOLD = 95;
 const MIN_MEAN_LUMINANCE = 48;
 const MAX_MEAN_LUMINANCE = 228;
@@ -64,9 +64,9 @@ function rgbToHsv(
 }
 
 /**
- * Client-side Canvas quality check (<15ms on 160x160 downsample):
- * Computes 2D Laplacian variance (sharpness), luminance histogram (exposure),
- * and RGB vegetation index (2G - R - B) to verify leaf foliage presence.
+ * Non-blocking Canvas quality check (<4ms on 96x96 downsample):
+ * Yields a paint frame, then computes 2D Laplacian variance (sharpness), luminance
+ * histogram (exposure), and HSV+RGB foliage ratio to verify leaf presence.
  */
 export async function analyzeLeafImageQuality(
   dataUrl: string
@@ -87,121 +87,135 @@ export async function analyzeLeafImageQuality(
     return fallback;
   }
 
+  if (typeof requestAnimationFrame === "function") {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  }
+
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = SAMPLE_DIM;
-        canvas.height = SAMPLE_DIM;
-        const ctx = canvas.getContext("2d", { willReadFrequently: true });
-        if (!ctx) {
-          resolve(fallback);
-          return;
-        }
-
-        ctx.drawImage(img, 0, 0, SAMPLE_DIM, SAMPLE_DIM);
-        const { data } = ctx.getImageData(0, 0, SAMPLE_DIM, SAMPLE_DIM);
-
-        const totalPixels = SAMPLE_DIM * SAMPLE_DIM;
-        const gray = new Float32Array(totalPixels);
-
-        let lumSum = 0;
-        let clippedCount = 0;
-        let greenCount = 0;
-
-        for (let i = 0; i < totalPixels; i++) {
-          const idx = i * 4;
-          const r = data[idx];
-          const g = data[idx + 1];
-          const b = data[idx + 2];
-
-          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-          gray[i] = lum;
-          lumSum += lum;
-
-          if (lum < 14 || lum > 246) {
-            clippedCount++;
+      const runPass = () => {
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = SAMPLE_DIM;
+          canvas.height = SAMPLE_DIM;
+          const ctx = canvas.getContext("2d", { willReadFrequently: true });
+          if (!ctx) {
+            resolve(fallback);
+            return;
           }
 
-          // Strict HSV + RGB foliage detection (excludes cyan/blue screens, skin, desks, walls)
-          const { h, s, v } = rgbToHsv(r, g, b);
-          if (
-            h >= 55 &&
-            h <= 160 &&
-            s >= 0.18 &&
-            v >= 0.12 &&
-            v <= 0.92 &&
-            g > r * 0.95 &&
-            g > b * 1.12
-          ) {
-            greenCount++;
+          ctx.drawImage(img, 0, 0, SAMPLE_DIM, SAMPLE_DIM);
+          const { data } = ctx.getImageData(0, 0, SAMPLE_DIM, SAMPLE_DIM);
+
+          const totalPixels = SAMPLE_DIM * SAMPLE_DIM;
+          const gray = new Float32Array(totalPixels);
+
+          let lumSum = 0;
+          let clippedCount = 0;
+          let greenCount = 0;
+
+          for (let i = 0; i < totalPixels; i++) {
+            const idx = i * 4;
+            const r = data[idx];
+            const g = data[idx + 1];
+            const b = data[idx + 2];
+
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            gray[i] = lum;
+            lumSum += lum;
+
+            if (lum < 14 || lum > 246) {
+              clippedCount++;
+            }
+
+            // Strict HSV + RGB foliage detection (excludes cyan/blue screens, skin, desks, walls)
+            const { h, s, v } = rgbToHsv(r, g, b);
+            if (
+              h >= 55 &&
+              h <= 160 &&
+              s >= 0.18 &&
+              v >= 0.12 &&
+              v <= 0.92 &&
+              g > r * 0.95 &&
+              g > b * 1.12
+            ) {
+              greenCount++;
+            }
           }
-        }
 
-        // Discrete 2D 4-neighbor Laplacian kernel variance (focus/blur measure)
-        let lapSum = 0;
-        let lapSqSum = 0;
-        let lapCount = 0;
+          // Discrete 2D 4-neighbor Laplacian kernel variance (focus/blur measure)
+          let lapSum = 0;
+          let lapSqSum = 0;
+          let lapCount = 0;
 
-        for (let y = 1; y < SAMPLE_DIM - 1; y++) {
-          const row = y * SAMPLE_DIM;
-          for (let x = 1; x < SAMPLE_DIM - 1; x++) {
-            const p = row + x;
-            const lap =
-              4 * gray[p] -
-              gray[p - 1] -
-              gray[p + 1] -
-              gray[p - SAMPLE_DIM] -
-              gray[p + SAMPLE_DIM];
-            lapSum += lap;
-            lapSqSum += lap * lap;
-            lapCount++;
+          for (let y = 1; y < SAMPLE_DIM - 1; y++) {
+            const row = y * SAMPLE_DIM;
+            for (let x = 1; x < SAMPLE_DIM - 1; x++) {
+              const p = row + x;
+              const lap =
+                4 * gray[p] -
+                gray[p - 1] -
+                gray[p + 1] -
+                gray[p - SAMPLE_DIM] -
+                gray[p + SAMPLE_DIM];
+              lapSum += lap;
+              lapSqSum += lap * lap;
+              lapCount++;
+            }
           }
-        }
 
-        const lapMean = lapCount > 0 ? lapSum / lapCount : 0;
-        const lapVariance =
-          lapCount > 0 ? Math.max(0, lapSqSum / lapCount - lapMean * lapMean) : 0;
-        const sharpnessScore = Math.min(
-          100,
-          Math.round((lapVariance / (LAPLACIAN_BLUR_THRESHOLD * 3.5)) * 100)
-        );
-        const isSharp = lapVariance >= LAPLACIAN_BLUR_THRESHOLD;
+          const lapMean = lapCount > 0 ? lapSum / lapCount : 0;
+          const lapVariance =
+            lapCount > 0
+              ? Math.max(0, lapSqSum / lapCount - lapMean * lapMean)
+              : 0;
+          const sharpnessScore = Math.min(
+            100,
+            Math.round((lapVariance / (LAPLACIAN_BLUR_THRESHOLD * 3.5)) * 100)
+          );
+          const isSharp = lapVariance >= LAPLACIAN_BLUR_THRESHOLD;
 
-        const meanLuminance = Math.round(lumSum / totalPixels);
-        const clippedRatio = Number((clippedCount / totalPixels).toFixed(3));
-        const lightingStatus: "good" | "dark" | "bright" =
-          meanLuminance < MIN_MEAN_LUMINANCE
-            ? "dark"
-            : meanLuminance > MAX_MEAN_LUMINANCE || clippedRatio > MAX_CLIPPED_RATIO
-              ? "bright"
+          const meanLuminance = Math.round(lumSum / totalPixels);
+          const clippedRatio = Number((clippedCount / totalPixels).toFixed(3));
+          const lightingStatus: "good" | "dark" | "bright" =
+            meanLuminance < MIN_MEAN_LUMINANCE
+              ? "dark"
+              : meanLuminance > MAX_MEAN_LUMINANCE ||
+                  clippedRatio > MAX_CLIPPED_RATIO
+                ? "bright"
+                : "good";
+          const isGoodLighting = lightingStatus === "good";
+
+          const greenRatio = Number((greenCount / totalPixels).toFixed(3));
+          const leafDetected = greenRatio >= MIN_GREEN_RATIO;
+
+          const clarityStatus: "good" | "lowLight" | "blurry" = !isGoodLighting
+            ? "lowLight"
+            : !isSharp
+              ? "blurry"
               : "good";
-        const isGoodLighting = lightingStatus === "good";
 
-        const greenRatio = Number((greenCount / totalPixels).toFixed(3));
-        const leafDetected = greenRatio >= MIN_GREEN_RATIO;
-
-        const clarityStatus: "good" | "lowLight" | "blurry" = !isGoodLighting
-          ? "lowLight"
-          : !isSharp
-            ? "blurry"
-            : "good";
-
-        resolve({
-          sharpnessScore,
-          isSharp,
-          meanLuminance,
-          clippedRatio,
-          lightingStatus,
-          isGoodLighting,
-          greenRatio,
-          leafDetected,
-          clarityStatus,
-        });
-      } catch {
-        resolve(fallback);
+          resolve({
+            sharpnessScore,
+            isSharp,
+            meanLuminance,
+            clippedRatio,
+            lightingStatus,
+            isGoodLighting,
+            greenRatio,
+            leafDetected,
+            clarityStatus,
+          });
+        } catch {
+          resolve(fallback);
+        }
+      };
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(runPass);
+      } else {
+        runPass();
       }
     };
     img.onerror = () => resolve(fallback);

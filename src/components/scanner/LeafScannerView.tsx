@@ -3,6 +3,7 @@
 import React, {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -45,7 +46,11 @@ import {
   computeFarmDiseaseTrend,
   type LeafImageQualityReport,
 } from "@/lib/dsa/leafAnalytics";
-import { formatBytesCompact, prepareLeafImages } from "@/lib/imagePrep";
+import {
+  formatBytesCompact,
+  prepareLeafImages,
+  prepareLeafPreviewBlob,
+} from "@/lib/imagePrep";
 import { getTargetLanguageLabel } from "@/lib/language";
 import { SAMPLE_LEAF_PRESETS, type SampleLeafPreset } from "@/lib/sample-leaves";
 import type { DiagnosisReport } from "@/lib/types";
@@ -179,11 +184,77 @@ export function LeafScannerView() {
   const cameraStreamRef = useRef<MediaStream | null>(null);
   const reportSectionRef = useRef<HTMLElement | null>(null);
   const rightResultsRef = useRef<HTMLDivElement | null>(null);
+  const previewObjectUrlRef = useRef<string | null>(null);
+  const capturedObjectUrlRef = useRef<string | null>(null);
+
+  const setManagedPreviewUrl = useCallback(
+    (nextUrl: string | null, isObjectUrl = false) => {
+      if (
+        previewObjectUrlRef.current &&
+        previewObjectUrlRef.current !== nextUrl
+      ) {
+        URL.revokeObjectURL(previewObjectUrlRef.current);
+        previewObjectUrlRef.current = null;
+      }
+      if (isObjectUrl && nextUrl?.startsWith("blob:")) {
+        previewObjectUrlRef.current = nextUrl;
+      }
+      setPreviewUrl(nextUrl);
+    },
+    []
+  );
+
+  const setManagedCapturedUrl = useCallback(
+    (nextUrl: string | null, isObjectUrl = false) => {
+      if (
+        capturedObjectUrlRef.current &&
+        capturedObjectUrlRef.current !== nextUrl
+      ) {
+        URL.revokeObjectURL(capturedObjectUrlRef.current);
+        capturedObjectUrlRef.current = null;
+      }
+      if (isObjectUrl && nextUrl?.startsWith("blob:")) {
+        capturedObjectUrlRef.current = nextUrl;
+      }
+      setCapturedPreviewUrl(nextUrl);
+    },
+    []
+  );
+
+  useEffect(() => {
+    return () => {
+      if (previewObjectUrlRef.current) {
+        URL.revokeObjectURL(previewObjectUrlRef.current);
+        previewObjectUrlRef.current = null;
+      }
+      if (capturedObjectUrlRef.current) {
+        URL.revokeObjectURL(capturedObjectUrlRef.current);
+        capturedObjectUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const paused = Boolean(
+      cameraModalOpen || compareModalOpen || shareScanTarget
+    );
+    window.dispatchEvent(
+      new CustomEvent("smartagri:bg-pause", { detail: { paused } })
+    );
+    return () => {
+      if (paused) {
+        window.dispatchEvent(
+          new CustomEvent("smartagri:bg-pause", { detail: { paused: false } })
+        );
+      }
+    };
+  }, [cameraModalOpen, compareModalOpen, shareScanTarget]);
 
   useEffect(() => {
     if (startNewScanSignal === 0) return;
     const timer = window.setTimeout(() => {
-      setPreviewUrl(null);
+      setManagedPreviewUrl(null);
       setFileBadge(null);
       setSelectedSampleId(undefined);
       setClarityStatus(null);
@@ -195,7 +266,7 @@ export function LeafScannerView() {
       }
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [startNewScanSignal, setInspectedScan]);
+  }, [startNewScanSignal, setInspectedScan, setManagedPreviewUrl]);
 
   const stopCameraStream = useCallback(() => {
     if (cameraStreamRef.current) {
@@ -211,11 +282,11 @@ export function LeafScannerView() {
 
   const closeCameraModal = useCallback(() => {
     stopCameraStream();
-    setCapturedPreviewUrl(null);
+    setManagedCapturedUrl(null);
     setCapturedCropSquare(false);
     setCameraModalOpen(false);
     setCameraSwitching(false);
-  }, [stopCameraStream]);
+  }, [stopCameraStream, setManagedCapturedUrl]);
 
   const checkCameraAvailability = useCallback(async () => {
     if (
@@ -334,7 +405,10 @@ export function LeafScannerView() {
   }, [analyzing]);
 
   const handleFile = (file: File) => {
-    if (!file.type.startsWith("image/") && !/\.(heic|heif|jpg|jpeg|png|webp)$/i.test(file.name)) {
+    if (
+      !file.type.startsWith("image/") &&
+      !/\.(heic|heif|jpg|jpeg|png|webp)$/i.test(file.name)
+    ) {
       setErrorMsg(t.scanner.invalidImageError);
       return;
     }
@@ -342,37 +416,35 @@ export function LeafScannerView() {
     setInspectedScan(null);
     setCompressedSizeLabel(null);
     setQualityReport(null);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        const resultUrl = reader.result;
-        setPreviewUrl(resultUrl);
-        setFileBadge(file.name);
-        setSelectedSampleId(undefined);
-        setReport(null);
 
-        void Promise.all([
-          analyzeLeafImageQuality(resultUrl),
-          prepareLeafImages(resultUrl),
-        ]).then(([qReport, prepared]) => {
-          setQualityReport(qReport);
-          setClarityStatus(qReport.clarityStatus);
-          if (prepared) {
-            setPreviewUrl(prepared.analysisDataUrl);
-            setCompressedSizeLabel(formatBytesCompact(prepared.compressedBytes));
-          }
-          if (typeof window !== "undefined" && window.innerWidth < 1024) {
-            window.requestAnimationFrame(() => {
-              diagnoseBtnRef.current?.scrollIntoView({
-                behavior: "smooth",
-                block: "nearest",
-              });
-            });
-          }
+    const rawObjectUrl = URL.createObjectURL(file);
+    setManagedPreviewUrl(rawObjectUrl, true);
+    setFileBadge(file.name);
+    setSelectedSampleId(undefined);
+    setReport(null);
+
+    void Promise.all([
+      analyzeLeafImageQuality(rawObjectUrl),
+      prepareLeafPreviewBlob(rawObjectUrl),
+    ]).then(([qReport, prepared]) => {
+      // Skip if user already cleared or swapped image while preparing
+      if (previewObjectUrlRef.current !== rawObjectUrl) return;
+      setQualityReport(qReport);
+      setClarityStatus(qReport.clarityStatus);
+      if (prepared?.previewBlob) {
+        const compressedUrl = URL.createObjectURL(prepared.previewBlob);
+        setManagedPreviewUrl(compressedUrl, true);
+        setCompressedSizeLabel(formatBytesCompact(prepared.compressedBytes));
+      }
+      if (typeof window !== "undefined" && window.innerWidth < 1024) {
+        window.requestAnimationFrame(() => {
+          diagnoseBtnRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "nearest",
+          });
         });
       }
-    };
-    reader.readAsDataURL(file);
+    });
   };
 
   const runDiagnosis = async (targetUrl: string | null) => {
@@ -552,7 +624,7 @@ export function LeafScannerView() {
           ? t.scanner.sampleRiceLabel
           : t.scanner.sampleWheatLabel;
     setInspectedScan(null);
-    setPreviewUrl(preset.dataUrl);
+    setManagedPreviewUrl(preset.dataUrl, false);
     setFileBadge(localizedLabel);
     setSelectedSampleId(preset.id);
     setClarityStatus("good");
@@ -701,43 +773,62 @@ export function LeafScannerView() {
     if (!ctx) return;
 
     ctx.drawImage(video, 0, 0, targetW, targetH);
-    const frameUrl = canvas.toDataURL("image/jpeg", 0.82);
     setCapturedCropSquare(false);
-    setCapturedPreviewUrl(frameUrl);
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          const frameUrl = URL.createObjectURL(blob);
+          setManagedCapturedUrl(frameUrl, true);
+        } else {
+          setManagedCapturedUrl(canvas.toDataURL("image/jpeg", 0.82), false);
+        }
+      },
+      "image/jpeg",
+      0.82
+    );
   };
 
   const handleRetakePhoto = () => {
-    setCapturedPreviewUrl(null);
+    setManagedCapturedUrl(null);
     setCapturedCropSquare(false);
   };
 
   const handleConfirmCapturedPhoto = () => {
     if (!capturedPreviewUrl) return;
+    const initialSourceUrl = capturedPreviewUrl;
+    const isInitialBlob = initialSourceUrl.startsWith("blob:");
 
-    const processAndRunDiagnosis = async (sourceDataUrl: string) => {
+    const processAndRunDiagnosis = async (
+      sourceUrl: string,
+      ownsBlobUrl: boolean
+    ) => {
+      if (ownsBlobUrl && capturedObjectUrlRef.current === sourceUrl) {
+        capturedObjectUrlRef.current = null;
+      }
       closeCameraModal();
       setErrorMsg(null);
       setInspectedScan(null);
       setSelectedSampleId(undefined);
       setFileBadge("leaf-capture.jpg");
-      setPreviewUrl(sourceDataUrl);
+      setManagedPreviewUrl(sourceUrl, ownsBlobUrl);
 
       const [qReport, prepared] = await Promise.all([
-        analyzeLeafImageQuality(sourceDataUrl),
-        prepareLeafImages(sourceDataUrl),
+        analyzeLeafImageQuality(sourceUrl),
+        prepareLeafPreviewBlob(sourceUrl),
       ]);
       setQualityReport(qReport);
       setClarityStatus(qReport.clarityStatus);
-      const readyUrl = prepared?.analysisDataUrl || sourceDataUrl;
-      if (prepared) {
-        setPreviewUrl(readyUrl);
+      let readyUrl = sourceUrl;
+      if (prepared?.previewBlob) {
+        readyUrl = URL.createObjectURL(prepared.previewBlob);
+        setManagedPreviewUrl(readyUrl, true);
         setCompressedSizeLabel(formatBytesCompact(prepared.compressedBytes));
       }
       void runDiagnosis(readyUrl);
     };
 
     if (!capturedCropSquare) {
-      void processAndRunDiagnosis(capturedPreviewUrl);
+      void processAndRunDiagnosis(initialSourceUrl, isInitialBlob);
       return;
     }
 
@@ -752,14 +843,27 @@ export function LeafScannerView() {
       canvas.height = side;
       const ctx = canvas.getContext("2d");
       if (!ctx) {
-        void processAndRunDiagnosis(capturedPreviewUrl);
+        void processAndRunDiagnosis(initialSourceUrl, isInitialBlob);
         return;
       }
       ctx.drawImage(img, sx, sy, srcSide, srcSide, 0, 0, side, side);
-      void processAndRunDiagnosis(canvas.toDataURL("image/jpeg", 0.82));
+      canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            void processAndRunDiagnosis(URL.createObjectURL(blob), true);
+          } else {
+            void processAndRunDiagnosis(
+              canvas.toDataURL("image/jpeg", 0.82),
+              false
+            );
+          }
+        },
+        "image/jpeg",
+        0.82
+      );
     };
-    img.onerror = () => void processAndRunDiagnosis(capturedPreviewUrl);
-    img.src = capturedPreviewUrl;
+    img.onerror = () => void processAndRunDiagnosis(initialSourceUrl, isInitialBlob);
+    img.src = initialSourceUrl;
   };
 
   const handleToggleTorch = async () => {
@@ -786,7 +890,7 @@ export function LeafScannerView() {
 
   const handleSwitchCamera = () => {
     if (videoDevices.length <= 1) return;
-    setCapturedPreviewUrl(null);
+    setManagedCapturedUrl(null);
     const currentIndex = videoDevices.findIndex(
       (d) => d.deviceId && d.deviceId === activeDeviceId
     );
@@ -804,7 +908,7 @@ export function LeafScannerView() {
   };
 
   const handleRemoveImage = () => {
-    setPreviewUrl(null);
+    setManagedPreviewUrl(null);
     setFileBadge(null);
     setSelectedSampleId(undefined);
     setClarityStatus(null);
@@ -835,7 +939,10 @@ export function LeafScannerView() {
     void openCameraModal();
   };
 
-  const farmTrend = computeFarmDiseaseTrend(savedScans, report, 30);
+  const farmTrend = useMemo(
+    () => computeFarmDiseaseTrend(savedScans, report, 30),
+    [savedScans, report]
+  );
 
   const handleTryAnotherPhoto = () => {
     setReport(null);
@@ -848,7 +955,7 @@ export function LeafScannerView() {
   };
 
   const handleSelectSavedScan = (scan: DiagnosisReport) => {
-    setPreviewUrl(scan.imageDataUrl || scan.thumbnailUrl || null);
+    setManagedPreviewUrl(scan.imageDataUrl || scan.thumbnailUrl || null, false);
     setFileBadge(scan.cropName || null);
     setSelectedSampleId(undefined);
     setClarityStatus(
@@ -978,7 +1085,7 @@ export function LeafScannerView() {
         {/* Main Studio Workspace */}
         <section
           ref={reportSectionRef}
-          className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/92 shadow-lg dark:border-white/[0.12] dark:bg-[#111820]/95 md:bg-white/88 md:backdrop-blur-xl"
+          className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/95 shadow-lg dark:border-white/[0.12] dark:bg-[#111820]/95"
         >
           {/* Minimal Studio Header Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/80 px-4 py-3 dark:border-white/[0.1] sm:px-5">
@@ -1441,7 +1548,7 @@ export function LeafScannerView() {
                     </div>
 
                     {/* Interactive Crop Hint & Affected Part Quick Chips (Flex-Wrap, Zero Clipping) */}
-                    <div className="mt-3.5 space-y-2.5 rounded-2xl border border-white/60 bg-white/45 p-3 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/35">
+                    <div className="mt-3.5 space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-3 dark:border-white/10 dark:bg-[#182633]">
                       <div>
                         <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                           {t.scanner.cropHintLabel}

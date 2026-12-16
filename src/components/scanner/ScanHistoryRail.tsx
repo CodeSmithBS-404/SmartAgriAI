@@ -1,6 +1,7 @@
 "use client";
 
 import React, {
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -52,7 +53,7 @@ function getRiskRank(scan: DiagnosisReport): number {
 
 function formatScanThumbnailUrl(url?: string): string | undefined {
   if (!url) return undefined;
-  return getOptimizedCloudinaryUrl(url, 240, "fill");
+  return getOptimizedCloudinaryUrl(url, 160, "fill", 160);
 }
 
 function formatRelativeDate(iso: string, lang: Language): string {
@@ -200,6 +201,7 @@ export function ScanHistoryRail({
 }: ScanHistoryRailProps) {
   const isClient = useIsClient();
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [filter, setFilter] = useState<ScanFilter>("all");
   const [sortMode, setSortMode] = useState<ScanSortMode>("newest");
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -246,7 +248,7 @@ export function ScanHistoryRail({
   }, [menuState]);
 
   const filteredScans = useMemo(() => {
-    const q = searchQuery.trim();
+    const q = deferredSearchQuery.trim();
     const list: Array<{ scan: DiagnosisReport; score: number }> = [];
 
     for (const scan of scans) {
@@ -291,7 +293,7 @@ export function ScanHistoryRail({
     });
 
     return list.map((entry) => entry.scan);
-  }, [scans, filter, searchQuery, sortMode]);
+  }, [scans, filter, deferredSearchQuery, sortMode]);
 
   const groupedScans = useMemo(() => {
     if (sortMode === "risk") {
@@ -507,7 +509,7 @@ export function ScanHistoryRail({
                   return (
                     <div
                       key={scan.id}
-                      className={`group relative flex items-center gap-2.5 rounded-2xl border p-2 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_68px] ${
+                      className={`group relative flex items-center gap-2.5 rounded-2xl border p-2 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_88px] ${
                         isActive
                           ? "border-emerald-500/45 bg-emerald-500/12 dark:border-emerald-400/40 dark:bg-emerald-500/15"
                           : "border-transparent bg-transparent hover:border-slate-200/80 hover:bg-slate-50/90 dark:hover:border-white/[0.1] dark:hover:bg-[#182633]"

@@ -9,6 +9,8 @@ export const SESSION_VER_COOKIE = "smartagri_session_ver";
 export const DEVICE_ID_COOKIE = "smartagri_device_id";
 export const REMEMBER_COOKIE = "smartagri_remember";
 export const BROWSER_SESSION_COOKIE = "smartagri_browser_session";
+export const FRESH_LOGIN_USER_STORAGE_KEY = "smartagri_fresh_login_user";
+export const FRESH_LOGIN_USER_TTL_MS = 30 * 1000; // 30s instant /login -> /dashboard handoff TTL
 
 export const STANDARD_IDLE_TIMEOUT_MS = 2 * 60 * 60 * 1000; // 2 hours
 export const STANDARD_MAX_AGE_MS = 12 * 60 * 60 * 1000; // 12 hours
@@ -282,6 +284,7 @@ export function clearSessionActivityFromBrowser(): void {
   try {
     localStorage.removeItem(SESSION_ACTIVITY_STORAGE_KEY);
     sessionStorage.removeItem(ACTIVE_TAB_SESSION_KEY);
+    sessionStorage.removeItem(FRESH_LOGIN_USER_STORAGE_KEY);
   } catch {
     // Ignore
   }
@@ -294,6 +297,63 @@ export function clearSessionActivityFromBrowser(): void {
     // Ignore
   }
   clearLoginAtTimestamp();
+}
+
+export interface FreshLoginUserPayload {
+  user: {
+    id: string;
+    email?: string;
+    created_at?: string;
+    user_metadata?: Record<string, unknown>;
+  };
+  sessionVersion: number;
+  savedAt: number;
+}
+
+export function writeFreshLoginUserCache(
+  user: unknown,
+  sessionVersion = 1
+): void {
+  if (typeof window === "undefined") return;
+  if (!user || typeof user !== "object" || !("id" in user)) return;
+  try {
+    const payload: FreshLoginUserPayload = {
+      user: user as FreshLoginUserPayload["user"],
+      sessionVersion,
+      savedAt: Date.now(),
+    };
+    sessionStorage.setItem(
+      FRESH_LOGIN_USER_STORAGE_KEY,
+      JSON.stringify(payload)
+    );
+  } catch {
+    // Ignore sessionStorage errors
+  }
+}
+
+export function readFreshLoginUserCache(): FreshLoginUserPayload | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(FRESH_LOGIN_USER_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<FreshLoginUserPayload>;
+    if (
+      !parsed?.user?.id ||
+      typeof parsed.savedAt !== "number" ||
+      Date.now() - parsed.savedAt > FRESH_LOGIN_USER_TTL_MS
+    ) {
+      sessionStorage.removeItem(FRESH_LOGIN_USER_STORAGE_KEY);
+      return null;
+    }
+    return {
+      user: parsed.user,
+      sessionVersion:
+        typeof parsed.sessionVersion === "number" ? parsed.sessionVersion : 1,
+      savedAt: parsed.savedAt,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function formatSessionDuration(elapsedMs: number): string {

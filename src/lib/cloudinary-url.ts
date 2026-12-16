@@ -5,10 +5,11 @@
 export function getOptimizedCloudinaryUrl(
   url: string,
   width = 960,
-  crop: "limit" | "fill" = "limit"
+  crop: "limit" | "fill" = "limit",
+  height?: number
 ): string {
   const trimmed = (url || "").trim();
-  if (!trimmed || trimmed.startsWith("data:")) {
+  if (!trimmed || trimmed.startsWith("data:") || trimmed.startsWith("blob:")) {
     return trimmed;
   }
 
@@ -23,7 +24,8 @@ export function getOptimizedCloudinaryUrl(
     if (rest.startsWith("f_auto")) {
       return trimmed;
     }
-    return `${prefix}f_auto,q_auto,w_${width},c_${crop}/${rest}`;
+    const dimPart = height ? `w_${width},h_${height}` : `w_${width}`;
+    return `${prefix}f_auto,q_auto,${dimPart},c_${crop}/${rest}`;
   }
 
   return trimmed;

@@ -313,6 +313,350 @@ function MarkdownMessage({ content }: { content: string }) {
   return <div className="space-y-1.5">{elements}</div>;
 }
 
+interface ChatMessageBubbleProps {
+  msg: ChatMessage;
+  displayedContent: string;
+  isSpeaking: boolean;
+  isCopied: boolean;
+  showFollowUps: boolean;
+  sending: boolean;
+  followUpChips: string[];
+  geminiAiLabel: string;
+  copyLabel: string;
+  readAloudLabel: string;
+  stopReadingLabel: string;
+  shareReplyLabel: string;
+  followUpsTitle: string;
+  displayName: string;
+  email?: string;
+  avatarUrl?: string | null;
+  onCopy: (id: string, text: string) => void;
+  onToggleSpeak: (msg: ChatMessage, text: string) => void;
+  onShare: (msg: ChatMessage) => void;
+  onSendFollowUp: (chip: string) => void;
+}
+
+const ChatMessageBubble = React.memo(function ChatMessageBubble({
+  msg,
+  displayedContent,
+  isSpeaking,
+  isCopied,
+  showFollowUps,
+  sending,
+  followUpChips,
+  geminiAiLabel,
+  copyLabel,
+  readAloudLabel,
+  stopReadingLabel,
+  shareReplyLabel,
+  followUpsTitle,
+  displayName,
+  email,
+  avatarUrl,
+  onCopy,
+  onToggleSpeak,
+  onShare,
+  onSendFollowUp,
+}: ChatMessageBubbleProps) {
+  const isUser = msg.role === "user";
+
+  return (
+    <div className="space-y-2.5 [content-visibility:auto] [contain-intrinsic-size:auto_120px]">
+      <div
+        className={`flex gap-2 sm:gap-3 ${
+          isUser ? "justify-end" : "justify-start"
+        }`}
+      >
+        {!isUser && (
+          <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#064E3B] to-teal-600 text-white shadow-xs sm:flex">
+            <Bot className="h-4 w-4" />
+          </div>
+        )}
+
+        <div
+          className={`max-w-[92%] px-4 py-3 sm:max-w-[82%] sm:px-5 sm:py-3.5 ${
+            isUser
+              ? "rounded-2xl rounded-br-md bg-gradient-to-br from-[#064E3B] to-teal-700 text-white shadow-sm dark:from-emerald-600 dark:to-teal-600"
+              : "rounded-2xl rounded-bl-md border border-slate-200/80 bg-white/[0.96] text-slate-900 shadow-sm dark:border-white/[0.12] dark:bg-[#182633] dark:text-slate-50"
+          }`}
+        >
+          {msg.contextTag && (
+            <span
+              className={`mb-1.5 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                isUser
+                  ? "bg-white/20 text-white"
+                  : "bg-emerald-500/15 text-[#064E3B] dark:text-emerald-300"
+              }`}
+            >
+              {msg.contextTag}
+            </span>
+          )}
+
+          {isUser ? (
+            <p className="whitespace-pre-wrap text-xs leading-relaxed sm:text-sm">
+              {displayedContent}
+            </p>
+          ) : (
+            <>
+              <MarkdownMessage content={displayedContent} />
+
+              <div className="mt-2.5 flex flex-nowrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2 dark:border-white/[0.08]">
+                <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <Sparkles className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span className="hidden sm:inline">{geminiAiLabel}</span>
+                  <span className="sm:hidden">AI</span>
+                </span>
+
+                <div className="flex shrink-0 flex-nowrap items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onCopy(msg.id, displayedContent)}
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#111C26] dark:text-slate-200 dark:hover:bg-white/10"
+                  >
+                    {isCopied ? (
+                      <Check className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <Copy className="h-3 w-3 shrink-0" />
+                    )}
+                    <span>{copyLabel}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onToggleSpeak(msg, displayedContent)}
+                    className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold transition-colors ${
+                      isSpeaking
+                        ? "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
+                        : "border border-emerald-500/20 bg-emerald-50 text-[#064E3B] hover:bg-emerald-100 dark:border-emerald-400/20 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+                    }`}
+                  >
+                    {isSpeaking ? (
+                      <>
+                        <VolumeX className="h-3 w-3 shrink-0" />
+                        <span>{stopReadingLabel}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="h-3 w-3 shrink-0" />
+                        <span>{readAloudLabel}</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onShare(msg)}
+                    aria-label={shareReplyLabel}
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#111C26] dark:text-slate-200 dark:hover:bg-white/10"
+                  >
+                    <Share2 className="h-3 w-3 shrink-0" />
+                    <span className="hidden sm:inline">{shareReplyLabel}</span>
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+
+        {isUser && (
+          <UserAvatar
+            name={displayName}
+            email={email}
+            avatarUrl={avatarUrl}
+            size="sm"
+          />
+        )}
+      </div>
+
+      {showFollowUps && !sending && (
+        <div className="sm:pl-11">
+          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            {followUpsTitle}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {followUpChips.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => onSendFollowUp(chip)}
+                className="rounded-2xl border border-emerald-950/12 bg-white/90 px-3.5 py-2 text-left text-xs font-semibold leading-snug text-[#064E3B] transition-colors hover:border-emerald-500/40 hover:bg-emerald-50 active:scale-[0.98] dark:border-white/[0.12] dark:bg-[#182633] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+});
+
+interface CopilotComposerProps {
+  draftSeed: string;
+  sending: boolean;
+  speechLang: string;
+  speakQueryLabel: string;
+  listeningLabel: string;
+  placeholderLabel: string;
+  sendLabel: string;
+  voiceNotSupportedLabel: string;
+  onSend: (text: string) => void;
+  onVoiceNotice: (msg: string | null) => void;
+}
+
+const CopilotComposer = React.memo(function CopilotComposer({
+  draftSeed,
+  sending,
+  speechLang,
+  speakQueryLabel,
+  listeningLabel,
+  placeholderLabel,
+  sendLabel,
+  voiceNotSupportedLabel,
+  onSend,
+  onVoiceNotice,
+}: CopilotComposerProps) {
+  const [localDraft, setLocalDraft] = useState(draftSeed);
+  const [listening, setListening] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const lastSeedRef = useRef(draftSeed);
+
+  useEffect(() => {
+    if (draftSeed === lastSeedRef.current) return;
+    lastSeedRef.current = draftSeed;
+    if (!draftSeed) return;
+    const timer = window.setTimeout(() => {
+      setLocalDraft(draftSeed);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [draftSeed]);
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop();
+    };
+  }, []);
+
+  const submitCurrent = () => {
+    const trimmed = localDraft.trim();
+    if (!trimmed || sending) return;
+    setLocalDraft("");
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.overflowY = "hidden";
+    }
+    onSend(trimmed);
+  };
+
+  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const val = e.target.value;
+    setLocalDraft(val);
+    const el = e.target;
+    el.style.height = "auto";
+    const capped = Math.min(el.scrollHeight, 112);
+    el.style.height = `${capped}px`;
+    el.style.overflowY = el.scrollHeight > 112 ? "auto" : "hidden";
+  };
+
+  const handleComposerKeyDown = (
+    e: React.KeyboardEvent<HTMLTextAreaElement>
+  ) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      submitCurrent();
+    }
+  };
+
+  const toggleVoiceInput = () => {
+    onVoiceNotice(null);
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+
+    const win = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionInstance;
+      webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
+    };
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+
+    if (!SpeechRec) {
+      onVoiceNotice(voiceNotSupportedLabel);
+      return;
+    }
+
+    const recognition = new SpeechRec();
+    recognition.lang = speechLang;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (event) => {
+      const transcript = event.results?.[0]?.[0]?.transcript;
+      if (transcript) {
+        setLocalDraft((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      }
+    };
+    recognition.onerror = () => setListening(false);
+    recognition.onend = () => setListening(false);
+
+    recognitionRef.current = recognition;
+    setListening(true);
+    recognition.start();
+  };
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submitCurrent();
+      }}
+      className="shrink-0 border-t border-slate-200/80 bg-white/95 px-3 py-2.5 dark:border-white/[0.08] dark:bg-[#111C26]/95 sm:px-5 sm:py-3"
+    >
+      <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-2xl border border-slate-200/90 bg-[var(--input-bg)] px-3 py-2 shadow-sm dark:border-white/[0.14]">
+        <button
+          type="button"
+          onClick={toggleVoiceInput}
+          aria-label={speakQueryLabel}
+          title={listening ? listeningLabel : speakQueryLabel}
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
+            listening
+              ? "animate-pulse bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+              : "text-[#064E3B] hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-white/10"
+          }`}
+        >
+          {listening ? (
+            <MicOff className="h-4 w-4" />
+          ) : (
+            <Mic className="h-4 w-4" />
+          )}
+        </button>
+
+        <textarea
+          ref={textareaRef}
+          rows={1}
+          value={localDraft}
+          onChange={handleTextareaChange}
+          onKeyDown={handleComposerKeyDown}
+          placeholder={listening ? listeningLabel : placeholderLabel}
+          className="max-h-28 min-h-[36px] min-w-0 flex-1 resize-none overflow-y-hidden bg-transparent py-1.5 text-[15px] font-medium leading-snug text-[var(--input-text)] placeholder:text-slate-400 outline-none focus:outline-none dark:placeholder:text-slate-500"
+        />
+
+        <button
+          type="submit"
+          disabled={!localDraft.trim() || sending}
+          aria-label={sendLabel}
+          title={sendLabel}
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-[#064E3B] to-teal-700 text-white shadow-sm transition-transform duration-150 hover:opacity-95 active:scale-[0.97] disabled:opacity-45 dark:from-emerald-600 dark:to-teal-600"
+        >
+          <Send className="h-4 w-4" />
+        </button>
+      </div>
+    </form>
+  );
+});
+
 export function AgronomistChatView() {
   const isClient = useIsClient();
   const {
@@ -386,7 +730,6 @@ export function AgronomistChatView() {
     messages: ChatMessage[];
   } | null>(null);
 
-  const [listening, setListening] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -419,10 +762,8 @@ export function AgronomistChatView() {
     };
   }, [translatingChat]);
 
-  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomAnchorRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const langBtnRef = useRef<HTMLButtonElement>(null);
   const langPopoverRef = useRef<HTMLDivElement>(null);
   const rowMenuPopoverRef = useRef<HTMLDivElement>(null);
@@ -791,10 +1132,6 @@ export function AgronomistChatView() {
     (text: string) => {
       if (!text.trim() || sending) return;
       setChatDraft("");
-      if (textareaRef.current) {
-        textareaRef.current.style.height = "auto";
-        textareaRef.current.style.overflowY = "hidden";
-      }
       void sendChatMessage(text);
     },
     [sendChatMessage, sending, setChatDraft]
@@ -818,91 +1155,48 @@ export function AgronomistChatView() {
     };
   }, []);
 
-  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setChatDraft(e.target.value);
-    const el = e.target;
-    el.style.height = "auto";
-    const capped = Math.min(el.scrollHeight, 112);
-    el.style.height = `${capped}px`;
-    el.style.overflowY = el.scrollHeight > 112 ? "auto" : "hidden";
-  };
-
-  const handleComposerKeyDown = (
-    e: React.KeyboardEvent<HTMLTextAreaElement>
-  ) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage(chatDraft);
-    }
-  };
-
-  const toggleVoiceInput = () => {
-    setVoiceNotice(null);
-    if (listening) {
-      recognitionRef.current?.stop();
-      setListening(false);
-      return;
-    }
-
-    const win = window as unknown as {
-      SpeechRecognition?: new () => SpeechRecognitionInstance;
-      webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
-    };
-    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
-
-    if (!SpeechRec) {
-      setVoiceNotice(tChat.chat.voiceNotSupported);
-      return;
-    }
-
-    const recognition = new SpeechRec();
-    recognition.lang = LANGUAGE_LABELS[chatLanguage].speechLang;
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript;
-      if (transcript) {
-        setChatDraft((prev) => (prev ? `${prev} ${transcript}` : transcript));
+  const toggleSpeak = useCallback(
+    (msg: ChatMessage, textOverride?: string) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      if (speakingId === msg.id) {
+        setSpeakingId(null);
+        return;
       }
-    };
-    recognition.onerror = () => setListening(false);
-    recognition.onend = () => setListening(false);
 
-    recognitionRef.current = recognition;
-    setListening(true);
-    recognition.start();
-  };
+      const plainText = (textOverride ?? msg.content).replace(/[*#|`]/g, " ");
+      const utterance = new SpeechSynthesisUtterance(plainText);
+      utterance.lang = LANGUAGE_LABELS[chatLanguage].speechLang;
+      utterance.onend = () => setSpeakingId(null);
+      utterance.onerror = () => setSpeakingId(null);
+      setSpeakingId(msg.id);
+      window.speechSynthesis.speak(utterance);
+    },
+    [chatLanguage, speakingId]
+  );
 
-  const toggleSpeak = (msg: ChatMessage, textOverride?: string) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    if (speakingId === msg.id) {
-      setSpeakingId(null);
-      return;
-    }
+  const handleCopyText = useCallback(
+    async (id: string, text: string, toastMsg: string) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        setCopiedId(id);
+        showToast(toastMsg, "success");
+        window.setTimeout(() => {
+          setCopiedId((curr) => (curr === id ? null : curr));
+        }, 2000);
+      } catch {
+        showError("Clipboard permission denied.");
+      }
+    },
+    [showError, showToast]
+  );
 
-    const plainText = (textOverride ?? msg.content).replace(/[*#|`]/g, " ");
-    const utterance = new SpeechSynthesisUtterance(plainText);
-    utterance.lang = LANGUAGE_LABELS[chatLanguage].speechLang;
-    utterance.onend = () => setSpeakingId(null);
-    utterance.onerror = () => setSpeakingId(null);
-    setSpeakingId(msg.id);
-    window.speechSynthesis.speak(utterance);
-  };
-
-  const handleCopyText = async (id: string, text: string, toastMsg: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedId(id);
-      showToast(toastMsg, "success");
-      window.setTimeout(() => {
-        setCopiedId((curr) => (curr === id ? null : curr));
-      }, 2000);
-    } catch {
-      showError("Clipboard permission denied.");
-    }
-  };
+  const handleCopyBubble = useCallback(
+    (id: string, text: string) => {
+      void handleCopyText(id, text, tChat.chat.copiedToast);
+    },
+    [handleCopyText, tChat.chat.copiedToast]
+  );
 
   const formatTranscript = useCallback(
     (title: string, msgs: ChatMessage[]) => {
@@ -979,6 +1273,17 @@ export function AgronomistChatView() {
       ? firstUser.content.slice(0, 48)
       : t.chat.title;
   }, [activeChatSessionId, chatSessions, t.chat.title, visibleMessages]);
+
+  const handleShareBubble = useCallback(
+    (msg: ChatMessage) => {
+      setShareTarget({
+        id: msg.id,
+        title: activeSessionTitle,
+        messages: [msg],
+      });
+    },
+    [activeSessionTitle]
+  );
 
   const canNativeShare =
     typeof navigator !== "undefined" && typeof navigator.share === "function";
@@ -1530,150 +1835,29 @@ export function AgronomistChatView() {
                 const showFollowUps = !isUser && msg.id === lastAssistantId;
 
                 return (
-                  <div
+                  <ChatMessageBubble
                     key={msg.id}
-                    className="space-y-2.5 [content-visibility:auto] [contain-intrinsic-size:auto_120px]"
-                  >
-                    <div
-                      className={`flex gap-2 sm:gap-3 ${
-                        isUser ? "justify-end" : "justify-start"
-                      }`}
-                    >
-                      {!isUser && (
-                        <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#064E3B] to-teal-600 text-white shadow-xs sm:flex">
-                          <Bot className="h-4 w-4" />
-                        </div>
-                      )}
-
-                      <div
-                        className={`max-w-[92%] px-4 py-3 sm:max-w-[82%] sm:px-5 sm:py-3.5 ${
-                          isUser
-                            ? "rounded-2xl rounded-br-md bg-gradient-to-br from-[#064E3B] to-teal-700 text-white shadow-sm dark:from-emerald-600 dark:to-teal-600"
-                            : "rounded-2xl rounded-bl-md border border-slate-200/80 bg-white/[0.96] text-slate-900 shadow-sm dark:border-white/[0.12] dark:bg-[#182633] dark:text-slate-50"
-                        }`}
-                      >
-                        {msg.contextTag && (
-                          <span
-                            className={`mb-1.5 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-                              isUser
-                                ? "bg-white/20 text-white"
-                                : "bg-emerald-500/15 text-[#064E3B] dark:text-emerald-300"
-                            }`}
-                          >
-                            {msg.contextTag}
-                          </span>
-                        )}
-
-                        {isUser ? (
-                          <p className="whitespace-pre-wrap text-xs leading-relaxed sm:text-sm">
-                            {displayedContent}
-                          </p>
-                        ) : (
-                          <>
-                            <MarkdownMessage content={displayedContent} />
-
-                            <div className="mt-2.5 flex flex-nowrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2 dark:border-white/[0.08]">
-                              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <Sparkles className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                <span className="hidden sm:inline">{tChat.chat.geminiAi}</span>
-                                <span className="sm:hidden">AI</span>
-                              </span>
-
-                              <div className="flex shrink-0 flex-nowrap items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    void handleCopyText(
-                                      msg.id,
-                                      displayedContent,
-                                      tChat.chat.copiedToast
-                                    )
-                                  }
-                                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#111C26] dark:text-slate-200 dark:hover:bg-white/10"
-                                >
-                                  {isCopied ? (
-                                    <Check className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                  ) : (
-                                    <Copy className="h-3 w-3 shrink-0" />
-                                  )}
-                                  <span>{tChat.chat.copyAnswer}</span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    toggleSpeak(msg, displayedContent)
-                                  }
-                                  className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold transition-colors ${
-                                    isSpeaking
-                                      ? "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
-                                      : "border border-emerald-500/20 bg-emerald-50 text-[#064E3B] hover:bg-emerald-100 dark:border-emerald-400/20 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
-                                  }`}
-                                >
-                                  {isSpeaking ? (
-                                    <>
-                                      <VolumeX className="h-3 w-3 shrink-0" />
-                                      <span>{tChat.chat.stopReading}</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Volume2 className="h-3 w-3 shrink-0" />
-                                      <span>{tChat.chat.readAloud}</span>
-                                    </>
-                                  )}
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setShareTarget({
-                                      id: msg.id,
-                                      title: activeSessionTitle,
-                                      messages: [msg],
-                                    })
-                                  }
-                                  aria-label={tChat.chat.shareReply}
-                                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#111C26] dark:text-slate-200 dark:hover:bg-white/10"
-                                >
-                                  <Share2 className="h-3 w-3 shrink-0" />
-                                  <span className="hidden sm:inline">{tChat.chat.shareReply}</span>
-                                </button>
-                              </div>
-                            </div>
-                          </>
-                        )}
-                      </div>
-
-                      {isUser && (
-                        <UserAvatar
-                          name={displayName}
-                          email={authUser?.email}
-                          avatarUrl={avatarUrl}
-                          size="sm"
-                        />
-                      )}
-                    </div>
-
-                    {showFollowUps && !sending && (
-                      <div className="sm:pl-11">
-                        <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                          {tChat.chat.followUpsTitle}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {followUpChips.map((chip) => (
-                            <button
-                              key={chip}
-                              type="button"
-                              onClick={() => sendMessage(chip)}
-                              className="rounded-2xl border border-emerald-950/12 bg-white/90 px-3.5 py-2 text-left text-xs font-semibold leading-snug text-[#064E3B] transition-colors hover:border-emerald-500/40 hover:bg-emerald-50 active:scale-[0.98] dark:border-white/[0.12] dark:bg-[#182633] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
-                            >
-                              {chip}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                    msg={msg}
+                    displayedContent={displayedContent}
+                    isSpeaking={isSpeaking}
+                    isCopied={isCopied}
+                    showFollowUps={showFollowUps}
+                    sending={sending}
+                    followUpChips={followUpChips}
+                    geminiAiLabel={tChat.chat.geminiAi}
+                    copyLabel={tChat.chat.copyAnswer}
+                    readAloudLabel={tChat.chat.readAloud}
+                    stopReadingLabel={tChat.chat.stopReading}
+                    shareReplyLabel={tChat.chat.shareReply}
+                    followUpsTitle={tChat.chat.followUpsTitle}
+                    displayName={displayName}
+                    email={authUser?.email}
+                    avatarUrl={avatarUrl}
+                    onCopy={handleCopyBubble}
+                    onToggleSpeak={toggleSpeak}
+                    onShare={handleShareBubble}
+                    onSendFollowUp={sendMessage}
+                  />
                 );
               })
             )}
@@ -1730,56 +1914,19 @@ export function AgronomistChatView() {
             </div>
           )}
 
-          {/* Clean Single-Line Minimal Ask Bar Composer */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendMessage(chatDraft);
-            }}
-            className="shrink-0 border-t border-slate-200/80 bg-white/90 px-3 py-2.5 dark:border-white/[0.08] dark:bg-[#111C26]/95 sm:px-5 sm:py-3"
-          >
-            <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-2xl border border-slate-200/90 bg-[var(--input-bg)] px-3 py-2 shadow-sm dark:border-white/[0.14]">
-              <button
-                type="button"
-                onClick={toggleVoiceInput}
-                aria-label={tChat.chat.speakQuery}
-                title={listening ? tChat.chat.listening : tChat.chat.speakQuery}
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
-                  listening
-                    ? "animate-pulse bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
-                    : "text-[#064E3B] hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-white/10"
-                }`}
-              >
-                {listening ? (
-                  <MicOff className="h-4 w-4" />
-                ) : (
-                  <Mic className="h-4 w-4" />
-                )}
-              </button>
-
-              <textarea
-                ref={textareaRef}
-                rows={1}
-                value={chatDraft}
-                onChange={handleTextareaChange}
-                onKeyDown={handleComposerKeyDown}
-                placeholder={
-                  listening ? tChat.chat.listening : tChat.chat.placeholder
-                }
-                className="max-h-28 min-h-[36px] min-w-0 flex-1 resize-none overflow-y-hidden bg-transparent py-1.5 text-[15px] font-medium leading-snug text-[var(--input-text)] placeholder:text-slate-400 outline-none focus:outline-none dark:placeholder:text-slate-500"
-              />
-
-              <button
-                type="submit"
-                disabled={!chatDraft.trim() || sending}
-                aria-label={tChat.chat.send}
-                title={tChat.chat.send}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-[#064E3B] to-teal-700 text-white shadow-sm transition-transform duration-150 hover:opacity-95 active:scale-[0.97] disabled:opacity-45 dark:from-emerald-600 dark:to-teal-600"
-              >
-                <Send className="h-4 w-4" />
-              </button>
-            </div>
-          </form>
+          {/* Isolated Single-Line Minimal Ask Bar Composer */}
+          <CopilotComposer
+            draftSeed={chatDraft}
+            sending={sending}
+            speechLang={LANGUAGE_LABELS[chatLanguage].speechLang}
+            speakQueryLabel={tChat.chat.speakQuery}
+            listeningLabel={tChat.chat.listening}
+            placeholderLabel={tChat.chat.placeholder}
+            sendLabel={tChat.chat.send}
+            voiceNotSupportedLabel={tChat.chat.voiceNotSupported}
+            onSend={sendMessage}
+            onVoiceNotice={setVoiceNotice}
+          />
         </section>
       </div>
 

@@ -3,6 +3,7 @@
 import React, {
   memo,
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -387,6 +388,8 @@ export const SuggestionsView = memo(function SuggestionsView() {
   const [rateLookupLoading, setRateLookupLoading] = useState(false);
   const [recentCrops, setRecentCrops] = useState<StoredRecentCrop[]>([]);
   const [cropSearchQuery, setCropSearchQuery] = useState("");
+  const deferredCropSearch = useDeferredValue(cropSearchQuery);
+  const [showAllOtherLocations, setShowAllOtherLocations] = useState(false);
   const [comboOpen, setComboOpen] = useState(false);
   const [comboRect, setComboRect] = useState<{
     top: number;
@@ -683,7 +686,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
   ]);
 
   const filteredComboOptions = useMemo(() => {
-    const q = cropSearchQuery.trim().toLowerCase();
+    const q = deferredCropSearch.trim().toLowerCase();
     if (!q) return cropOptions;
     return cropOptions.filter(
       (opt) =>
@@ -691,16 +694,16 @@ export const SuggestionsView = memo(function SuggestionsView() {
         opt.label.toLowerCase().includes(q) ||
         opt.profile.matchKeywords.some((kw) => kw.includes(q))
     );
-  }, [cropOptions, cropSearchQuery]);
+  }, [cropOptions, deferredCropSearch]);
 
   const showAddCustomOption = useMemo(() => {
-    const q = cropSearchQuery.trim();
+    const q = deferredCropSearch.trim();
     if (q.length < 2) return false;
     const lower = q.toLowerCase();
     return !cropOptions.some(
       (opt) => opt.id === lower || opt.label.toLowerCase() === lower
     );
-  }, [cropOptions, cropSearchQuery]);
+  }, [cropOptions, deferredCropSearch]);
 
   const activeOption = useMemo(
     () =>
@@ -1943,7 +1946,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
 
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                       {otherLocationsSorted
-                        .slice(0, 9)
+                        .slice(0, showAllOtherLocations ? 24 : 9)
                         .map(
                           ({
                             record: m,
@@ -1956,7 +1959,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
                           }) => (
                         <div
                           key={`${m.id}-${m.variety}`}
-                          className="flex flex-col justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-white/90 p-3 dark:border-white/[0.12] dark:bg-[#111820]"
+                          className="flex flex-col justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-white/90 p-3 [content-visibility:auto] [contain-intrinsic-size:auto_132px] dark:border-white/[0.12] dark:bg-[#111820]"
                         >
                           <div>
                             <div className="flex items-start justify-between gap-2">
@@ -2082,6 +2085,19 @@ export const SuggestionsView = memo(function SuggestionsView() {
                         </div>
                       ))}
                     </div>
+                    {!showAllOtherLocations && otherLocationsSorted.length > 9 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllOtherLocations(true)}
+                        className="mt-2.5 inline-flex min-h-[36px] w-full items-center justify-center rounded-xl border border-emerald-950/12 bg-white/90 px-4 py-1.5 text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-emerald-300 dark:hover:bg-white/[0.08]"
+                      >
+                        {language === "hi"
+                          ? `और ${Math.min(24, otherLocationsSorted.length) - 9} मंडी देखें`
+                          : language === "bn"
+                            ? `আরও ${Math.min(24, otherLocationsSorted.length) - 9}টি বাজার দেখুন`
+                            : `Show ${Math.min(24, otherLocationsSorted.length) - 9} more markets`}
+                      </button>
+                    )}
                   </div>
                 )}
 

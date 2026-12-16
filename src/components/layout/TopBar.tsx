@@ -93,7 +93,7 @@ export function TopBar() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-emerald-950/10 bg-white/95 shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.5)] transition-colors duration-200 md:bg-white/68 md:backdrop-blur-xl md:backdrop-saturate-[160%] dark:border-white/10 dark:bg-[#0D131A]/95 dark:shadow-none md:dark:bg-slate-950/65">
+      <header className="sticky top-0 z-30 border-b border-emerald-950/10 bg-white/95 shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.5)] transition-colors duration-200 md:bg-white/95 dark:border-white/10 dark:bg-[#0D131A]/96 dark:shadow-none md:dark:bg-[#0D131A]/96">
         {/* Compact Native Mobile Top App Bar (< md, sticky h-14) */}
         <div className="flex h-14 items-center justify-between gap-2 px-3 md:hidden">
           <div className="flex min-w-0 flex-1 items-center gap-2">

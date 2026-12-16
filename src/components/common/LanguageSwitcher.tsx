@@ -76,7 +76,7 @@ export function LanguageSwitcher({
         {menuOpen && (
           <div
             role="menu"
-            className="absolute right-0 top-11 z-50 w-36 overflow-hidden rounded-2xl border border-emerald-950/15 bg-white/95 p-1 shadow-xl backdrop-blur-xl dark:border-white/15 dark:bg-[#111820]/98"
+            className="absolute right-0 top-11 z-50 w-36 overflow-hidden rounded-2xl border border-emerald-950/15 bg-white/98 p-1 shadow-xl dark:border-white/15 dark:bg-[#111820]/98"
           >
             {(Object.keys(LANGUAGE_LABELS) as Language[]).map((langKey) => {
               const active = language === langKey;

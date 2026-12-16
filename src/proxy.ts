@@ -12,47 +12,63 @@ import {
 } from "@/lib/sessionGuard";
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/config";
 
-const PUBLIC_AUTH_ROUTES = ["/login", "/signup", "/auth/callback"];
-const PUBLIC_PASSTHROUGH_PREFIXES = [
+const PUBLIC_AUTH_ROUTES = [
   "/login",
   "/signup",
   "/auth/callback",
-  "/api/auth/login",
-  "/api/auth/logout",
-  "/api/auth/session-init",
-  "/api/auth/session-check",
-  "/api/status",
-  "/_next/",
-  "/favicon.ico",
-  "/manifest.json",
-  "/manifest.webmanifest",
-  "/icon.svg",
-  "/robots.txt",
-  "/sitemap.xml",
+  "/forgot-password",
 ];
+const STATIC_ASSET_EXT_RE =
+  /\.(svg|png|jpg|jpeg|gif|ico|webp|woff2?|css|js|map)$/i;
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  const isPublicAuthRoute = PUBLIC_AUTH_ROUTES.some((route) =>
-    pathname.startsWith(route)
-  );
-  const isPublicPassthrough = PUBLIC_PASSTHROUGH_PREFIXES.some((prefix) =>
-    pathname.startsWith(prefix)
-  );
-  const isApiRoute = pathname.startsWith("/api");
-  const isHttps = isRequestHttps(request);
-  const cookieNames = request.cookies.getAll().map((c) => c.name);
 
-  // Immediately pass through public auth pages, auth APIs, Next internals, and web manifests with zero auth checks
-  if (isPublicPassthrough) {
-    if (pathname.startsWith("/_next/")) {
-      return NextResponse.next({ request });
-    }
+  // Immediate passthrough for Next internals, manifests, and all static assets (0ms, zero auth overhead)
+  if (
+    pathname.startsWith("/_next/") ||
+    pathname === "/manifest.json" ||
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/favicon.ico" ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml" ||
+    STATIC_ASSET_EXT_RE.test(pathname)
+  ) {
+    return NextResponse.next({ request });
+  }
+
+  const isHttps = isRequestHttps(request);
+
+  // Immediate passthrough for auth endpoints and health status (zero Supabase client instantiation)
+  if (pathname.startsWith("/api/auth/") || pathname === "/api/status") {
     return applySecurityHeaders(NextResponse.next({ request }), isHttps);
   }
 
+  const isPublicAuthRoute = PUBLIC_AUTH_ROUTES.some((route) =>
+    pathname.startsWith(route)
+  );
+  const cookieNames = request.cookies.getAll().map((c) => c.name);
+
+  if (isPublicAuthRoute) {
+    const authPageRes = NextResponse.next({ request });
+    // Anti-loop rule: when arriving on /login with a status or reason banner param, clear cookies without Supabase calls
+    const loginStatus = request.nextUrl.searchParams.get("status");
+    const loginReason = request.nextUrl.searchParams.get("reason");
+    const isLoggedOutParam =
+      request.nextUrl.searchParams.get("loggedOut") === "1";
+    if (
+      pathname === "/login" &&
+      (isLoggedOutParam || Boolean(loginStatus) || Boolean(loginReason))
+    ) {
+      clearAllAuthCookies(authPageRes, cookieNames, isHttps);
+    }
+    return applySecurityHeaders(authPageRes, isHttps);
+  }
+
+  const isApiRoute = pathname.startsWith("/api");
+
   if (!isSupabaseConfigured()) {
-    if (!isPublicAuthRoute && !isApiRoute) {
+    if (!isApiRoute) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = "/login";
       loginUrl.searchParams.set("error", "supabase_not_configured");
@@ -85,18 +101,6 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-
-  // Anti-loop rule: when arriving on /login with a status or reason banner param, clear cookies & stay cleanly on /login
-  const loginStatus = request.nextUrl.searchParams.get("status");
-  const loginReason = request.nextUrl.searchParams.get("reason");
-  const isLoggedOutParam = request.nextUrl.searchParams.get("loggedOut") === "1";
-  if (
-    pathname === "/login" &&
-    (isLoggedOutParam || Boolean(loginStatus) || Boolean(loginReason))
-  ) {
-    clearAllAuthCookies(supabaseResponse, cookieNames, isHttps);
-    return applySecurityHeaders(supabaseResponse, isHttps);
-  }
 
   const sessionResult = await verifyServerSession(supabase, request.cookies);
 

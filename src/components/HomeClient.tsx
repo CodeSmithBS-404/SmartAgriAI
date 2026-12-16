@@ -102,7 +102,7 @@ export function HomeClient({ initialUser }: { initialUser: AuthUser }) {
 
   return (
     <div
-      className={`transition-opacity duration-[300ms] ease-[var(--ease-buttery)] ${
+      className={`transition-opacity duration-[280ms] ease-[var(--ease-buttery)] ${
         isBootReady ? "opacity-100" : "opacity-0"
       }`}
     >

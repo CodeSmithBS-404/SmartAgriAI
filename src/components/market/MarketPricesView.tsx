@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Area,
@@ -126,6 +126,8 @@ export function MarketPricesView() {
   const [transportPerQtl, setTransportPerQtl] = useState<number>(80);
   const [mandiFeePct, setMandiFeePct] = useState<number>(2);
   const [sortMode, setSortMode] = useState<MandiSortMode>("best");
+  const deferredSortMode = useDeferredValue(sortMode);
+  const [showAllRows, setShowAllRows] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -253,10 +255,15 @@ export function MarketPricesView() {
       rankMandiRecords(records, {
         userLat: location.lat,
         userLon: location.lon,
-        sortMode,
+        sortMode: deferredSortMode,
         getNetQtl: (rec) => calcNetQtl(rec.modalPrice),
       }),
-    [records, location.lat, location.lon, sortMode, calcNetQtl]
+    [records, location.lat, location.lon, deferredSortMode, calcNetQtl]
+  );
+
+  const visibleRankedRecords = useMemo(
+    () => (showAllRows ? rankedRecords : rankedRecords.slice(0, 24)),
+    [rankedRecords, showAllRows]
   );
 
   const formatPriceValue = (qtlPrice: number) =>
@@ -1039,7 +1046,7 @@ export function MarketPricesView() {
               <div className="mt-4">
                 {/* Mobile Stacked Market Cards (< md) */}
                 <div className="space-y-2.5 md:hidden">
-                  {rankedRecords.map(({ record: rec, distanceKm, badge }) => {
+                  {visibleRankedRecords.map(({ record: rec, distanceKm, badge }) => {
                     const active = selectedRecord?.id === rec.id;
                     const netQtl = calcNetQtl(rec.modalPrice);
                     return (
@@ -1127,6 +1134,19 @@ export function MarketPricesView() {
                       {t.market.noRecordsSuffix}
                     </div>
                   )}
+                  {!showAllRows && rankedRecords.length > visibleRankedRecords.length && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllRows(true)}
+                      className="mt-2 inline-flex min-h-[40px] w-full items-center justify-center rounded-xl border border-emerald-950/12 bg-white/90 px-4 py-2 text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-emerald-300 dark:hover:bg-white/[0.08]"
+                    >
+                      {language === "hi"
+                        ? `और ${rankedRecords.length - visibleRankedRecords.length} मंडी दिखाएं`
+                        : language === "bn"
+                          ? `আরও ${rankedRecords.length - visibleRankedRecords.length}টি মান্ডি দেখুন`
+                          : `Show ${rankedRecords.length - visibleRankedRecords.length} more mandis`}
+                    </button>
+                  )}
                 </div>
 
                 {/* Desktop Table (md+) */}
@@ -1150,7 +1170,7 @@ export function MarketPricesView() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {rankedRecords.map(({ record: rec, distanceKm, badge }) => {
+                    {visibleRankedRecords.map(({ record: rec, distanceKm, badge }) => {
                       const active = selectedRecord?.id === rec.id;
                       const netQtl = calcNetQtl(rec.modalPrice);
                       return (
@@ -1246,6 +1266,21 @@ export function MarketPricesView() {
                     )}
                   </tbody>
                 </table>
+                {!showAllRows && rankedRecords.length > visibleRankedRecords.length && (
+                  <div className="mt-3 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => setShowAllRows(true)}
+                      className="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-emerald-950/12 bg-white/90 px-5 py-1.5 text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-emerald-300 dark:hover:bg-white/[0.08]"
+                    >
+                      {language === "hi"
+                        ? `और ${rankedRecords.length - visibleRankedRecords.length} मंडी दिखाएं`
+                        : language === "bn"
+                          ? `আরও ${rankedRecords.length - visibleRankedRecords.length}টি মান্ডি দেখুন`
+                          : `Show ${rankedRecords.length - visibleRankedRecords.length} more mandis`}
+                    </button>
+                  </div>
+                )}
                 </div>
               </div>
             )}
