@@ -579,6 +579,18 @@ export interface Translations {
     calcSprayDosageBtn: string;
     logCostKhataBtn: string;
     costLoggedKhataToast: string;
+    analyzeLeafNowBtn: string;
+    partRoot: string;
+    hintBrinjal: string;
+    spreadRiskLabel: string;
+    riskLow: string;
+    riskElevated: string;
+    riskUrgent: string;
+    rescanReminder: string;
+    sortNewest: string;
+    sortRisk: string;
+    runAiDiagnosisArrow: string;
+    compareBeforeAfter: string;
   };
   advisor: {
     title: string;
@@ -1766,6 +1778,18 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       calcSprayDosageBtn: "Spray Dosage Calculator",
       logCostKhataBtn: "Log Cost to Khata",
       costLoggedKhataToast: "Treatment estimate added to Farm Khata",
+      analyzeLeafNowBtn: "Analyze Leaf Now",
+      partRoot: "Root",
+      hintBrinjal: "Brinjal",
+      spreadRiskLabel: "Spread Risk Score",
+      riskLow: "Low Risk",
+      riskElevated: "Elevated Risk",
+      riskUrgent: "Urgent Action",
+      rescanReminder: "Re-scan on {date} to verify recovery",
+      sortNewest: "Newest",
+      sortRisk: "Highest Risk",
+      runAiDiagnosisArrow: "Run AI Diagnosis →",
+      compareBeforeAfter: "Compare Before & After",
     },
     advisor: {
       title: "Precision Crop, Soil & Fertilizer Advisor",
@@ -2991,6 +3015,18 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       calcSprayDosageBtn: "छिड़काव मात्रा कैलकुलेटर",
       logCostKhataBtn: "खर्च खाता में जोड़ें",
       costLoggedKhataToast: "उपचार खर्च फ़ार्म खाता में सहेजा गया",
+      analyzeLeafNowBtn: "अभी पत्ती जांचें",
+      partRoot: "जड़",
+      hintBrinjal: "बैंगन",
+      spreadRiskLabel: "फैलाव जोखिम स्कोर",
+      riskLow: "कम जोखिम",
+      riskElevated: "बढ़ा हुआ जोखिम",
+      riskUrgent: "तुरंत कार्रवाई",
+      rescanReminder: "सुधार की पुष्टि के लिए {date} को फिर स्कैन करें",
+      sortNewest: "नवीनतम",
+      sortRisk: "उच्च जोखिम",
+      runAiDiagnosisArrow: "AI जांच चलाएं →",
+      compareBeforeAfter: "पहले व बाद की तुलना",
     },
     advisor: {
       title: "सटीक फसल, मिट्टी और उर्वरक सलाहकार",
@@ -4215,6 +4251,18 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       calcSprayDosageBtn: "স্প্রে মাত্রা ক্যালকুলেটর",
       logCostKhataBtn: "খরচ খাতায় যোগ করুন",
       costLoggedKhataToast: "চিকিৎসা খরচ ফার্ম খাতায় যোগ হয়েছে",
+      analyzeLeafNowBtn: "এখনই পাতা পরীক্ষা করুন",
+      partRoot: "শিকড়",
+      hintBrinjal: "বেগুন",
+      spreadRiskLabel: "ছড়ানোর ঝুঁকি স্কোর",
+      riskLow: "কম ঝুঁকি",
+      riskElevated: "বাড়তি ঝুঁকি",
+      riskUrgent: "জরুরি ব্যবস্থা",
+      rescanReminder: "সুস্থতা যাচাই করতে {date} তারিখে আবার স্ক্যান করুন",
+      sortNewest: "সর্বশেষ",
+      sortRisk: "সর্বোচ্চ ঝুঁকি",
+      runAiDiagnosisArrow: "AI পরীক্ষা চালান →",
+      compareBeforeAfter: "আগে ও পরে তুলনা",
     },
     advisor: {
       title: "নির্ভুল ফসল, মাটি ও সার পরামর্শদাতা",

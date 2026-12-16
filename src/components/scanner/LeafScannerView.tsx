@@ -19,6 +19,7 @@ import {
   Cloud,
   Copy,
   FileImage,
+  GitCompare,
   Globe,
   HardDrive,
   ImagePlus,
@@ -67,19 +68,27 @@ function useIsClient(): boolean {
 }
 
 type ClarityStatus = "good" | "lowLight" | "blurry";
-type CropHintId = "auto" | "rice" | "potato" | "tomato" | "wheat" | "mustard";
-type AffectedPartId = "leaf" | "stem" | "fruit";
+type CropHintId =
+  | "auto"
+  | "rice"
+  | "potato"
+  | "wheat"
+  | "mustard"
+  | "tomato"
+  | "brinjal";
+type AffectedPartId = "leaf" | "stem" | "fruit" | "root";
 
 const CROP_HINT_IDS: CropHintId[] = [
   "auto",
   "rice",
   "potato",
-  "tomato",
   "wheat",
   "mustard",
+  "tomato",
+  "brinjal",
 ];
 
-const AFFECTED_PART_IDS: AffectedPartId[] = ["leaf", "stem", "fruit"];
+const AFFECTED_PART_IDS: AffectedPartId[] = ["leaf", "stem", "fruit", "root"];
 
 const LIQUID_GLASS_PILL =
   "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-white/25 dark:bg-slate-900/45 px-5 py-3 text-xs font-bold text-[#064E3B] dark:text-emerald-200 backdrop-blur-md border border-white/40 dark:border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-inset ring-white/30 dark:ring-white/10 hover:bg-white/45 dark:hover:bg-slate-900/65 active:scale-[0.97] transition-[background-color,border-color,transform] sm:text-sm";
@@ -94,6 +103,8 @@ export function LeafScannerView() {
   const {
     t,
     language,
+    location,
+    weather,
     inspectedScan,
     setInspectedScan,
     savedScans,
@@ -120,6 +131,7 @@ export function LeafScannerView() {
     null
   );
   const [copiedShare, setCopiedShare] = useState(false);
+  const [compareModalOpen, setCompareModalOpen] = useState(false);
 
   const [previewUrl, setPreviewUrl] = useState<string | null>(
     () => inspectedScan?.imageDataUrl ?? inspectedScan?.thumbnailUrl ?? null
@@ -166,9 +178,11 @@ export function LeafScannerView() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const nativeCameraInputRef = useRef<HTMLInputElement>(null);
+  const diagnoseBtnRef = useRef<HTMLButtonElement>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
   const reportSectionRef = useRef<HTMLElement | null>(null);
+  const rightResultsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (startNewScanSignal === 0) return;
@@ -351,6 +365,14 @@ export function LeafScannerView() {
             setPreviewUrl(prepared.analysisDataUrl);
             setCompressedSizeLabel(formatBytesCompact(prepared.compressedBytes));
           }
+          if (typeof window !== "undefined" && window.innerWidth < 1024) {
+            window.requestAnimationFrame(() => {
+              diagnoseBtnRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "nearest",
+              });
+            });
+          }
         });
       }
     };
@@ -362,35 +384,53 @@ export function LeafScannerView() {
     setScanStepIndex(0);
     setAnalyzing(true);
     setErrorMsg(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 25000);
+
     try {
       const prepared = await prepareLeafImages(targetUrl);
       if (!prepared || !prepared.analysisBase64) {
         throw new Error(t.scanner.compressError);
       }
 
-      // Check final compressed payload size cleanly before sending
       const approxBytes = Math.ceil(prepared.analysisBase64.length * 0.75);
       if (approxBytes > 3.5 * 1024 * 1024) {
         throw new Error(t.scanner.imageTooLargeError);
       }
 
+      setPreviewUrl(prepared.analysisDataUrl);
+      setCompressedSizeLabel(formatBytesCompact(prepared.compressedBytes));
+
       const cropHintText =
         cropHint === "auto"
-          ? undefined
-          : t.cropStage[`crop_${cropHint}`];
+          ? "Auto-Detect"
+          : cropHint === "brinjal"
+            ? t.scanner.hintBrinjal
+            : t.cropStage[`crop_${cropHint}`];
 
-      const res = await fetch("/api/leaf-scan", {
+      const locationText = [location.city, location.state]
+        .filter(Boolean)
+        .join(", ");
+      const weatherSummary = weather
+        ? `${Math.round(weather.currentTemp)}°C, ${Math.round(weather.rainRiskPercent)}% rain, ${Math.round(weather.windKmh)} km/h wind, ${Math.round(weather.humidity)}% humidity`
+        : undefined;
+
+      const res = await fetch("/api/diagnose", {
         method: "POST",
+        credentials: "include",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          imageBase64: prepared.analysisBase64,
           imageDataUrl: prepared.analysisDataUrl,
           thumbnailDataUrl: prepared.thumbnailDataUrl,
-          rasterBase64: prepared.analysisBase64,
           clarityStatus: clarityStatus || undefined,
           mimeType: "image/jpeg",
           language: getTargetLanguageLabel(language),
           cropHint: cropHintText,
           affectedPart,
+          location: locationText || undefined,
+          weatherSummary,
         }),
       });
 
@@ -407,8 +447,8 @@ export function LeafScannerView() {
         });
         throw new Error(
           res.status >= 500
-            ? "AI servers are briefly busy—please click Retry"
-            : "Unexpected server response while analyzing image. Please retry."
+            ? "AI servers are briefly busy—please click Retry Diagnosis"
+            : `Unexpected server response (${res.status}) while analyzing image. Please retry.`
         );
       }
 
@@ -428,11 +468,15 @@ export function LeafScannerView() {
           cloudError?: string;
         };
       } catch {
-        throw new Error("Received an unreadable response from the server. Please retry.");
+        throw new Error(
+          "Received an unreadable response from the server. Please retry."
+        );
       }
 
       if (!res.ok || !data) {
-        throw new Error(data?.error || "Leaf diagnosis request failed.");
+        throw new Error(
+          data?.error || `Leaf diagnosis failed (${res.status}). Please retry.`
+        );
       }
 
       const permanentImage =
@@ -458,43 +502,41 @@ export function LeafScannerView() {
 
       if (typeof window !== "undefined") {
         window.requestAnimationFrame(() => {
-          reportSectionRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          });
+          const targetEl =
+            window.innerWidth < 1024
+              ? rightResultsRef.current ?? reportSectionRef.current
+              : reportSectionRef.current;
+          targetEl?.scrollIntoView({ behavior: "smooth", block: "start" });
         });
       }
 
       if (finalReport.isPlant) {
-        // Immediately mirror into AppContext & IndexedDB so Scan History updates reliably
+        // Save immediately into AppContext/IndexedDB and sync Cloudinary + Supabase in background
         recordCompletedScan(finalReport);
-
-        if (finalReport.savedToHistory || data.savedToCloud) {
-          showToast(t.scanner.scanSavedToast, "success");
-          void refreshScans(true);
-        } else {
-          const clientSaved = await saveScan(finalReport);
-          if (clientSaved) {
+        void saveScan(finalReport).then((saved) => {
+          if (saved) {
             showToast(t.scanner.scanSavedToast, "success");
-            void refreshScans(true);
           } else {
             showToast(
               t("scanner.savedLocalFallbackToast", {
-                reason: data.cloudError || data.saveError || "cloud_sync_pending",
+                reason: "cloud_sync_pending",
               }),
               "info"
             );
           }
-        }
+        });
       }
     } catch (err) {
       const msg =
-        err instanceof Error
-          ? err.message
-          : "Unable to analyze image with Gemini Vision.";
+        err instanceof DOMException && err.name === "AbortError"
+          ? "Diagnosis request timed out after 25s. Please tap Retry Diagnosis."
+          : err instanceof Error
+            ? err.message
+            : "Unable to analyze image with Gemini Vision.";
       setErrorMsg(msg);
       showError(msg);
     } finally {
+      window.clearTimeout(timeoutId);
       setAnalyzing(false);
     }
   };
@@ -642,14 +684,21 @@ export function LeafScannerView() {
     const video = videoRef.current;
     if (!video || !video.videoWidth || !video.videoHeight) return;
 
+    const maxDim = 1280;
+    const origW = video.videoWidth;
+    const origH = video.videoHeight;
+    const scale = Math.max(origW, origH) > maxDim ? maxDim / Math.max(origW, origH) : 1;
+    const targetW = Math.max(1, Math.round(origW * scale));
+    const targetH = Math.max(1, Math.round(origH * scale));
+
     const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    canvas.width = targetW;
+    canvas.height = targetH;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const frameUrl = canvas.toDataURL("image/jpeg", 0.92);
+    ctx.drawImage(video, 0, 0, targetW, targetH);
+    const frameUrl = canvas.toDataURL("image/jpeg", 0.82);
     setCapturedCropSquare(false);
     setCapturedPreviewUrl(frameUrl);
   };
@@ -662,54 +711,51 @@ export function LeafScannerView() {
   const handleConfirmCapturedPhoto = () => {
     if (!capturedPreviewUrl) return;
 
-    const finalizeFile = (file: File) => {
-      handleFile(file);
+    const processAndRunDiagnosis = async (sourceDataUrl: string) => {
       closeCameraModal();
+      setErrorMsg(null);
+      setInspectedScan(null);
+      setSelectedSampleId(undefined);
+      setFileBadge("leaf-capture.jpg");
+      setPreviewUrl(sourceDataUrl);
+
+      const [qReport, prepared] = await Promise.all([
+        analyzeLeafImageQuality(sourceDataUrl),
+        prepareLeafImages(sourceDataUrl),
+      ]);
+      setQualityReport(qReport);
+      setClarityStatus(qReport.clarityStatus);
+      const readyUrl = prepared?.analysisDataUrl || sourceDataUrl;
+      if (prepared) {
+        setPreviewUrl(readyUrl);
+        setCompressedSizeLabel(formatBytesCompact(prepared.compressedBytes));
+      }
+      void runDiagnosis(readyUrl);
     };
 
     if (!capturedCropSquare) {
-      fetch(capturedPreviewUrl)
-        .then((r) => r.blob())
-        .then((blob) => {
-          finalizeFile(
-            new File([blob], "leaf-capture.jpg", { type: "image/jpeg" })
-          );
-        })
-        .catch(() => {
-          closeCameraModal();
-        });
+      void processAndRunDiagnosis(capturedPreviewUrl);
       return;
     }
 
     const img = new Image();
     img.onload = () => {
-      const side = Math.min(img.width, img.height);
-      const sx = Math.max(0, Math.floor((img.width - side) / 2));
-      const sy = Math.max(0, Math.floor((img.height - side) / 2));
+      const side = Math.min(img.width, img.height, 1280);
+      const srcSide = Math.min(img.width, img.height);
+      const sx = Math.max(0, Math.floor((img.width - srcSide) / 2));
+      const sy = Math.max(0, Math.floor((img.height - srcSide) / 2));
       const canvas = document.createElement("canvas");
       canvas.width = side;
       canvas.height = side;
       const ctx = canvas.getContext("2d");
       if (!ctx) {
-        closeCameraModal();
+        void processAndRunDiagnosis(capturedPreviewUrl);
         return;
       }
-      ctx.drawImage(img, sx, sy, side, side, 0, 0, side, side);
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) {
-            closeCameraModal();
-            return;
-          }
-          finalizeFile(
-            new File([blob], "leaf-capture.jpg", { type: "image/jpeg" })
-          );
-        },
-        "image/jpeg",
-        0.92
-      );
+      ctx.drawImage(img, sx, sy, srcSide, srcSide, 0, 0, side, side);
+      void processAndRunDiagnosis(canvas.toDataURL("image/jpeg", 0.82));
     };
-    img.onerror = () => closeCameraModal();
+    img.onerror = () => void processAndRunDiagnosis(capturedPreviewUrl);
     img.src = capturedPreviewUrl;
   };
 
@@ -1021,12 +1067,6 @@ export function LeafScannerView() {
           </div>
 
           <div className="relative flex-1 space-y-5 overflow-hidden p-4 sm:p-5">
-            {analyzing && (
-              <AgriRippleLoader
-                variant="contained"
-                caption={scanSteps[scanStepIndex]}
-              />
-            )}
             {scansError && (
               <div
                 role="alert"
@@ -1096,32 +1136,27 @@ export function LeafScannerView() {
                   </div>
                 </div>
 
-                {farmTrend.latestScan && farmTrend.previousComparableScan && !report && (
+                {farmTrend.latestScan && farmTrend.previousComparableScan && (
                   <button
                     type="button"
-                    onClick={() => handleSelectSavedScan(farmTrend.latestScan!)}
+                    onClick={() => setCompareModalOpen(true)}
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-600/25 bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#064E3B] shadow-xs transition-colors hover:bg-emerald-50 dark:border-white/15 dark:bg-[#111820] dark:text-emerald-300"
                   >
-                    <span>{t.scanner.compareLastScan}</span>
+                    <GitCompare className="h-3.5 w-3.5" />
+                    <span>{t.scanner.compareBeforeAfter}</span>
                   </button>
                 )}
               </div>
             )}
 
-            {report && !analyzing ? (
-              <DiagnosisReportCard
-                report={report}
-                onTryAnotherPhoto={handleTryAnotherPhoto}
-                onRetryAnalysis={() => void runDiagnosis(previewUrl)}
-                onResetScanner={handleRemoveImage}
-                onTranslated={(translated) => {
-                  setReport(translated);
-                  setInspectedScan(translated);
-                }}
-              />
-            ) : (
-              <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-                <div className="min-w-0 xl:col-span-7">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                <div
+                  className={`min-w-0 space-y-4 lg:col-span-5 ${
+                    report || analyzing || errorMsg
+                      ? "order-2 lg:order-1"
+                      : "order-1"
+                  }`}
+                >
                   {/* Camera-First Mobile Capture + Desktop Drag-and-Drop Zone */}
                   <div
                     onDragOver={(e) => {
@@ -1375,6 +1410,7 @@ export function LeafScannerView() {
 
                     <div className="mt-2.5">
                       <button
+                        ref={diagnoseBtnRef}
                         type="button"
                         disabled={!previewUrl || analyzing}
                         onClick={() => void runDiagnosis(previewUrl)}
@@ -1389,7 +1425,11 @@ export function LeafScannerView() {
                             }`}
                           />
                         )}
-                        <span>{analyzing ? t.scanner.analyzing : t.scanner.analyzeBtn}</span>
+                        <span>
+                          {analyzing
+                            ? t.scanner.analyzing
+                            : t.scanner.runAiDiagnosisArrow}
+                        </span>
                       </button>
                     </div>
 
@@ -1405,7 +1445,9 @@ export function LeafScannerView() {
                             const label =
                               cid === "auto"
                                 ? t.scanner.hintAuto
-                                : t.cropStage[`crop_${cid}`];
+                                : cid === "brinjal"
+                                  ? t.scanner.hintBrinjal
+                                  : t.cropStage[`crop_${cid}`];
                             return (
                               <button
                                 key={cid}
@@ -1436,7 +1478,9 @@ export function LeafScannerView() {
                                 ? t.scanner.partLeaf
                                 : pid === "stem"
                                   ? t.scanner.partStem
-                                  : t.scanner.partFruit;
+                                  : pid === "fruit"
+                                    ? t.scanner.partFruit
+                                    : t.scanner.partRoot;
                             return (
                               <button
                                 key={pid}
@@ -1479,22 +1523,6 @@ export function LeafScannerView() {
                       </div>
                     )}
                   </div>
-                </div>
-
-                {/* Right Column inside Capture View: Ready State + Sample Presets */}
-                <div className="min-w-0 space-y-4 xl:col-span-5">
-                  <div className="relative overflow-hidden rounded-3xl border border-dashed border-emerald-900/15 bg-slate-50/75 p-5 text-center dark:border-white/[0.14] dark:bg-[#1A2430]/75">
-                    <LeafSproutFlourish className="absolute -bottom-3 -right-3 h-28 w-28 text-emerald-700 opacity-10 dark:text-emerald-400 dark:opacity-10" />
-                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/12 text-[#064E3B] dark:bg-emerald-500/20 dark:text-emerald-300">
-                      <ScanLine className="h-6 w-6 text-[#10B981]" />
-                    </div>
-                    <h2 className="mt-3 text-base font-extrabold text-slate-900 dark:text-slate-50">
-                      {t.scanner.emptyStateTitle}
-                    </h2>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                      {t.scanner.emptyStateDesc}
-                    </p>
-                  </div>
 
                   {/* Sample Leaf Inputs */}
                   <div className="rounded-3xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-white/[0.12] dark:bg-[#1A2430]">
@@ -1502,7 +1530,7 @@ export function LeafScannerView() {
                       <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
                       {t.scanner.sampleLeavesTitle}
                     </h2>
-                    <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3 xl:grid-cols-1">
+                    <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:grid-cols-1">
                       {SAMPLE_LEAF_PRESETS.map((preset) => {
                         const isSelected = selectedSampleId === preset.id;
                         const localizedSample =
@@ -1551,8 +1579,85 @@ export function LeafScannerView() {
                     </div>
                   </div>
                 </div>
+
+                {/* Right Column: Contained Loader, Error Card, or Live AI Diagnosis Report */}
+                <div
+                  ref={rightResultsRef}
+                  className={`relative min-w-0 overflow-hidden rounded-3xl lg:col-span-7 ${
+                    report || analyzing || errorMsg
+                      ? "order-1 lg:order-2"
+                      : "order-2"
+                  }`}
+                >
+                  {analyzing && (
+                    <AgriRippleLoader
+                      variant="contained"
+                      caption={scanSteps[scanStepIndex]}
+                    />
+                  )}
+
+                  {errorMsg && !analyzing ? (
+                    <div
+                      role="alert"
+                      className="flex h-full min-h-[280px] flex-col items-center justify-center rounded-3xl border border-rose-300/80 bg-rose-50/90 p-6 text-center dark:border-rose-500/30 dark:bg-rose-950/40"
+                    >
+                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-300">
+                        <AlertCircle className="h-6 w-6" />
+                      </div>
+                      <h2 className="mt-3 text-base font-extrabold text-rose-950 dark:text-rose-100">
+                        Diagnosis Error
+                      </h2>
+                      <p className="mt-1.5 max-w-md text-xs leading-relaxed text-rose-800 dark:text-rose-200 sm:text-sm">
+                        {errorMsg}
+                      </p>
+                      <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+                        {previewUrl && (
+                          <button
+                            type="button"
+                            onClick={() => void runDiagnosis(previewUrl)}
+                            className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#064E3B] px-5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#043b2d] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                          >
+                            <RefreshCw className="h-4 w-4" />
+                            <span>{t.common.retry}</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleTryAnotherPhoto}
+                          className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-rose-300 bg-white px-5 py-2 text-xs font-bold text-rose-900 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-[#111820] dark:text-rose-200"
+                        >
+                          <ImagePlus className="h-4 w-4" />
+                          <span>{t.scanner.tryAnotherPhoto}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : report ? (
+                    <DiagnosisReportCard
+                      report={report}
+                      onTryAnotherPhoto={handleTryAnotherPhoto}
+                      onRetryAnalysis={() => void runDiagnosis(previewUrl)}
+                      onResetScanner={handleRemoveImage}
+                      onTranslated={(translated) => {
+                        setReport(translated);
+                        setInspectedScan(translated);
+                      }}
+                    />
+                  ) : (
+                    <div className="relative flex h-full min-h-[340px] flex-col items-center justify-center overflow-hidden rounded-3xl border border-dashed border-emerald-900/15 bg-slate-50/75 p-6 text-center dark:border-white/[0.14] dark:bg-[#1A2430]/75">
+                      <LeafSproutFlourish className="absolute -bottom-3 -right-3 h-32 w-32 text-emerald-700 opacity-10 dark:text-emerald-400 dark:opacity-10" />
+                      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/12 text-[#064E3B] dark:bg-emerald-500/20 dark:text-emerald-300">
+                        <ScanLine className="h-7 w-7 text-[#10B981]" />
+                      </div>
+                      <h2 className="mt-3 text-base font-extrabold text-slate-900 dark:text-slate-50 sm:text-lg">
+                        {t.scanner.emptyStateTitle}
+                      </h2>
+                      <p className="mt-1.5 max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-300 sm:text-sm">
+                        {t.scanner.emptyStateDesc}
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
           </div>
         </section>
       </div>
@@ -1642,6 +1747,90 @@ export function LeafScannerView() {
           document.body
         )}
 
+      {/* Before & After Comparison Modal */}
+      {isClient &&
+        compareModalOpen &&
+        farmTrend.latestScan &&
+        farmTrend.previousComparableScan &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.scanner.compareBeforeAfter}
+            onClick={() => setCompareModalOpen(false)}
+            className="fixed inset-0 z-[95] flex items-end justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="animate-glass-modal w-full max-w-2xl rounded-t-[28px] border border-slate-200/80 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-white/15 dark:bg-[#111820] sm:rounded-3xl"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-slate-50">
+                  <GitCompare className="h-4 w-4 text-emerald-500" />
+                  <span>{t.scanner.compareBeforeAfter}</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setCompareModalOpen(false)}
+                  aria-label={t.common.dismiss}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#1A2430] dark:text-slate-200"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {[
+                  {
+                    label: t.scanner.previousScanLabel,
+                    scan: farmTrend.previousComparableScan,
+                    highlight: false,
+                  },
+                  {
+                    label: t.scanner.currentScanLabel,
+                    scan: farmTrend.latestScan,
+                    highlight: true,
+                  },
+                ].map(({ label, scan, highlight }) => (
+                  <div
+                    key={scan.id}
+                    className={`overflow-hidden rounded-2xl border p-3 ${
+                      highlight
+                        ? "border-emerald-500/45 bg-emerald-500/10 dark:bg-emerald-500/15"
+                        : "border-slate-200/80 bg-slate-50 dark:border-white/[0.12] dark:bg-[#1A2430]"
+                    }`}
+                  >
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      {label} •{" "}
+                      {new Date(scan.timestamp).toLocaleDateString([], {
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </p>
+                    {scan.imageDataUrl || scan.thumbnailUrl ? (
+                      <img
+                        src={scan.thumbnailUrl || scan.imageDataUrl}
+                        alt={scan.diseaseName}
+                        className="mt-2 h-36 w-full rounded-xl object-cover"
+                      />
+                    ) : null}
+                    <p className="mt-2.5 truncate text-sm font-extrabold text-slate-900 dark:text-slate-50">
+                      {scan.cropName} — {scan.diseaseName}
+                    </p>
+                    <p className="mt-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                      {scan.isHealthy
+                        ? t.scanner.healthStatusHealthy
+                        : scan.severity}{" "}
+                      • {scan.confidence}%
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
       <CameraCaptureModal
         open={cameraModalOpen}
         videoRef={videoRef}
@@ -1659,7 +1848,7 @@ export function LeafScannerView() {
         switchLabel={t.scanner.switchCameraBtn}
         torchLabel={t.scanner.cameraTorchToggle}
         retakeLabel={t.scanner.cameraRetakeBtn}
-        usePhotoLabel={t.scanner.cameraUsePhotoBtn}
+        usePhotoLabel={t.scanner.analyzeLeafNowBtn}
         squareCropLabel={t.scanner.cameraSquareCropBtn}
         fullFrameLabel={t.scanner.cameraFullFrameBtn}
         cancelLabel={t.scanner.cancelCameraBtn}

@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { getOptimizedCloudinaryUrl } from "@/lib/cloudinary-url";
+import { scoreFuzzyText } from "@/lib/dsa/fuzzySearch";
 import type { Translations } from "@/lib/translations";
 import type { DiagnosisReport, Language } from "@/lib/types";
 
@@ -39,6 +40,15 @@ function useIsClient(): boolean {
 }
 
 export type ScanFilter = "all" | "healthy" | "attention";
+export type ScanSortMode = "newest" | "risk";
+
+function getRiskRank(scan: DiagnosisReport): number {
+  if (scan.isHealthy) return 0;
+  const sev = (scan.severity || "").toLowerCase();
+  if (sev === "critical" || sev === "high" || sev === "severe") return 3;
+  if (sev === "moderate" || sev === "medium") return 2;
+  return 1;
+}
 
 function formatScanThumbnailUrl(url?: string): string | undefined {
   if (!url) return undefined;
@@ -191,6 +201,7 @@ export function ScanHistoryRail({
   const isClient = useIsClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [filter, setFilter] = useState<ScanFilter>("all");
+  const [sortMode, setSortMode] = useState<ScanSortMode>("newest");
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
   const [confirmClearAll, setConfirmClearAll] = useState(false);
@@ -235,29 +246,61 @@ export function ScanHistoryRail({
   }, [menuState]);
 
   const filteredScans = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return scans.filter((scan) => {
-      if (filter === "healthy" && !scan.isHealthy) return false;
-      if (filter === "attention" && scan.isHealthy) return false;
-      if (!q) return true;
-      const hay = [
-        scan.title,
+    const q = searchQuery.trim();
+    const list: Array<{ scan: DiagnosisReport; score: number }> = [];
+
+    for (const scan of scans) {
+      if (filter === "healthy" && !scan.isHealthy) continue;
+      if (filter === "attention" && scan.isHealthy) continue;
+
+      if (!q) {
+        list.push({ scan, score: 50 });
+        continue;
+      }
+
+      const terms = [
         scan.cropName,
         scan.diseaseName,
-        scan.summary,
+        scan.title,
         scan.affectedPart,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      return hay.includes(q);
-    });
-  }, [scans, filter, searchQuery]);
+        scan.summary,
+      ].filter((v): v is string => Boolean(v));
 
-  const groupedScans = useMemo(
-    () => groupScansByDate(filteredScans, t),
-    [filteredScans, t]
-  );
+      let best = 0;
+      for (const term of terms) {
+        const s = scoreFuzzyText(q, term);
+        if (s > best) best = s;
+      }
+      if (best > 0) {
+        list.push({ scan, score: best });
+      }
+    }
+
+    list.sort((a, b) => {
+      if (sortMode === "risk") {
+        const riskDiff = getRiskRank(b.scan) - getRiskRank(a.scan);
+        if (riskDiff !== 0) return riskDiff;
+      }
+      if (q && b.score !== a.score) {
+        return b.score - a.score;
+      }
+      return (
+        new Date(b.scan.updatedAt || b.scan.timestamp).getTime() -
+        new Date(a.scan.updatedAt || a.scan.timestamp).getTime()
+      );
+    });
+
+    return list.map((entry) => entry.scan);
+  }, [scans, filter, searchQuery, sortMode]);
+
+  const groupedScans = useMemo(() => {
+    if (sortMode === "risk") {
+      return filteredScans.length > 0
+        ? [{ key: "risk", label: t.scanner.sortRisk, items: filteredScans }]
+        : [];
+    }
+    return groupScansByDate(filteredScans, t);
+  }, [filteredScans, sortMode, t]);
 
   const activeMenuScan = useMemo(
     () => scans.find((s) => s.id === menuState?.scanId) ?? null,
@@ -385,6 +428,32 @@ export function ScanHistoryRail({
                 }`}
               >
                 {chip.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Sort Order: Newest vs. Highest Risk */}
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100/80 p-1 dark:bg-[#1A2430]">
+          {(
+            [
+              { id: "newest", label: t.scanner.sortNewest },
+              { id: "risk", label: t.scanner.sortRisk },
+            ] as const
+          ).map((opt) => {
+            const active = sortMode === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setSortMode(opt.id)}
+                className={`truncate rounded-lg px-2 py-1 text-[10px] font-extrabold transition-colors ${
+                  active
+                    ? "bg-white text-[#064E3B] shadow-xs dark:bg-[#111820] dark:text-emerald-300"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                }`}
+              >
+                {opt.label}
               </button>
             );
           })}

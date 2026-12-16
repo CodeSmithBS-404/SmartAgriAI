@@ -6,7 +6,6 @@ import {
   sanitizeSearchQuery,
   validateLeafImagePayload,
 } from "@/lib/apiSecurity";
-import { uploadLeafScanWithMeta } from "@/lib/cloudinary";
 import {
   formatGeminiErrorMessage,
   GeminiBusyError,
@@ -152,11 +151,14 @@ export async function POST(request: NextRequest) {
   let body: {
     imageDataUrl?: string;
     thumbnailDataUrl?: string;
+    imageBase64?: string;
     rasterBase64?: string;
     mimeType?: string;
     language?: string;
     cropHint?: string;
     affectedPart?: string;
+    location?: string;
+    weatherSummary?: string;
     clarityStatus?: "good" | "lowLight" | "blurry";
   } = {};
 
@@ -166,9 +168,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
   }
 
+  const rawInputBase64 =
+    typeof body.imageBase64 === "string" && body.imageBase64.trim()
+      ? body.imageBase64
+      : body.rasterBase64;
+  const cleanedBase64 =
+    typeof rawInputBase64 === "string"
+      ? rawInputBase64.trim().replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/i, "")
+      : rawInputBase64;
+
   const validatedImg = validateLeafImagePayload(
-    body.rasterBase64,
-    body.mimeType
+    cleanedBase64,
+    body.mimeType || "image/jpeg"
   );
   if (!validatedImg.ok) {
     return NextResponse.json(
@@ -188,9 +199,17 @@ export async function POST(request: NextRequest) {
 
   const cropHint = sanitizeSearchQuery(body.cropHint, 48);
   const affectedPart = sanitizeSearchQuery(body.affectedPart, 24);
+  const locationText = sanitizeSearchQuery(body.location, 80);
+  const weatherText = sanitizeSearchQuery(body.weatherSummary, 100);
+  const contextParts = [
+    cropHint ? `Expected Crop = ${cropHint}` : null,
+    affectedPart ? `Affected Plant Part = ${affectedPart}` : null,
+    locationText ? `Farm Location = ${locationText}` : null,
+    weatherText ? `Current Weather = ${weatherText}` : null,
+  ].filter(Boolean);
   const farmerHintContext =
-    cropHint || affectedPart
-      ? `\nFarmer Context Hint (use to narrow down identification if visually consistent): Expected Crop = ${cropHint || "Auto-Detect"}; Affected Plant Part = ${affectedPart || "Leaf"}.\n`
+    contextParts.length > 0
+      ? `\nFarmer Field Context (use to sharpen regional Indian disease diagnosis & safe spray guidance if visually consistent): ${contextParts.join("; ")}.\n`
       : "";
 
   try {
@@ -366,49 +385,34 @@ ${languageRule}`;
 
     const scanId = createSafeUUID();
     const timestamp = new Date().toISOString();
-    let persistedImageUrl = body.imageDataUrl || "";
-    let persistedThumbUrl = body.thumbnailDataUrl || persistedImageUrl;
-    let cloudinaryPublicId: string | undefined;
-    let savedToHistory = false;
-    let saveError: string | undefined;
-
-    if (isPlant) {
-      const safeImageDataUrl =
-        typeof body.imageDataUrl === "string" &&
-        /^data:image\/(jpeg|png|webp);base64,/i.test(body.imageDataUrl.trim())
-          ? body.imageDataUrl.trim()
-          : "";
-      const uploadSource =
-        safeImageDataUrl ||
-        `data:${validatedImg.mimeType};base64,${validatedImg.base64}`;
-      const cloudRes = await uploadLeafScanWithMeta(uploadSource, scanId);
-      if (cloudRes) {
-        persistedImageUrl = cloudRes.secureUrl;
-        persistedThumbUrl = cloudRes.thumbnailUrl;
-        cloudinaryPublicId = cloudRes.publicId;
-      }
-    }
+    const safeClientDataUrl =
+      typeof body.imageDataUrl === "string" &&
+      /^data:image\/(jpeg|png|webp);base64,/i.test(body.imageDataUrl.trim())
+        ? body.imageDataUrl.trim()
+        : `data:${validatedImg.mimeType};base64,${validatedImg.base64}`;
+    const persistedThumbUrl =
+      typeof body.thumbnailDataUrl === "string" && body.thumbnailDataUrl.trim()
+        ? body.thumbnailDataUrl.trim()
+        : safeClientDataUrl;
 
     const resolvedCropName = parsed.crop_name || fallbacks.cropName;
     const resolvedDiseaseName =
       parsed.diagnosis ||
       (isHealthy ? fallbacks.healthyDiagnosis : fallbacks.defaultDiagnosis);
 
-    const report: DiagnosisReport & {
-      saveError?: string;
-      record?: DiagnosisReport;
-    } = {
+    const report: DiagnosisReport = {
       id: scanId,
       timestamp,
       updatedAt: timestamp,
       title: `${resolvedCropName} — ${resolvedDiseaseName}`.slice(0, 80),
       language,
-      imageDataUrl: persistedImageUrl,
+      imageDataUrl: safeClientDataUrl,
       thumbnailUrl: persistedThumbUrl,
-      cloudinaryPublicId,
       clarityStatus: body.clarityStatus,
       affectedPart: affectedPart || "leaf",
       pinned: false,
+      savedToHistory: false,
+      savedToCloud: false,
       isPlant,
       detectedObject: isPlant ? undefined : detectedObject,
       nonPlantMessage: isPlant ? undefined : nonPlantMessage,
@@ -423,7 +427,7 @@ ${languageRule}`;
       isHealthy,
       summary: parsed.summary || "",
       symptoms: Array.isArray(parsed.visual_symptoms)
-        ? parsed.visual_symptoms
+        ? parsed.visual_symptoms.map(String)
         : [],
       organicTreatment: Array.isArray(parsed.organic_treatment)
         ? parsed.organic_treatment.map(String)
@@ -443,106 +447,6 @@ ${languageRule}`;
         : [],
     };
 
-    if (isPlant) {
-      const corePayload = {
-        id: report.id,
-        user_id: user.id,
-        crop_name: report.cropName,
-        disease_detected: report.diseaseName,
-        confidence: report.confidence,
-        severity: report.severity,
-        is_healthy: report.isHealthy,
-        summary: report.summary,
-        symptoms: report.symptoms,
-        treatment_plan: {
-          title: report.title,
-            conditionType: report.conditionType,
-            organicTreatment: report.organicTreatment,
-            organicDetails: report.organicDetails,
-            chemicalTreatment: report.chemicalTreatment,
-            preventionSteps: report.preventionSteps,
-          language,
-          cloudinaryPublicId,
-          thumbnailUrl: persistedThumbUrl.startsWith("https://")
-            ? persistedThumbUrl
-            : undefined,
-          clarityStatus: body.clarityStatus || undefined,
-          cropHint: cropHint || undefined,
-          affectedPart: affectedPart || "leaf",
-          pinned: false,
-        },
-        image_data_url: persistedImageUrl,
-        created_at: report.timestamp,
-      };
-
-      const extendedPayload = {
-        ...corePayload,
-        title: report.title,
-        affected_part: report.affectedPart || "leaf",
-        thumbnail_url: persistedThumbUrl,
-        cloudinary_public_id: cloudinaryPublicId || null,
-        clarity_status: body.clarityStatus || null,
-        pinned: false,
-        language,
-        updated_at: report.timestamp,
-      };
-
-      let { error: dbError } = await supabase
-        .from("scan_history")
-        .upsert(extendedPayload);
-
-      if (
-        dbError &&
-        (dbError.code === "42703" ||
-          dbError.code === "PGRST204" ||
-          (dbError.message || "").toLowerCase().includes("column"))
-      ) {
-        console.warn("[analyze-leaf] Extended columns unavailable, falling back to core scan_history columns:", {
-          code: dbError.code,
-          message: dbError.message,
-        });
-        const retryCore = await supabase
-          .from("scan_history")
-          .upsert(corePayload);
-        dbError = retryCore.error;
-      }
-
-      if (dbError) {
-        console.error("[analyze-leaf] scan_history upsert failed:", {
-          userId: user.id,
-          scanId: report.id,
-          code: dbError.code,
-          message: dbError.message,
-        });
-        // Retry with smaller thumbnail/empty image_data_url if DB hit payload limit on inline base64
-        if (persistedImageUrl.startsWith("data:")) {
-          const compactImg =
-            persistedThumbUrl && persistedThumbUrl.length < 75000
-              ? persistedThumbUrl
-              : "";
-          const retrySmall = await supabase.from("scan_history").upsert({
-            ...corePayload,
-            image_data_url: compactImg,
-          });
-          if (!retrySmall.error) {
-            savedToHistory = true;
-          } else {
-            saveError = `${retrySmall.error.message} (${retrySmall.error.code ?? "db_error"})`;
-          }
-        } else {
-          saveError = `${dbError.message} (${dbError.code ?? "db_error"})`;
-        }
-      } else {
-        savedToHistory = true;
-      }
-    }
-
-    report.savedToHistory = savedToHistory;
-    report.savedToCloud = savedToHistory;
-    if (saveError) {
-      report.saveError = saveError;
-      report.cloudError = saveError;
-    }
     return NextResponse.json({
       ...report,
       record: report,

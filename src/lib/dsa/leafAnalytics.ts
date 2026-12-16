@@ -333,3 +333,53 @@ export function estimateSprayTreatmentCostInr(report: DiagnosisReport): number {
   if (report.severity === "Moderate") return 650;
   return 380;
 }
+
+export interface LeafSpreadRiskResult {
+  score: number;
+  level: "low" | "elevated" | "urgent";
+}
+
+/**
+ * Multi-factor spread risk scorer combining AI severity, confidence,
+ * affected plant organ vulnerability, and live weather humidity/rain risk.
+ */
+export function computeLeafRiskScore(
+  report: DiagnosisReport,
+  affectedPart?: string,
+  weather?: { humidity?: number; rainRiskPercent?: number; tempC?: number } | null
+): LeafSpreadRiskResult {
+  if (report.isHealthy || report.isPlant === false) {
+    return { score: 8, level: "low" };
+  }
+
+  const baseSeverity =
+    report.severity === "Critical" ? 72 : report.severity === "Moderate" ? 48 : 26;
+  const confFactor = 0.72 + (Math.min(100, Math.max(0, report.confidence)) / 100) * 0.28;
+
+  const part = (affectedPart || report.affectedPart || "leaf").toLowerCase();
+  const partWeight =
+    part === "root"
+      ? 1.24
+      : part === "stem"
+        ? 1.16
+        : part === "fruit"
+          ? 0.94
+          : 1.0;
+
+  let weatherBoost = 0;
+  if (weather) {
+    const hum = weather.humidity ?? 60;
+    const rain = weather.rainRiskPercent ?? 15;
+    if (hum >= 80) weatherBoost += 14;
+    else if (hum >= 68) weatherBoost += 7;
+    if (rain >= 50) weatherBoost += 12;
+    else if (rain >= 25) weatherBoost += 6;
+  }
+
+  const rawScore = Math.round(baseSeverity * confFactor * partWeight + weatherBoost);
+  const score = Math.min(99, Math.max(12, rawScore));
+  const level: LeafSpreadRiskResult["level"] =
+    score >= 70 ? "urgent" : score >= 42 ? "elevated" : "low";
+
+  return { score, level };
+}

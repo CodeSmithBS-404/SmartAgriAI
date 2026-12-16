@@ -4,12 +4,14 @@ import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import {
+  Activity,
   AlertOctagon,
   AlertTriangle,
   BookmarkCheck,
   BookmarkPlus,
   BookOpenText,
   Calculator,
+  CalendarClock,
   Camera,
   Check,
   CheckCircle2,
@@ -39,6 +41,7 @@ import { TranslateResultBanner } from "@/components/common/TranslateResultBanner
 import { useApp } from "@/context/AppContext";
 import { getOptimizedCloudinaryUrl } from "@/lib/cloudinary-url";
 import {
+  computeLeafRiskScore,
   estimateSprayTreatmentCostInr,
   loadChecklistCompletion,
   saveChecklistCompletion,
@@ -202,6 +205,33 @@ export function DiagnosisReportCard({
       text: t("scanner.sprayReadyGood", { wind, rain }),
     };
   }, [t, weather]);
+
+  const spreadRisk = useMemo(
+    () =>
+      computeLeafRiskScore(
+        report,
+        report.affectedPart,
+        weather
+          ? {
+              humidity: weather.humidity,
+              rainRiskPercent: weather.rainRiskPercent,
+              tempC: weather.currentTemp,
+            }
+          : null
+      ),
+    [report, weather]
+  );
+
+  const rescanDateLabel = useMemo(() => {
+    const baseMs = Date.parse(report.timestamp);
+    if (!Number.isFinite(baseMs)) return "";
+    const target = new Date(baseMs + 5 * 24 * 60 * 60 * 1000);
+    const locale = language === "hi" ? "hi-IN" : language === "bn" ? "bn-IN" : "en-IN";
+    return target.toLocaleDateString(locale, {
+      month: "short",
+      day: "numeric",
+    });
+  }, [language, report.timestamp]);
 
   const translateBanner = needsTranslation ? (
     <TranslateResultBanner
@@ -448,8 +478,23 @@ export function DiagnosisReportCard({
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-extrabold text-[#064E3B] ring-1 ring-emerald-500/25 dark:text-emerald-300">
                   {report.confidence}% {t.scanner.shareConfidence}
                 </span>
-                <span className="text-[11px] font-semibold text-slate-400">
-                  {t.scanner.geminiVisionAi}
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold ring-1 ${
+                    spreadRisk.level === "urgent"
+                      ? "bg-rose-500/15 text-rose-700 ring-rose-500/30 dark:text-rose-300"
+                      : spreadRisk.level === "elevated"
+                        ? "bg-amber-500/15 text-amber-800 ring-amber-500/30 dark:text-amber-300"
+                        : "bg-emerald-500/12 text-[#064E3B] ring-emerald-500/25 dark:text-emerald-300"
+                  }`}
+                >
+                  <Activity className="h-3 w-3 shrink-0" />
+                  {t.scanner.spreadRiskLabel}: {spreadRisk.score}/100 (
+                  {spreadRisk.level === "urgent"
+                    ? t.scanner.riskUrgent
+                    : spreadRisk.level === "elevated"
+                      ? t.scanner.riskElevated
+                      : t.scanner.riskLow}
+                  )
                 </span>
               </div>
           </div>
@@ -543,25 +588,34 @@ export function DiagnosisReportCard({
         </div>
       </div>
 
-      {/* Live Weather Spray Check Banner */}
-      <div
-        role="status"
-        className={`mt-4 flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-xs font-bold sm:text-sm ${
-          sprayBanner.tone === "good"
-            ? "border-emerald-500/30 bg-emerald-500/10 text-[#064E3B] dark:bg-emerald-500/15 dark:text-emerald-200"
-            : sprayBanner.tone === "caution"
-              ? "border-amber-500/35 bg-amber-500/10 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200"
-              : sprayBanner.tone === "delay"
-                ? "border-rose-500/35 bg-rose-500/10 text-rose-900 dark:bg-rose-500/15 dark:text-rose-200"
-                : "border-slate-200 bg-slate-50 text-slate-600 dark:border-white/12 dark:bg-[#1A2430] dark:text-slate-300"
-        }`}
-      >
-        {sprayBanner.tone === "good" ? (
-          <Wind className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-        ) : (
-          <CloudRain className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+      {/* Live Weather Spray Check + 5-Day Re-Scan Reminder */}
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          role="status"
+          className={`flex flex-1 items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-xs font-bold sm:text-sm ${
+            sprayBanner.tone === "good"
+              ? "border-emerald-500/30 bg-emerald-500/10 text-[#064E3B] dark:bg-emerald-500/15 dark:text-emerald-200"
+              : sprayBanner.tone === "caution"
+                ? "border-amber-500/35 bg-amber-500/10 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200"
+                : sprayBanner.tone === "delay"
+                  ? "border-rose-500/35 bg-rose-500/10 text-rose-900 dark:bg-rose-500/15 dark:text-rose-200"
+                  : "border-slate-200 bg-slate-50 text-slate-600 dark:border-white/12 dark:bg-[#1A2430] dark:text-slate-300"
+          }`}
+        >
+          {sprayBanner.tone === "good" ? (
+            <Wind className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          ) : (
+            <CloudRain className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          )}
+          <span>{sprayBanner.text}</span>
+        </div>
+
+        {rescanDateLabel && (
+          <div className="inline-flex shrink-0 items-center gap-2 rounded-2xl border border-sky-500/25 bg-sky-500/10 px-3.5 py-2.5 text-xs font-bold text-sky-900 dark:bg-sky-500/15 dark:text-sky-200">
+            <CalendarClock className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400" />
+            <span>{t("scanner.rescanReminder", { date: rescanDateLabel })}</span>
+          </div>
         )}
-        <span>{sprayBanner.text}</span>
       </div>
 
       {/* Key Visible Leaf Indicators (Scannable Bullets) */}

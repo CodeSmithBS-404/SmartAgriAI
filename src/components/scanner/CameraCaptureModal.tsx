@@ -84,6 +84,7 @@ export function CameraCaptureModal({
 }: CameraCaptureModalProps) {
   const isClient = useIsClient();
   const [confirming, setConfirming] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -119,6 +120,17 @@ export function CameraCaptureModal({
           autoPlay
           playsInline
           muted
+          onLoadedMetadata={(e) => {
+            if (e.currentTarget.videoWidth > 0 && e.currentTarget.videoHeight > 0) {
+              setVideoReady(true);
+            }
+          }}
+          onPlaying={(e) => {
+            if (e.currentTarget.videoWidth > 0 && e.currentTarget.videoHeight > 0) {
+              setVideoReady(true);
+            }
+          }}
+          onEmptied={() => setVideoReady(false)}
           className="absolute inset-0 h-full w-full object-cover"
         />
       ) : (
@@ -180,7 +192,10 @@ export function CameraCaptureModal({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              setVideoReady(false);
+              onClose();
+            }}
             aria-label={cancelLabel}
             title={cancelLabel}
             className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-md transition-[transform,background-color] duration-200 hover:bg-black/65 active:scale-95"
@@ -224,11 +239,14 @@ export function CameraCaptureModal({
             <div className="justify-self-center">
               <button
                 type="button"
-                onClick={onCapture}
-                disabled={switching}
+                onClick={() => {
+                  setVideoReady(false);
+                  onCapture();
+                }}
+                disabled={switching || !videoReady}
                 aria-label={captureLabel}
                 title={captureLabel}
-                className="flex h-[74px] w-[74px] items-center justify-center rounded-full border-[4px] border-white bg-white/15 p-1.5 shadow-[0_0_24px_rgba(0,0,0,0.45)] transition-[transform,opacity] duration-150 active:scale-95 disabled:opacity-50"
+                className="flex h-[74px] w-[74px] items-center justify-center rounded-full border-[4px] border-white bg-white/15 p-1.5 shadow-[0_0_24px_rgba(0,0,0,0.45)] transition-[transform,opacity] duration-150 active:scale-95 disabled:opacity-40"
               >
                 <span className="h-full w-full rounded-full bg-white" />
               </button>
@@ -237,7 +255,10 @@ export function CameraCaptureModal({
             <div className="justify-self-end">
               <button
                 type="button"
-                onClick={onSwitchCamera}
+                onClick={() => {
+                  setVideoReady(false);
+                  onSwitchCamera();
+                }}
                 disabled={switching || !canSwitchCamera}
                 aria-label={switchLabel}
                 title={switchLabel}
@@ -267,7 +288,10 @@ export function CameraCaptureModal({
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={onRetake}
+                onClick={() => {
+                  setVideoReady(false);
+                  onRetake();
+                }}
                 disabled={confirming}
                 className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/30 bg-white/15 px-4 py-3 text-sm font-bold text-white backdrop-blur-md transition-[transform,background-color] duration-200 hover:bg-white/25 active:scale-[0.98] disabled:opacity-50"
               >

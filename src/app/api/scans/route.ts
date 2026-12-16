@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { deleteFromCloudinary } from "@/lib/cloudinary";
+import { deleteFromCloudinary, uploadLeafScanWithMeta } from "@/lib/cloudinary";
 import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
 import type { DiagnosisReport } from "@/lib/types";
 import { createSafeUUID } from "@/lib/uuid";
@@ -92,8 +92,21 @@ export async function POST(request: NextRequest) {
   const id = body.id?.trim() || createSafeUUID();
   const createdAt = body.timestamp || new Date().toISOString();
   const updatedAt = body.updatedAt || new Date().toISOString();
-  const imageUrl = body.imageDataUrl || "";
-  const thumbUrl = body.thumbnailUrl || "";
+  let imageUrl = body.imageDataUrl || "";
+  let thumbUrl = body.thumbnailUrl || "";
+  let cloudinaryPublicId = body.cloudinaryPublicId;
+
+  if (
+    imageUrl &&
+    /^data:image\/(jpeg|png|webp);base64,/i.test(imageUrl.trim())
+  ) {
+    const cloudRes = await uploadLeafScanWithMeta(imageUrl.trim(), id);
+    if (cloudRes) {
+      imageUrl = cloudRes.secureUrl;
+      thumbUrl = cloudRes.thumbnailUrl;
+      cloudinaryPublicId = cloudRes.publicId;
+    }
+  }
 
   const corePayload = {
     id,
@@ -111,12 +124,13 @@ export async function POST(request: NextRequest) {
       organicTreatment: Array.isArray(body.organicTreatment)
         ? body.organicTreatment
         : [],
+      organicDetails: body.organicDetails,
       chemicalTreatment: body.chemicalTreatment ?? { steps: [], caution: "" },
       preventionSteps: Array.isArray(body.preventionSteps)
         ? body.preventionSteps
         : [],
       language: body.language || "en",
-      cloudinaryPublicId: body.cloudinaryPublicId,
+      cloudinaryPublicId,
       thumbnailUrl: thumbUrl.startsWith("https://") ? thumbUrl : undefined,
       clarityStatus: body.clarityStatus,
       affectedPart: body.affectedPart || "leaf",
@@ -131,7 +145,7 @@ export async function POST(request: NextRequest) {
     title: body.title || null,
     affected_part: body.affectedPart || "leaf",
     thumbnail_url: thumbUrl,
-    cloudinary_public_id: body.cloudinaryPublicId || null,
+    cloudinary_public_id: cloudinaryPublicId || null,
     clarity_status: body.clarityStatus || null,
     pinned: Boolean(body.pinned),
     language: body.language || "en",

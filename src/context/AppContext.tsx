@@ -638,6 +638,8 @@ function mapScanRow(row: ScanHistoryRow): DiagnosisReport {
     organicTreatment: Array.isArray(plan.organicTreatment)
       ? plan.organicTreatment
       : [],
+    organicDetails: (plan as { organicDetails?: DiagnosisReport["organicDetails"] })
+      .organicDetails,
     chemicalTreatment: plan.chemicalTreatment ?? { steps: [], caution: "" },
     preventionSteps: Array.isArray(plan.preventionSteps)
       ? plan.preventionSteps
