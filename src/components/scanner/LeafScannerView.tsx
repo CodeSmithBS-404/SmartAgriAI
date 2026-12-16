@@ -157,13 +157,13 @@ async function analyzeImageClarity(dataUrl: string): Promise<ClarityStatus> {
 }
 
 const LIQUID_GLASS_PILL =
-  "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-white/25 dark:bg-slate-900/45 px-5 py-3 text-xs font-bold text-[#064E3B] dark:text-emerald-200 backdrop-blur-xl border border-white/40 dark:border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-inset ring-white/30 dark:ring-white/10 hover:bg-white/45 dark:hover:bg-slate-900/65 active:scale-[0.97] transition-all sm:text-sm";
+  "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-white/25 dark:bg-slate-900/45 px-5 py-3 text-xs font-bold text-[#064E3B] dark:text-emerald-200 backdrop-blur-md border border-white/40 dark:border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-inset ring-white/30 dark:ring-white/10 hover:bg-white/45 dark:hover:bg-slate-900/65 active:scale-[0.97] transition-[background-color,border-color,transform] sm:text-sm";
 
 const LIQUID_GLASS_DANGER_PILL =
-  "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-white/25 dark:bg-slate-900/45 px-5 py-3 text-xs font-bold text-[#DC2626] dark:text-red-300 backdrop-blur-xl border border-white/40 dark:border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-inset ring-white/30 dark:ring-white/10 hover:bg-red-500/15 dark:hover:bg-red-950/50 active:scale-[0.97] transition-all disabled:opacity-50 disabled:cursor-not-allowed sm:text-sm";
+  "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-white/25 dark:bg-slate-900/45 px-5 py-3 text-xs font-bold text-[#DC2626] dark:text-red-300 backdrop-blur-md border border-white/40 dark:border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-inset ring-white/30 dark:ring-white/10 hover:bg-red-500/15 dark:hover:bg-red-950/50 active:scale-[0.97] transition-[background-color,border-color,transform] disabled:opacity-50 disabled:cursor-not-allowed sm:text-sm";
 
 const LIQUID_GLASS_PRIMARY_CTA =
-  "inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-emerald-500/85 hover:bg-emerald-500 px-5 py-3 text-sm font-bold text-white backdrop-blur-xl border border-emerald-300/40 shadow-[0_8px_24px_rgba(16,185,129,0.28)] ring-1 ring-inset ring-white/25 active:scale-[0.97] transition-all disabled:scale-100 disabled:bg-slate-300/60 dark:disabled:bg-slate-800/60 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:border-white/30 dark:disabled:border-white/10 disabled:shadow-none disabled:cursor-not-allowed";
+  "inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-emerald-500/85 hover:bg-emerald-500 px-5 py-3 text-sm font-bold text-white backdrop-blur-md border border-emerald-300/40 shadow-[0_8px_24px_rgba(16,185,129,0.28)] ring-1 ring-inset ring-white/25 active:scale-[0.97] transition-[background-color,border-color,transform] disabled:scale-100 disabled:bg-slate-300/60 dark:disabled:bg-slate-800/60 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:border-white/30 dark:disabled:border-white/10 disabled:shadow-none disabled:cursor-not-allowed";
 
 export function LeafScannerView() {
   const {

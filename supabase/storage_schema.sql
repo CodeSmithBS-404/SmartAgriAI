@@ -211,6 +211,9 @@ create table if not exists public.profiles (
   primary_crop text not null default 'Wheat',
   crop_stage text not null default 'Vegetative',
   soil_type text not null default 'Alluvial Loam',
+  avatar_url text,
+  phone text,
+  created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
@@ -230,6 +233,12 @@ alter table public.profiles
   add column if not exists crop_stage text not null default 'Vegetative';
 alter table public.profiles
   add column if not exists soil_type text not null default 'Alluvial Loam';
+alter table public.profiles
+  add column if not exists avatar_url text;
+alter table public.profiles
+  add column if not exists phone text;
+alter table public.profiles
+  add column if not exists created_at timestamptz not null default now();
 alter table public.profiles
   add column if not exists updated_at timestamptz not null default now();
 

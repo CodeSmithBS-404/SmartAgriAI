@@ -112,3 +112,45 @@ export async function deleteFromCloudinary(
     return false;
   }
 }
+
+export async function uploadAvatarToCloudinary(
+  imageDataUri: string,
+  userId: string
+): Promise<{ secureUrl: string; publicId: string } | null> {
+  if (!imageDataUri.trim()) return null;
+  if (!configureCloudinary()) {
+    return null;
+  }
+
+  try {
+    const result = await cloudinary.uploader.upload(imageDataUri, {
+      folder: "smartagri/avatars",
+      public_id: `avatar-${userId}`,
+      resource_type: "image",
+      overwrite: true,
+      invalidate: true,
+      transformation: [
+        {
+          width: 400,
+          height: 400,
+          crop: "fill",
+          gravity: "face",
+          quality: "auto",
+          fetch_format: "auto",
+        },
+      ],
+      timeout: 12000,
+    });
+    if (!result.secure_url) return null;
+    return {
+      secureUrl: result.secure_url,
+      publicId: result.public_id || `smartagri/avatars/avatar-${userId}`,
+    };
+  } catch (err) {
+    console.error("[cloudinary] Avatar upload failed:", {
+      userId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
+}

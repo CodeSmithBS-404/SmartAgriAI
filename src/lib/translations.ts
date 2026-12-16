@@ -184,6 +184,7 @@ export interface Translations {
     themeSwitched: string;
     lightModeName: string;
     darkModeName: string;
+    loadingWorkspace: string;
   };
   location: {
     globalPlaceholder: string;
@@ -597,6 +598,8 @@ export interface Translations {
   };
   chat: {
     title: string;
+    shortTitle: string;
+    historyHeading: string;
     subtitle: string;
     placeholder: string;
     send: string;
@@ -1300,6 +1303,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       themeSwitched: "Switched to {theme}",
       lightModeName: "Light Mode",
       darkModeName: "Dark Mode",
+      loadingWorkspace: "Syncing your farm workspace...",
     },
     location: {
       globalPlaceholder: "Global location (Weather & Feed)...",
@@ -1743,10 +1747,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     chat: {
       title: "Agri Copilot",
+      shortTitle: "Copilot",
+      historyHeading: "Chat History",
       subtitle:
         "Ask field questions using live farm weather, crop stage & soil context.",
-      placeholder:
-        "Ask about leaf spots, fertilizer doses, irrigation, or mandi timing...",
+      placeholder: "Ask Agri Copilot...",
       send: "Send",
       listening: "Listening... speak now",
       voiceNotSupported:
@@ -2483,6 +2488,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       themeSwitched: "{theme} सक्रिय किया गया",
       lightModeName: "लाइट मोड",
       darkModeName: "डार्क मोड",
+      loadingWorkspace: "आपका फ़ार्म वर्कस्पेस सिंक हो रहा है...",
     },
     location: {
       globalPlaceholder: "वैश्विक स्थान (मौसम और फ़ीड)...",
@@ -2926,10 +2932,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     chat: {
       title: "कृषि को-पायलट",
+      shortTitle: "कोपायलट",
+      historyHeading: "चैट इतिहास",
       subtitle:
         "खेत के लाइव मौसम, फसल चरण और मिट्टी के संदर्भ में सवाल पूछें।",
-      placeholder:
-        "पत्तियों के धब्बे, उर्वरक मात्रा, सिंचाई या मंडी समय के बारे में पूछें...",
+      placeholder: "Agri Copilot से पूछें...",
       send: "भेजें",
       listening: "सुन रहे हैं... अभी बोलें",
       voiceNotSupported:
@@ -3663,6 +3670,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       themeSwitched: "{theme} চালু হয়েছে",
       lightModeName: "লাইট মোড",
       darkModeName: "ডার্ক মোড",
+      loadingWorkspace: "আপনার ফার্ম ওয়ার্কস্পেস সিঙ্ক হচ্ছে...",
     },
     location: {
       globalPlaceholder: "বৈশ্বিক অবস্থান (আবহাওয়া ও ফিড)...",
@@ -4108,10 +4116,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     chat: {
       title: "কৃষি কো-পাইলট",
+      shortTitle: "কোপাইলট",
+      historyHeading: "চ্যাটের ইতিহাস",
       subtitle:
         "লাইভ আবহাওয়া, ফসলের ধাপ ও মাটির তথ্যের ভিত্তিতে প্রশ্ন করুন।",
-      placeholder:
-        "পাতার দাগ, সারের মাত্রা, সেচ বা মান্ডি বিক্রির সময় সম্পর্কে জিজ্ঞাসা করুন...",
+      placeholder: "Agri Copilot-কে জিজ্ঞাসা করুন...",
       send: "পাঠান",
       listening: "শুনছি... এখন বলুন",
       voiceNotSupported:

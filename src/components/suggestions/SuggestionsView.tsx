@@ -43,6 +43,16 @@ import {
   X,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import {
+  rankMandiRecords,
+  type MandiRankBadge,
+  type MandiSortMode,
+} from "@/lib/dsa/geoRanking";
+import { mandiLookupLruCache } from "@/lib/dsa/lruCache";
+import {
+  getCropSuggestions,
+  getLocationSuggestions,
+} from "@/lib/searchCatalog";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { parseCropPlaceQuery, resolveCropAliases } from "@/lib/cropPlaceParser";
 import {
@@ -370,9 +380,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
     activeCrop.cropId
   );
   const [selectedVariety, setSelectedVariety] = useState<string>("all");
-  const [otherSort, setOtherSort] = useState<"net" | "highest" | "nearest">(
-    "net"
-  );
+  const [otherSort, setOtherSort] = useState<MandiSortMode>("best");
   const [otherVarietyFilter, setOtherVarietyFilter] = useState<string>("all");
   const [transportRatePerKm] = useState<number>(2);
   const [rateLookup, setRateLookup] = useState<MandiLookupResponse | null>(null);
@@ -609,7 +617,17 @@ export const SuggestionsView = memo(function SuggestionsView() {
         if (effectiveVariety && effectiveVariety !== "all") {
           params.set("variety", effectiveVariety);
         }
-        const res = await fetch(`/api/mandi/lookup?${params.toString()}`, {
+        const lookupUrl = `/api/mandi/lookup?${params.toString()}`;
+        const lruCached = mandiLookupLruCache.get(lookupUrl) as
+          | MandiLookupResponse
+          | undefined;
+        if (lruCached) {
+          setRateLookup(lruCached);
+          setCropSearchQuery(q);
+          return;
+        }
+
+        const res = await fetch(lookupUrl, {
           cache: "no-store",
         });
         const data = (await res.json().catch(() => ({}))) as MandiLookupResponse & {
@@ -618,6 +636,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
         if (!res.ok) {
           throw new Error(data.error || "Live rate lookup failed.");
         }
+        mandiLookupLruCache.set(lookupUrl, data);
         setRateLookup(data);
         setCropSearchQuery(q);
       } catch (err) {
@@ -830,23 +849,25 @@ export const SuggestionsView = memo(function SuggestionsView() {
         ? raw
         : raw.filter((item) => matchesVariety(item.variety, otherVarietyFilter));
 
-    const copy = [...filtered];
-    if (otherSort === "highest") {
-      copy.sort((a, b) => b.modalPrice - a.modalPrice);
-    } else if (otherSort === "nearest") {
-      copy.sort((a, b) => {
-        if (a.distanceKm !== null && b.distanceKm !== null) {
-          return a.distanceKm - b.distanceKm;
-        }
-        if (a.distanceKm !== null) return -1;
-        if (b.distanceKm !== null) return 1;
-        return b.modalPrice - a.modalPrice;
-      });
-    } else {
-      copy.sort((a, b) => b.estNetGainPerQtl - a.estNetGainPerQtl);
-    }
-    return copy;
-  }, [otherSort, otherVarietyFilter, rateLookup?.otherLocations]);
+    return rankMandiRecords(filtered, {
+      userLat: location.lat,
+      userLon: location.lon,
+      sortMode: otherSort,
+      getNetQtl: (item) =>
+        Math.max(
+          0,
+          item.modalPrice - (item.distanceKm ?? 0) * transportRatePerKm
+        ),
+      getDistanceKm: (item) => item.distanceKm,
+    });
+  }, [
+    location.lat,
+    location.lon,
+    otherSort,
+    otherVarietyFilter,
+    rateLookup?.otherLocations,
+    transportRatePerKm,
+  ]);
 
   const topArbitrageHighlight = useMemo(() => {
     const list = rateLookup?.otherLocations ?? [];
@@ -1505,6 +1526,68 @@ export const SuggestionsView = memo(function SuggestionsView() {
                 </button>
               );
             })}
+
+            {cropSearchQuery.trim().length >= 2 && (
+              <>
+                {getCropSuggestions(cropSearchQuery, 4)
+                  .filter(
+                    (item) =>
+                      !filteredComboOptions.some(
+                        (opt) =>
+                          opt.label.toLowerCase() === item.label.toLowerCase()
+                      )
+                  )
+                  .map((item) => (
+                    <button
+                      key={`sug-${item.id}`}
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        selectOrAddCrop(item.value, item.label);
+                      }}
+                      className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold transition-colors hover:bg-slate-100 dark:hover:bg-white/[0.08]"
+                    >
+                      <span className="flex min-w-0 items-center gap-2 truncate">
+                        <Sprout className="h-3.5 w-3.5 shrink-0 text-teal-600 dark:text-teal-400" />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {item.badge && (
+                        <span className="shrink-0 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-[#064E3B] dark:text-emerald-300">
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+
+                {getLocationSuggestions(cropSearchQuery, 4).map((loc) => (
+                  <button
+                    key={`loc-${loc.id}`}
+                    type="button"
+                    role="option"
+                    aria-selected={false}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      const queryStr = `${selectedCropName} from ${loc.value}`;
+                      setCropSearchQuery(queryStr);
+                      void runCropPlaceLookup(queryStr);
+                    }}
+                    className="flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold transition-colors hover:bg-emerald-50 dark:hover:bg-emerald-500/15"
+                  >
+                    <span className="flex min-w-0 items-center gap-2 truncate">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span className="truncate">
+                        {selectedCropName} · {loc.label}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                      {loc.state}
+                    </span>
+                  </button>
+                ))}
+              </>
+            )}
           </div>,
           document.body
         )}
@@ -1786,9 +1869,18 @@ export const SuggestionsView = memo(function SuggestionsView() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         {(
                           [
+                            {
+                              id: "best",
+                              label:
+                                language === "hi"
+                                  ? "सर्वश्रेष्ठ मैच"
+                                  : language === "bn"
+                                    ? "সেরা পছন্দ"
+                                    : "Best For You",
+                            },
                             { id: "net", label: t.suggestionsHub.sortBestNet },
                             {
-                              id: "highest",
+                              id: "modal",
                               label: t.suggestionsHub.sortHighestPrice,
                             },
                             { id: "nearest", label: t.suggestionsHub.sortNearest },
@@ -1850,7 +1942,18 @@ export const SuggestionsView = memo(function SuggestionsView() {
                     )}
 
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                      {otherLocationsSorted.slice(0, 9).map((m) => (
+                      {otherLocationsSorted
+                        .slice(0, 9)
+                        .map(
+                          ({
+                            record: m,
+                            badge,
+                            distanceKm,
+                          }: {
+                            record: (typeof otherLocationsSorted)[number]["record"];
+                            badge: MandiRankBadge;
+                            distanceKm: number | null;
+                          }) => (
                         <div
                           key={`${m.id}-${m.variety}`}
                           className="flex flex-col justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-white/90 p-3 dark:border-white/[0.12] dark:bg-[#111820]"
@@ -1858,12 +1961,27 @@ export const SuggestionsView = memo(function SuggestionsView() {
                           <div>
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
-                                <p
-                                  title={m.market}
-                                  className="break-words text-xs font-extrabold leading-snug text-slate-900 dark:text-slate-100"
-                                >
-                                  {m.market}
-                                </p>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <p
+                                    title={m.market}
+                                    className="break-words text-xs font-extrabold leading-snug text-slate-900 dark:text-slate-100"
+                                  >
+                                    {m.market}
+                                  </p>
+                                  {badge && (
+                                    <span
+                                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-extrabold ${
+                                        badge === "Best Match"
+                                          ? "bg-emerald-500/15 text-[#064E3B] dark:text-emerald-300"
+                                          : badge === "Best Net"
+                                            ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                                            : "bg-sky-500/15 text-sky-800 dark:text-sky-300"
+                                      }`}
+                                    >
+                                      {badge}
+                                    </span>
+                                  )}
+                                </div>
                                 <p className="mt-0.5 break-words text-[11px] text-slate-500 dark:text-slate-400">
                                   {m.district}, {m.state}
                                 </p>
@@ -1902,8 +2020,8 @@ export const SuggestionsView = memo(function SuggestionsView() {
 
                             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
                               <span>
-                                {m.distanceKm !== null
-                                  ? `~${m.distanceKm} km`
+                                {distanceKm !== null
+                                  ? `~${distanceKm} km`
                                   : m.arrivalDate}
                               </span>
                               <span>

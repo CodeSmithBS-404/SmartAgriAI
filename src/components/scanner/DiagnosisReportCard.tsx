@@ -221,9 +221,9 @@ export function DiagnosisReportCard({
           : null;
 
   const displayImageSrc = report.imageDataUrl
-    ? getOptimizedCloudinaryUrl(report.imageDataUrl, 900)
+    ? getOptimizedCloudinaryUrl(report.imageDataUrl, 960)
     : report.thumbnailUrl
-      ? getOptimizedCloudinaryUrl(report.thumbnailUrl, 600)
+      ? getOptimizedCloudinaryUrl(report.thumbnailUrl, 960)
       : "";
 
   const fullImageSrc = report.imageDataUrl || report.thumbnailUrl || "";
@@ -502,10 +502,12 @@ export function DiagnosisReportCard({
                     src={getOptimizedCloudinaryUrl(
                       previousMatchingScan.thumbnailUrl ||
                         previousMatchingScan.imageDataUrl,
-                      160
+                      240,
+                      "fill"
                     )}
                     alt={previousMatchingScan.diseaseName}
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 </div>
@@ -530,10 +532,12 @@ export function DiagnosisReportCard({
                   <img
                     src={getOptimizedCloudinaryUrl(
                       report.thumbnailUrl || report.imageDataUrl,
-                      160
+                      240,
+                      "fill"
                     )}
                     alt={report.diseaseName}
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 </div>

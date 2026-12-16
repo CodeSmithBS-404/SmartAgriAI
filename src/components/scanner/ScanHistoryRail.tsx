@@ -25,6 +25,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { getOptimizedCloudinaryUrl } from "@/lib/cloudinary-url";
 import type { Translations } from "@/lib/translations";
 import type { DiagnosisReport, Language } from "@/lib/types";
 
@@ -41,14 +42,7 @@ export type ScanFilter = "all" | "healthy" | "attention";
 
 function formatScanThumbnailUrl(url?: string): string | undefined {
   if (!url) return undefined;
-  if (
-    url.startsWith("https://res.cloudinary.com/") &&
-    url.includes("/image/upload/") &&
-    !url.includes("/f_auto")
-  ) {
-    return url.replace("/image/upload/", "/image/upload/f_auto,q_auto,w_200,c_limit/");
-  }
-  return url;
+  return getOptimizedCloudinaryUrl(url, 240, "fill");
 }
 
 function formatRelativeDate(iso: string, lang: Language): string {
@@ -444,10 +438,10 @@ export function ScanHistoryRail({
                   return (
                     <div
                       key={scan.id}
-                      className={`group relative flex items-center gap-2.5 rounded-2xl border p-2 transition-colors ${
+                      className={`group relative flex items-center gap-2.5 rounded-2xl border p-2 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_68px] ${
                         isActive
                           ? "border-emerald-500/45 bg-emerald-500/12 dark:border-emerald-400/40 dark:bg-emerald-500/15"
-                          : "border-transparent bg-transparent hover:border-slate-200/80 hover:bg-slate-50/90 dark:hover:border-white/[0.1] dark:hover:bg-[#1A2430]"
+                          : "border-transparent bg-transparent hover:border-slate-200/80 hover:bg-slate-50/90 dark:hover:border-white/[0.1] dark:hover:bg-[#182633]"
                       }`}
                     >
                       {isRenaming ? (
@@ -502,6 +496,7 @@ export function ScanHistoryRail({
                                   src={thumbSrc}
                                   alt={displayTitle}
                                   loading="lazy"
+                                  decoding="async"
                                   className="h-full w-full object-cover"
                                 />
                               ) : (
@@ -622,26 +617,26 @@ export function ScanHistoryRail({
     <>
       {/* Desktop Rail */}
       {sidebarOpen && (
-        <aside className="hidden h-[calc(100vh-112px)] min-h-[540px] max-h-[820px] w-[280px] shrink-0 flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/88 shadow-lg dark:border-white/[0.12] dark:bg-[#111820]/95 md:backdrop-blur-xl lg:flex">
+        <aside className="hidden h-[calc(100vh-112px)] min-h-[540px] max-h-[820px] w-[272px] shrink-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white/90 shadow-lg dark:border-white/[0.12] dark:bg-[#101C26]/92 lg:flex">
           {renderRailBody(false)}
         </aside>
       )}
 
-      {/* Mobile Drawer Portal */}
+      {/* Mobile Floating Rounded Drawer Portal (z-[70] strictly above TopBar & Bottom Dock) */}
       {isClient &&
         mobileOpen &&
         createPortal(
           <div
-            className="fixed inset-0 z-[85] flex lg:hidden"
+            className="fixed inset-0 z-[70] lg:hidden"
             role="dialog"
             aria-modal="true"
             aria-label={t.scanner.scanHistoryTitle}
           >
             <div
               onClick={onCloseMobile}
-              className="fixed inset-0 bg-black/55 backdrop-blur-xs"
+              className="fixed inset-0 bg-black/50 transition-opacity duration-200"
             />
-            <div className="relative z-10 flex h-[100dvh] w-[86vw] max-w-[320px] flex-col overflow-hidden rounded-r-[28px] border-r border-slate-200/80 bg-white shadow-2xl dark:border-white/[0.12] dark:bg-[#111820]">
+            <div className="fixed inset-y-3 left-3 flex w-[84vw] max-w-[310px] flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl dark:border-white/[0.12] dark:bg-[#101C26]">
               {renderRailBody(true)}
             </div>
           </div>,

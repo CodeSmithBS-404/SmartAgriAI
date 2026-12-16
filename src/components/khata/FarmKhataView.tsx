@@ -33,8 +33,10 @@ import {
 } from "lucide-react";
 import { BackButton } from "@/components/common/BackButton";
 import { WheatStalkFlourish } from "@/components/common/BotanicalAccents";
+import { SmartAutocompleteInput } from "@/components/SmartAutocompleteInput";
 import { useApp } from "@/context/AppContext";
 import { ACTIVE_CROP_IDS } from "@/lib/crop-stages";
+import { getCropSuggestions } from "@/lib/searchCatalog";
 import type {
   FarmKhataEntry,
   KhataEntryType,
@@ -848,13 +850,16 @@ export function FarmKhataView() {
             >
               {t.khata.cropLabel}
             </label>
-            <input
+            <SmartAutocompleteInput
               id="khata-crop"
-              type="text"
-              required
               value={cropName}
-              onChange={(e) => setCropName(e.target.value)}
-              className="mt-1 min-h-[42px] w-full rounded-xl border border-emerald-950/15 bg-[var(--input-bg)] px-3 py-2 text-base font-bold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 sm:text-sm"
+              onChange={setCropName}
+              onSelectSuggestion={(item) => setCropName(item.value)}
+              getSuggestions={(q) => getCropSuggestions(q, 8)}
+              placeholder={t.khata.cropLabel}
+              ariaLabel={t.khata.cropLabel}
+              className="mt-1"
+              inputClassName="min-h-[42px] rounded-xl border border-emerald-950/15 bg-[var(--input-bg)] px-3 py-2 text-base font-bold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 sm:text-sm"
             />
             <div className="no-scrollbar mt-1.5 flex gap-1.5 overflow-x-auto pb-0.5">
               {cropPresets.map((c) => (
@@ -1197,7 +1202,7 @@ export function FarmKhataView() {
                 return (
                   <div
                     key={entry.id}
-                    className={`flex items-center justify-between gap-2.5 rounded-2xl border p-3 transition-colors ${
+                    className={`flex items-center justify-between gap-2.5 rounded-2xl border p-3 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_76px] ${
                       isEditing
                         ? "border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/30 dark:border-emerald-400 dark:bg-emerald-950/35"
                         : "border-slate-200/80 bg-white/85 hover:border-emerald-400/50 dark:border-white/[0.12] dark:bg-[#1A2430]"

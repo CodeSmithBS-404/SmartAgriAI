@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Area,
@@ -31,18 +31,33 @@ import {
   Scale,
   Sparkles,
   TrendingUp,
+  Truck,
   Warehouse,
   X,
 } from "lucide-react";
+import { AgriRippleLoader } from "@/components/AgriRippleLoader";
 import { BackButton } from "@/components/common/BackButton";
 import { WheatStalkFlourish } from "@/components/common/BotanicalAccents";
+import { SmartCheckbox } from "@/components/common/SmartCheckbox";
+import { SmartAutocompleteInput } from "@/components/SmartAutocompleteInput";
 import { useApp } from "@/context/AppContext";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
+import {
+  rankMandiRecords,
+  type MandiSortMode,
+} from "@/lib/dsa/geoRanking";
+import { cachedGeocodeSearch } from "@/lib/geocodeClient";
 import {
   ALL_INDIA_STATES_AND_UTS,
   normalizeIndianStateName,
 } from "@/lib/india-states";
 import { lookupMspBenchmark } from "@/lib/mspData";
+import {
+  getCropSuggestions,
+  getLocationSuggestions,
+  resolveIndianStateFromCity,
+  type SearchSuggestionItem,
+} from "@/lib/searchCatalog";
 import type { MandiPriceRecord } from "@/lib/types";
 
 export function MarketPricesView() {
@@ -105,6 +120,60 @@ export function MarketPricesView() {
   const [acreage, setAcreage] = useState<number>(farmProfile.acreage || 2);
   const [inputCostPerAcre, setInputCostPerAcre] = useState<number>(16000);
   const [transportCost, setTransportCost] = useState<number>(1200);
+  const [autoSyncedState, setAutoSyncedState] = useState<string | null>(null);
+  const autoSyncTimerRef = useRef<number | null>(null);
+  const [showNetRealization, setShowNetRealization] = useState<boolean>(false);
+  const [transportPerQtl, setTransportPerQtl] = useState<number>(80);
+  const [mandiFeePct, setMandiFeePct] = useState<number>(2);
+  const [sortMode, setSortMode] = useState<MandiSortMode>("best");
+
+  useEffect(() => {
+    return () => {
+      if (autoSyncTimerRef.current) {
+        window.clearTimeout(autoSyncTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showAutoSyncedBadge = useCallback((resolvedState: string) => {
+    setAutoSyncedState(resolvedState);
+    if (autoSyncTimerRef.current) {
+      window.clearTimeout(autoSyncTimerRef.current);
+    }
+    autoSyncTimerRef.current = window.setTimeout(() => {
+      setAutoSyncedState(null);
+    }, 3000);
+  }, []);
+
+  const queryRemoteLocations = useCallback(
+    async (query: string): Promise<SearchSuggestionItem[]> => {
+      const results = await cachedGeocodeSearch(query);
+      return results
+        .filter((g) => !g.country || g.country.toUpperCase() === "IN")
+        .slice(0, 6)
+        .map((g) => {
+          const normState = normalizeIndianStateName(g.state || "");
+          return {
+            id: `geo-${g.name}-${normState}-${g.lat}`,
+            value: g.name,
+            label: g.name,
+            subtitle: [g.district, normState].filter(Boolean).join(", "),
+            state: normState || undefined,
+            kind: "location" as const,
+          };
+        });
+    },
+    []
+  );
+
+  const calcNetQtl = useCallback(
+    (modalQtl: number) => {
+      const safeTransport = Math.max(0, Number(transportPerQtl) || 0);
+      const safeFee = Math.max(0, Math.min(25, Number(mandiFeePct) || 0));
+      return Math.max(0, modalQtl - safeTransport - (modalQtl * safeFee) / 100);
+    },
+    [mandiFeePct, transportPerQtl]
+  );
 
   const voice = useVoiceInput(language, (text, isFinal) => {
     setFilterOverride({
@@ -179,19 +248,30 @@ export function MarketPricesView() {
   const records = useMemo(() => mandiData?.records ?? [], [mandiData]);
   const trend7d = useMemo(() => mandiData?.trend7d ?? [], [mandiData]);
 
+  const rankedRecords = useMemo(
+    () =>
+      rankMandiRecords(records, {
+        userLat: location.lat,
+        userLon: location.lon,
+        sortMode,
+        getNetQtl: (rec) => calcNetQtl(rec.modalPrice),
+      }),
+    [records, location.lat, location.lon, sortMode, calcNetQtl]
+  );
+
   const formatPriceValue = (qtlPrice: number) =>
     priceUnit === "kg"
       ? (qtlPrice / 100).toFixed(2)
       : Math.round(qtlPrice).toLocaleString("en-IN");
 
   const selectedRecord: MandiPriceRecord | null = useMemo(() => {
-    if (records.length === 0) return null;
+    if (rankedRecords.length === 0) return null;
     if (selectedRecordId) {
-      const found = records.find((r) => r.id === selectedRecordId);
-      if (found) return found;
+      const found = rankedRecords.find((r) => r.record.id === selectedRecordId);
+      if (found) return found.record;
     }
-    return records[0];
-  }, [records, selectedRecordId]);
+    return rankedRecords[0].record;
+  }, [rankedRecords, selectedRecordId]);
 
   const convertedTrend7d = useMemo(
     () =>
@@ -311,6 +391,7 @@ export function MarketPricesView() {
   const suggestColdStorageHold = isStorableCrop && spreadPositionRatio <= 0.35;
 
   const handleStateChange = (nextState: string) => {
+    setAutoSyncedState(null);
     const normalizedState = normalizeIndianStateName(nextState);
     const nextDistrict =
       normalizedState &&
@@ -353,14 +434,107 @@ export function MarketPricesView() {
     });
   };
 
-  const handleApplyFilters = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSelectLocationSuggestion = (
+    field: "district" | "market",
+    item: SearchSuggestionItem
+  ) => {
+    const resolvedState = normalizeIndianStateName(
+      item.state || resolveIndianStateFromCity(item.value) || stateFilter
+    );
+    const nextDistrict = field === "district" ? item.value : districtFilter;
+    const nextMarket = field === "market" ? item.value : marketFilter;
+
+    if (resolvedState && resolvedState !== stateFilter) {
+      showAutoSyncedBadge(resolvedState);
+    }
+
+    setFilterOverride({
+      syncKey: mandiSyncKey,
+      state: resolvedState,
+      district: nextDistrict,
+      commodity: commodityFilter,
+      market: nextMarket,
+    });
+    setSelectedRecordId(null);
+    setCustomCropName(null);
+    setCustomPrice(null);
+    void fetchMandiPrices(
+      {
+        state: resolvedState,
+        district: nextDistrict,
+        commodity: commodityFilter,
+        market: nextMarket,
+      },
+      true,
+      true
+    );
+  };
+
+  const handleSelectCommoditySuggestion = (item: SearchSuggestionItem) => {
+    setFilterOverride({
+      syncKey: mandiSyncKey,
+      state: stateFilter,
+      district: districtFilter,
+      commodity: item.value,
+      market: marketFilter,
+    });
     setSelectedRecordId(null);
     setCustomCropName(null);
     setCustomPrice(null);
     void fetchMandiPrices(
       {
         state: stateFilter,
+        district: districtFilter,
+        commodity: item.value,
+        market: marketFilter,
+      },
+      true,
+      true
+    );
+  };
+
+  const handleApplyFilters = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setSelectedRecordId(null);
+    setCustomCropName(null);
+    setCustomPrice(null);
+
+    let effectiveState = stateFilter;
+    const placeQuery = marketFilter.trim() || districtFilter.trim();
+    if (placeQuery) {
+      const catalogState = resolveIndianStateFromCity(placeQuery);
+      if (catalogState) {
+        if (catalogState !== effectiveState) {
+          effectiveState = catalogState;
+          showAutoSyncedBadge(catalogState);
+        }
+      } else if (!effectiveState) {
+        try {
+          const remote = await queryRemoteLocations(placeQuery);
+          const matched = remote.find((r) => Boolean(r.state));
+          if (matched?.state) {
+            effectiveState = matched.state;
+            showAutoSyncedBadge(matched.state);
+          }
+        } catch {
+          // Proceed cleanly with current filters
+        }
+      }
+    }
+
+    if (effectiveState !== stateFilter) {
+      setFilterOverride({
+        syncKey: mandiSyncKey,
+        state: effectiveState,
+        district: districtFilter,
+        commodity: commodityFilter,
+        market: marketFilter,
+      });
+    }
+
+    void fetchMandiPrices(
+      {
+        state: effectiveState,
         district: districtFilter,
         commodity: commodityFilter,
         market: marketFilter,
@@ -519,6 +693,18 @@ export function MarketPricesView() {
             onSubmit={handleApplyFilters}
             className="agri-glass-card p-4"
           >
+            {autoSyncedState && (
+              <div className="mb-2.5 flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-500/30 dark:bg-emerald-500/20 dark:text-emerald-200">
+                  <MapPin className="h-3 w-3 text-[#10B981]" />
+                  {language === "hi"
+                    ? `स्वतः सिंक राज्य: ${autoSyncedState}`
+                    : language === "bn"
+                      ? `স্বয়ংক্রিয় সিঙ্ক রাজ্য: ${autoSyncedState}`
+                      : `Auto-synced: ${autoSyncedState}`}
+                </span>
+              </div>
+            )}
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-12">
               <select
                 value={stateFilter}
@@ -539,66 +725,79 @@ export function MarketPricesView() {
                   </option>
                 ))}
               </select>
-              <input
-                type="text"
+              <SmartAutocompleteInput
                 value={districtFilter}
-                onChange={(e) => updateDraftField("district", e.target.value)}
+                onChange={(val) => updateDraftField("district", val)}
+                onSelectSuggestion={(item) =>
+                  handleSelectLocationSuggestion("district", item)
+                }
+                getSuggestions={(q) => getLocationSuggestions(q, 8)}
+                onQueryRemote={queryRemoteLocations}
                 placeholder={t.market.districtPlaceholder}
-                aria-label={t.market.districtPlaceholder}
-                className="min-w-0 rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs xl:col-span-2"
+                ariaLabel={t.market.districtPlaceholder}
+                onEnterKey={() => void handleApplyFilters()}
+                className="min-w-0 xl:col-span-2"
+                inputClassName="rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs"
               />
-              <div className="relative min-w-0 xl:col-span-3">
-                <input
-                  type="text"
-                  value={commodityFilter}
-                  onChange={(e) => updateDraftField("commodity", e.target.value)}
-                  placeholder={t.market.commodityPlaceholder}
-                  aria-label={t.market.commodityPlaceholder}
-                  className={`min-w-0 w-full rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2 pl-3 ${
-                    voice.supported ? "pr-10" : "pr-3"
-                  } text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs`}
-                />
-                {voice.supported && (
-                  <button
-                    type="button"
-                    onClick={voice.toggleListening}
-                    aria-label={
-                      voice.listening
-                        ? t.suggestionsHub.voiceListening
-                        : t.suggestionsHub.voiceSearchBtn
-                    }
-                    title={
-                      voice.listening
-                        ? t.suggestionsHub.voiceListening
-                        : t.suggestionsHub.voiceSearchBtn
-                    }
-                    className={`absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full transition-colors ${
-                      voice.listening
-                        ? "animate-pulse bg-emerald-500 text-white ring-2 ring-emerald-400/50"
-                        : "text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-white/10"
-                    }`}
-                  >
-                    {voice.listening ? (
-                      <MicOff className="h-3.5 w-3.5" />
-                    ) : (
-                      <Mic className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                )}
-              </div>
-              <input
-                type="text"
+              <SmartAutocompleteInput
+                value={commodityFilter}
+                onChange={(val) => updateDraftField("commodity", val)}
+                onSelectSuggestion={handleSelectCommoditySuggestion}
+                getSuggestions={(q) => getCropSuggestions(q, 8)}
+                placeholder={t.market.commodityPlaceholder}
+                ariaLabel={t.market.commodityPlaceholder}
+                onEnterKey={() => void handleApplyFilters()}
+                className="min-w-0 xl:col-span-3"
+                inputClassName="rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] py-2 pl-3 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs"
+                rightSlot={
+                  voice.supported ? (
+                    <button
+                      type="button"
+                      onClick={voice.toggleListening}
+                      aria-label={
+                        voice.listening
+                          ? t.suggestionsHub.voiceListening
+                          : t.suggestionsHub.voiceSearchBtn
+                      }
+                      title={
+                        voice.listening
+                          ? t.suggestionsHub.voiceListening
+                          : t.suggestionsHub.voiceSearchBtn
+                      }
+                      className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+                        voice.listening
+                          ? "animate-pulse bg-emerald-500 text-white ring-2 ring-emerald-400/50"
+                          : "text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-white/10"
+                      }`}
+                    >
+                      {voice.listening ? (
+                        <MicOff className="h-3.5 w-3.5" />
+                      ) : (
+                        <Mic className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  ) : null
+                }
+              />
+              <SmartAutocompleteInput
                 value={marketFilter}
-                onChange={(e) => updateDraftField("market", e.target.value)}
+                onChange={(val) => updateDraftField("market", val)}
+                onSelectSuggestion={(item) =>
+                  handleSelectLocationSuggestion("market", item)
+                }
+                getSuggestions={(q) => getLocationSuggestions(q, 8)}
+                onQueryRemote={queryRemoteLocations}
                 placeholder={t.market.marketPlaceholder}
-                aria-label={t.market.marketPlaceholder}
-                className="min-w-0 rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs xl:col-span-2"
+                ariaLabel={t.market.marketPlaceholder}
+                onEnterKey={() => void handleApplyFilters()}
+                className="min-w-0 xl:col-span-2"
+                inputClassName="rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] px-3 py-2 text-base font-semibold text-[var(--input-text)] focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:placeholder:text-slate-500 dark:focus:border-[#10B981] sm:text-xs"
               />
               <div className="grid grid-cols-2 gap-2 sm:col-span-2 xl:col-span-2">
                 <button
                   type="submit"
                   disabled={mandiLoading}
-                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#064E3B] px-2.5 py-2 text-xs font-bold text-white transition-all duration-300 hover:bg-[#043b2d] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#064E3B] px-2.5 py-2 text-xs font-bold text-white transition-colors duration-200 hover:bg-[#043b2d] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                 >
                   <Filter className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{t.common.apply}</span>
@@ -607,12 +806,146 @@ export function MarketPricesView() {
                   type="button"
                   disabled={mandiLoading}
                   onClick={handleClearFilters}
-                  className="inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-2.5 py-2 text-xs font-bold text-slate-600 transition-all duration-300 hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-slate-300 dark:hover:bg-[#1B2A24]"
+                  className="inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-2.5 py-2 text-xs font-bold text-slate-600 transition-colors duration-200 hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-slate-300 dark:hover:bg-[#1B2A24]"
                 >
                   <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{t.common.clear}</span>
                 </button>
               </div>
+            </div>
+
+            {/* Net Realization After Transport & Mandi Cost Estimator */}
+            <div className="mt-3 rounded-2xl border border-emerald-900/10 bg-slate-50/80 px-3 py-2.5 dark:border-white/[0.1] dark:bg-[#182633]/80">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="group inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+                  <SmartCheckbox
+                    checked={showNetRealization}
+                    onChange={setShowNetRealization}
+                  />
+                  <Truck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>
+                    {language === "hi"
+                      ? "परिवहन व मंडी शुल्क के बाद शुद्ध प्राप्ति"
+                      : language === "bn"
+                        ? "পরিবহন ও মান্ডি ফি বাদে নিট আয়"
+                        : "Net Realization After Transport & Mandi Cost"}
+                  </span>
+                </label>
+                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                  {language === "hi"
+                    ? "अनुमानित व संपादन योग्य"
+                    : language === "bn"
+                      ? "সম্পাদনযোগ্য আনুমানিক হিসাব"
+                      : "Editable estimate"}
+                </span>
+              </div>
+
+              {showNetRealization && (
+                <div className="mt-2.5 grid grid-cols-1 gap-2 border-t border-slate-200/70 pt-2.5 dark:border-white/[0.08] sm:grid-cols-2">
+                  <label className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs dark:border-white/[0.12] dark:bg-[#111C26]">
+                    <span className="font-semibold text-slate-600 dark:text-slate-300">
+                      {language === "hi"
+                        ? "परिवहन (₹/क्विं)"
+                        : language === "bn"
+                          ? "পরিবহন (₹/কুইন্টাল)"
+                          : "Transport (₹/qtl)"}
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={2000}
+                      step={10}
+                      value={transportPerQtl}
+                      onChange={(e) =>
+                        setTransportPerQtl(Math.max(0, Number(e.target.value) || 0))
+                      }
+                      className="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-right text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-white/15 dark:bg-[#182633] dark:text-slate-100"
+                    />
+                  </label>
+                  <label className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs dark:border-white/[0.12] dark:bg-[#111C26]">
+                    <span className="font-semibold text-slate-600 dark:text-slate-300">
+                      {language === "hi"
+                        ? "मंडी / आढ़त शुल्क (%)"
+                        : language === "bn"
+                          ? "মান্ডি / কমিশন ফি (%)"
+                          : "Mandi / Fee (%)"}
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={25}
+                      step={0.5}
+                      value={mandiFeePct}
+                      onChange={(e) =>
+                        setMandiFeePct(
+                          Math.max(0, Math.min(25, Number(e.target.value) || 0))
+                        )
+                      }
+                      className="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-right text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-white/15 dark:bg-[#182633] dark:text-slate-100"
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+
+            {/* Smart Sort Pills (Multi-Criteria Haversine & Net Ranking) */}
+            <div className="no-scrollbar mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              {(
+                [
+                  {
+                    id: "best",
+                    label:
+                      language === "hi"
+                        ? "सर्वश्रेष्ठ मैच"
+                        : language === "bn"
+                          ? "সেরা পছন্দ"
+                          : "Best For You",
+                  },
+                  {
+                    id: "nearest",
+                    label:
+                      language === "hi"
+                        ? "नज़दीकी पहले"
+                        : language === "bn"
+                          ? "সবচেয়ে কাছে"
+                          : "Nearest First",
+                  },
+                  {
+                    id: "net",
+                    label:
+                      language === "hi"
+                        ? "अधिकतम शुद्ध मूल्य"
+                        : language === "bn"
+                          ? "সর্বোচ্চ নিট দর"
+                          : "Highest Net Price",
+                  },
+                  {
+                    id: "modal",
+                    label:
+                      language === "hi"
+                        ? "अधिकतम मॉडल मूल्य"
+                        : language === "bn"
+                          ? "সর্বোচ্চ মডেল দর"
+                          : "Highest Modal Price",
+                  },
+                ] as const
+              ).map((pill) => {
+                const active = sortMode === pill.id;
+                return (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setSortMode(pill.id)}
+                    className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
+                      active
+                        ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-600"
+                        : "border border-emerald-950/12 bg-white/85 text-slate-700 hover:bg-emerald-50 dark:border-white/12 dark:bg-[#182633] dark:text-slate-200 dark:hover:bg-white/10"
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                );
+              })}
             </div>
 
             {mandiData?.source === "live" &&
@@ -690,24 +1023,31 @@ export function MarketPricesView() {
             )}
 
             {mandiLoading ? (
-              <div className="mt-4 space-y-2.5 rounded-2xl border border-emerald-950/10 bg-white/50 p-3 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/40">
-                <div className="shimmer-skeleton h-9 w-full rounded-xl" />
-                <div className="shimmer-skeleton h-12 w-full rounded-xl" />
-                <div className="shimmer-skeleton h-12 w-full rounded-xl" />
-                <div className="shimmer-skeleton h-12 w-full rounded-xl" />
+              <div className="mt-4">
+                <AgriRippleLoader
+                  variant="inline"
+                  caption={
+                    language === "hi"
+                      ? "मंडी भाव लोड हो रहे हैं..."
+                      : language === "bn"
+                        ? "মান্ডির দর লোড হচ্ছে..."
+                        : "Fetching live mandi prices..."
+                  }
+                />
               </div>
             ) : (
               <div className="mt-4">
                 {/* Mobile Stacked Market Cards (< md) */}
                 <div className="space-y-2.5 md:hidden">
-                  {records.map((rec) => {
+                  {rankedRecords.map(({ record: rec, distanceKm, badge }) => {
                     const active = selectedRecord?.id === rec.id;
+                    const netQtl = calcNetQtl(rec.modalPrice);
                     return (
                       <button
                         key={`mob-${rec.id}`}
                         type="button"
                         onClick={() => handleSelectRow(rec)}
-                        className={`w-full rounded-2xl border p-3.5 text-left transition-colors ${
+                        className={`w-full rounded-2xl border p-3.5 text-left transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_110px] ${
                           active
                             ? "border-emerald-500/50 bg-emerald-50/90 dark:border-emerald-400/40 dark:bg-emerald-950/45"
                             : "border-slate-200/80 bg-white/90 hover:border-emerald-400/50 dark:border-white/[0.12] dark:bg-[#1A2430]"
@@ -715,11 +1055,27 @@ export function MarketPricesView() {
                       >
                         <div className="flex items-start justify-between gap-2.5">
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-50">
-                              {rec.commodity}
-                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-50">
+                                {rec.commodity}
+                              </p>
+                              {badge && (
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[9px] font-extrabold ${
+                                    badge === "Best Match"
+                                      ? "bg-emerald-500/15 text-[#064E3B] dark:text-emerald-300"
+                                      : badge === "Best Net"
+                                        ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                                        : "bg-sky-500/15 text-sky-800 dark:text-sky-300"
+                                  }`}
+                                >
+                                  {badge}
+                                </span>
+                              )}
+                            </div>
                             <p className="mt-0.5 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
                               {rec.variety}
+                              {distanceKm !== null ? ` • ~${distanceKm} km` : ""}
                               {rec.arrivalDate ? ` • ${rec.arrivalDate}` : ""}
                             </p>
                           </div>
@@ -735,6 +1091,17 @@ export function MarketPricesView() {
                                 {t("market.approxPerKg", {
                                   price: (rec.modalPrice / 100).toFixed(2),
                                 })}
+                              </p>
+                            )}
+                            {showNetRealization && (
+                              <p className="mt-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
+                                {language === "hi"
+                                  ? `शुद्ध: ₹${formatPriceValue(netQtl)}`
+                                  : language === "bn"
+                                    ? `নিট: ₹${formatPriceValue(netQtl)}`
+                                    : `Net: ₹${formatPriceValue(netQtl)}`}
+                                /{priceUnit === "kg" ? t.market.perKgShort : t.common.quintalShort}
+                                {priceUnit === "qtl" ? ` (₹${(netQtl / 100).toFixed(2)}/${t.market.perKgShort})` : ""}
                               </p>
                             )}
                           </div>
@@ -771,25 +1138,50 @@ export function MarketPricesView() {
                       <th className="py-2.5 pr-3">{t.market.colMandiState}</th>
                       <th className="py-2.5 pr-3 text-right">{t.market.colMinMax}</th>
                       <th className="py-2.5 text-right">{t.market.colModalPrice}</th>
+                      {showNetRealization && (
+                        <th className="py-2.5 pl-3 text-right">
+                          {language === "hi"
+                            ? "शुद्ध प्राप्ति"
+                            : language === "bn"
+                              ? "নিট আয়"
+                              : "Net Est."}
+                        </th>
+                      )}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {records.map((rec) => {
+                    {rankedRecords.map(({ record: rec, distanceKm, badge }) => {
                       const active = selectedRecord?.id === rec.id;
+                      const netQtl = calcNetQtl(rec.modalPrice);
                       return (
                         <tr
                           key={rec.id}
                           onClick={() => handleSelectRow(rec)}
-                          className={`cursor-pointer transition ${
+                          className={`cursor-pointer transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_58px] ${
                             active
                               ? "bg-emerald-50/80 dark:bg-emerald-950/50"
                               : "hover:bg-slate-50 dark:hover:bg-slate-800/60"
                           }`}
                         >
                           <td className="py-3 pr-3">
-                            <p className="font-bold text-slate-900 dark:text-slate-100">
-                              {rec.commodity}
-                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="font-bold text-slate-900 dark:text-slate-100">
+                                {rec.commodity}
+                              </p>
+                              {badge && (
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[9px] font-extrabold ${
+                                    badge === "Best Match"
+                                      ? "bg-emerald-500/15 text-[#064E3B] dark:text-emerald-300"
+                                      : badge === "Best Net"
+                                        ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                                        : "bg-sky-500/15 text-sky-800 dark:text-sky-300"
+                                  }`}
+                                >
+                                  {badge}
+                                </span>
+                              )}
+                            </div>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400">
                               {rec.variety}
                               {rec.arrivalDate ? ` • ${rec.arrivalDate}` : ""}
@@ -800,6 +1192,7 @@ export function MarketPricesView() {
                             <span className="block text-[11px] text-slate-400 dark:text-slate-500">
                               {rec.district ? `${rec.district}, ` : ""}
                               {rec.state}
+                              {distanceKm !== null ? ` • ~${distanceKm} km` : ""}
                             </span>
                           </td>
                           <td className="py-3 pr-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -821,13 +1214,28 @@ export function MarketPricesView() {
                               </span>
                             )}
                           </td>
+                          {showNetRealization && (
+                            <td className="py-3 pl-3 text-right font-extrabold text-amber-700 dark:text-amber-300">
+                              ₹{formatPriceValue(netQtl)}
+                              <span className="block text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                                {priceUnit === "kg"
+                                  ? `/ ${t.market.perKgShort}`
+                                  : `/ ${t.common.quintalShort}`}
+                              </span>
+                              {priceUnit === "qtl" && (
+                                <span className="block text-[10px] font-semibold text-amber-700/80 dark:text-amber-300/80">
+                                  ₹{(netQtl / 100).toFixed(2)}/{t.market.perKgShort}
+                                </span>
+                              )}
+                            </td>
+                          )}
                         </tr>
                       );
                     })}
                     {!mandiError && records.length === 0 && (
                       <tr>
                         <td
-                          colSpan={4}
+                          colSpan={showNetRealization ? 5 : 4}
                           className="py-6 text-center text-xs text-slate-500"
                         >
                           {t.market.noRecordsPrefix}{" "}

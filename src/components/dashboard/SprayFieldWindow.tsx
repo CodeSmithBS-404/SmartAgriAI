@@ -16,6 +16,7 @@ import {
   Wind,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { findOptimalSprayWindow } from "@/lib/dsa/sprayWindow";
 import { LANGUAGE_LABELS } from "@/lib/i18n";
 import type { WeatherHourlySlot } from "@/lib/types";
 
@@ -98,28 +99,19 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
     slots24h.length > 0 ? Math.min(selectedSlotIdx, slots24h.length - 1) : 0;
   const activeSlot = slots24h[safeSelectedIdx] ?? null;
 
+  const speechLang = LANGUAGE_LABELS[language].speechLang;
   const nextBestWindow = useMemo(() => {
     const pool = weather?.hourly48h ?? slots24h;
-    if (!pool || pool.length === 0) return null;
-    const optimalSlot = pool.find((s) => s.spraySuitability === "Good");
-    if (!optimalSlot) return null;
+    const optimal = findOptimalSprayWindow(pool, speechLang);
+    if (!optimal) return null;
     try {
-      const dt = new Date(optimalSlot.timeIso);
-      const dayLabel = dt.toLocaleDateString(undefined, { weekday: "short" });
-      const startHour = dt.toLocaleTimeString(undefined, {
-        hour: "numeric",
-        minute: "2-digit",
-      });
-      const endDt = new Date(dt.getTime() + 3 * 3600000);
-      const endHour = endDt.toLocaleTimeString(undefined, {
-        hour: "numeric",
-        minute: "2-digit",
-      });
-      return `${dayLabel} ${startHour} – ${endHour}`;
+      const dt = new Date(optimal.startIso);
+      const dayLabel = dt.toLocaleDateString(speechLang, { weekday: "short" });
+      return `${dayLabel} ${optimal.windowLabel}`;
     } catch {
-      return `+${optimalSlot.hourOffset}h`;
+      return optimal.windowLabel;
     }
-  }, [weather?.hourly48h, slots24h]);
+  }, [weather?.hourly48h, slots24h, speechLang]);
 
   if (weatherLoading && !weather) {
     return (
@@ -260,7 +252,7 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
                     })}
             </p>
           </div>
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/5 pt-2 text-[11px] font-semibold text-slate-600 dark:border-white/10 dark:text-slate-300">
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-emerald-950/10 pt-2 text-[11px] font-semibold text-slate-600 dark:border-white/10 dark:text-slate-300">
             <span>{wind} km/h</span>
             <span>{rain}% rain</span>
           </div>
@@ -308,7 +300,7 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
                     })}
             </p>
           </div>
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/5 pt-2 text-[11px] font-semibold text-slate-600 dark:border-white/10 dark:text-slate-300">
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-emerald-950/10 pt-2 text-[11px] font-semibold text-slate-600 dark:border-white/10 dark:text-slate-300">
             <span>
               {t.sprayWindow.et0Label}: {et0} mm/d
             </span>
@@ -356,7 +348,7 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
                     })}
             </p>
           </div>
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/5 pt-2 text-[11px] font-semibold text-slate-600 dark:border-white/10 dark:text-slate-300">
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-emerald-950/10 pt-2 text-[11px] font-semibold text-slate-600 dark:border-white/10 dark:text-slate-300">
             <span>
               {t.sprayWindow.gustsLabel}: {gust} km/h
             </span>
@@ -394,7 +386,7 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
                 : t.sprayWindow.safeFieldDesc}
             </p>
           </div>
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/5 pt-2 text-[11px] font-semibold text-slate-600 dark:border-white/10 dark:text-slate-300">
+          <div className="mt-3 flex items-center justify-between gap-2 border-t border-emerald-950/10 pt-2 text-[11px] font-semibold text-slate-600 dark:border-white/10 dark:text-slate-300">
             <span>{temp}°C</span>
             <span>{hum}% RH</span>
           </div>

@@ -342,15 +342,15 @@ function LoginForm() {
             aria-checked={rememberMe}
             aria-label={t.auth.keepSignedIn}
             onClick={() => setRememberMe((v) => !v)}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 ${
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 ${
               rememberMe
-                ? "bg-[#064E3B] dark:bg-emerald-500"
-                : "bg-slate-300 dark:bg-slate-600"
+                ? "bg-emerald-500"
+                : "bg-slate-200 dark:bg-white/15"
             }`}
           >
             <span
-              className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                rememberMe ? "translate-x-[22px]" : "translate-x-[3px]"
+              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                rememberMe ? "translate-x-[24px]" : "translate-x-[4px]"
               }`}
             />
           </button>

@@ -13,12 +13,22 @@ import {
 import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/config";
 
 const PUBLIC_AUTH_ROUTES = ["/login", "/signup", "/auth/callback"];
-const PUBLIC_AUTH_API_ROUTES = [
+const PUBLIC_PASSTHROUGH_PREFIXES = [
+  "/login",
+  "/signup",
+  "/auth/callback",
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/session-init",
   "/api/auth/session-check",
   "/api/status",
+  "/_next/",
+  "/favicon.ico",
+  "/manifest.json",
+  "/manifest.webmanifest",
+  "/icon.svg",
+  "/robots.txt",
+  "/sitemap.xml",
 ];
 
 export async function proxy(request: NextRequest) {
@@ -26,14 +36,18 @@ export async function proxy(request: NextRequest) {
   const isPublicAuthRoute = PUBLIC_AUTH_ROUTES.some((route) =>
     pathname.startsWith(route)
   );
-  const isPublicAuthApiRoute = PUBLIC_AUTH_API_ROUTES.some((route) =>
-    pathname.startsWith(route)
+  const isPublicPassthrough = PUBLIC_PASSTHROUGH_PREFIXES.some((prefix) =>
+    pathname.startsWith(prefix)
   );
   const isApiRoute = pathname.startsWith("/api");
   const isHttps = isRequestHttps(request);
   const cookieNames = request.cookies.getAll().map((c) => c.name);
 
-  if (isPublicAuthApiRoute) {
+  // Immediately pass through public auth pages, auth APIs, Next internals, and web manifests with zero auth checks
+  if (isPublicPassthrough) {
+    if (pathname.startsWith("/_next/")) {
+      return NextResponse.next({ request });
+    }
     return applySecurityHeaders(NextResponse.next({ request }), isHttps);
   }
 
@@ -176,6 +190,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/|_next/static|_next/image|favicon.ico|manifest\\.webmanifest|manifest\\.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

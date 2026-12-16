@@ -36,10 +36,17 @@ import {
   WheatStalkFlourish,
 } from "@/components/common/BotanicalAccents";
 import { TranslateResultBanner } from "@/components/common/TranslateResultBanner";
+import { SmartAutocompleteInput } from "@/components/SmartAutocompleteInput";
 import { useApp } from "@/context/AppContext";
 import { getFacilityStatusDisplay } from "@/lib/cold-storage-status";
+import { sortColdStoragesByDistance } from "@/lib/dsa/geoRanking";
+import {
+  cachedGeocodeSearch,
+  cachedReverseGeocode,
+} from "@/lib/geocodeClient";
 import { LANGUAGE_LABELS } from "@/lib/i18n";
 import { getTargetLanguageLabel, VERDICT_LABELS } from "@/lib/language";
+import { getLocationSuggestions } from "@/lib/searchCatalog";
 import type {
   ColdStorageFacility,
   MandiPriceRecord,
@@ -242,7 +249,12 @@ export function PostHarvestStorageView() {
         if (!res.ok) {
           throw new Error(data.error || "Failed to load nearby cold storages.");
         }
-        setFacilities(Array.isArray(data.facilities) ? data.facilities : []);
+        const rawFacilities = Array.isArray(data.facilities)
+          ? data.facilities
+          : [];
+        setFacilities(
+          sortColdStoragesByDistance(rawFacilities, activeLat, activeLon)
+        );
         if (typeof data.fallbackMapsUrl === "string") {
           setFallbackMapsUrl(data.fallbackMapsUrl);
         }
@@ -271,17 +283,10 @@ export function PostHarvestStorageView() {
   const reverseGeocodeArea = useCallback(
     async (lat: number, lon: number, mode: "gps" | "manual") => {
       try {
-        const res = await fetch(
-          `/api/geocode?lat=${encodeURIComponent(String(lat))}&lon=${encodeURIComponent(String(lon))}`,
-          { cache: "no-store" }
-        );
-        if (!res.ok) return;
-        const json = (await res.json().catch(() => ({}))) as {
-          results?: { name?: string; state?: string; label?: string }[];
-        };
-        const top = json.results?.[0];
+        const top = await cachedReverseGeocode(lat, lon);
+        if (!top) return;
         const cleanArea =
-          [top?.name, top?.state].filter(Boolean).join(", ") || top?.label;
+          [top.name, top.state].filter(Boolean).join(", ") || top.label;
         if (cleanArea) {
           setPinOverride((prev) =>
             prev &&
@@ -429,28 +434,16 @@ export function PostHarvestStorageView() {
     [clearActiveGpsWatch, reverseGeocodeArea]
   );
 
-  const handleCitySearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = citySearchQuery.trim();
+  const searchCityByQuery = async (rawQuery: string) => {
+    const q = rawQuery.trim();
     if (!q || citySearching) return;
 
     setCitySearching(true);
     setGpsNotice(null);
     try {
-      const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`, {
-        cache: "no-store",
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        results?: {
-          name?: string;
-          state?: string;
-          lat?: number;
-          lon?: number;
-        }[];
-      };
-      const match = data.results?.[0];
+      const results = await cachedGeocodeSearch(q);
+      const match = results[0];
       if (
-        !res.ok ||
         !match ||
         typeof match.lat !== "number" ||
         typeof match.lon !== "number"
@@ -487,6 +480,11 @@ export function PostHarvestStorageView() {
     } finally {
       setCitySearching(false);
     }
+  };
+
+  const handleCitySearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await searchCityByQuery(citySearchQuery);
   };
 
   const handleSelectFacilityFromMap = useCallback((facilityId: string | null) => {
@@ -1216,23 +1214,28 @@ export function PostHarvestStorageView() {
               {/* City / Mandi Search Bar */}
               <form
                 onSubmit={(e) => void handleCitySearch(e)}
-                className="flex w-full items-center rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] p-0.5 focus-within:border-[#064E3B] focus-within:ring-2 focus-within:ring-[#10B981]/20 dark:border-emerald-400/20 dark:focus-within:border-[#10B981] sm:w-auto"
+                className="flex w-full items-center gap-1 rounded-xl border border-emerald-900/15 bg-[var(--input-bg)] p-0.5 focus-within:border-[#064E3B] focus-within:ring-2 focus-within:ring-[#10B981]/20 dark:border-emerald-400/20 dark:focus-within:border-[#10B981] sm:w-auto"
               >
-                <div className="relative flex min-w-0 flex-1 items-center">
-                  <Search className="pointer-events-none ml-2.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-                  <input
-                    type="text"
-                    value={citySearchQuery}
-                    onChange={(e) => setCitySearchQuery(e.target.value)}
-                    placeholder={t.storage.citySearchPlaceholder}
-                    aria-label={t.storage.citySearchPlaceholder}
-                    className="min-w-0 flex-1 bg-transparent px-2 py-1 text-base font-medium text-[var(--input-text)] placeholder:text-slate-400 focus:outline-none dark:placeholder:text-slate-500 sm:w-48 sm:text-xs"
-                  />
-                </div>
+                <SmartAutocompleteInput
+                  value={citySearchQuery}
+                  onChange={setCitySearchQuery}
+                  onSelectSuggestion={(item) =>
+                    void searchCityByQuery(
+                      [item.value, item.state].filter(Boolean).join(", ")
+                    )
+                  }
+                  getSuggestions={(q) => getLocationSuggestions(q, 8)}
+                  placeholder={t.storage.citySearchPlaceholder}
+                  ariaLabel={t.storage.citySearchPlaceholder}
+                  leftIcon={<Search className="h-3.5 w-3.5 text-slate-400" />}
+                  onEnterKey={() => void searchCityByQuery(citySearchQuery)}
+                  className="min-w-0 flex-1 sm:w-48"
+                  inputClassName="bg-transparent py-1 text-base font-medium text-[var(--input-text)] placeholder:text-slate-400 focus:outline-none dark:placeholder:text-slate-500 sm:text-xs"
+                />
                 <button
                   type="submit"
                   disabled={!citySearchQuery.trim() || citySearching}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#064E3B] px-2.5 py-1 text-xs font-bold text-white transition hover:bg-[#043b2d] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#064E3B] px-2.5 py-1 text-xs font-bold text-white transition hover:bg-[#043b2d] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                 >
                   {citySearching && <Loader2 className="h-3 w-3 animate-spin" />}
                   {citySearching ? t.storage.searchingCity : t.storage.searchCityBtn}
@@ -1469,7 +1472,7 @@ export function PostHarvestStorageView() {
                             setSelectedFacilityId(fac.id);
                           }
                         }}
-                        className={`flex cursor-pointer flex-col justify-between gap-2.5 rounded-xl border p-3.5 transition-all duration-200 ${
+                        className={`flex cursor-pointer flex-col justify-between gap-2.5 rounded-xl border p-3.5 transition-colors duration-200 [content-visibility:auto] [contain-intrinsic-size:auto_118px] ${
                           isSelected
                             ? "border-[#D97706] bg-amber-50/50 ring-2 ring-[#D97706]/30 dark:border-amber-500 dark:bg-amber-950/30"
                             : "border-emerald-900/10 bg-[#FAFBF7] hover:bg-white dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:hover:bg-[#192822]"

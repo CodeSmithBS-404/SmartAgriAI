@@ -1,14 +1,21 @@
 /**
- * Injects Cloudinary delivery transforms (`f_auto,q_auto,w_<width>`) for
+ * Injects Cloudinary delivery transforms (`f_auto,q_auto,w_<width>,c_<crop>`) for
  * `res.cloudinary.com` image URLs while leaving data URIs and other URLs intact.
  */
-export function getOptimizedCloudinaryUrl(url: string, width = 600): string {
+export function getOptimizedCloudinaryUrl(
+  url: string,
+  width = 960,
+  crop: "limit" | "fill" = "limit"
+): string {
   const trimmed = (url || "").trim();
   if (!trimmed || trimmed.startsWith("data:")) {
     return trimmed;
   }
 
-  if (trimmed.includes("res.cloudinary.com") && trimmed.includes("/image/upload/")) {
+  if (
+    trimmed.includes("res.cloudinary.com") &&
+    trimmed.includes("/image/upload/")
+  ) {
     const marker = "/image/upload/";
     const idx = trimmed.indexOf(marker);
     const prefix = trimmed.slice(0, idx + marker.length);
@@ -16,7 +23,7 @@ export function getOptimizedCloudinaryUrl(url: string, width = 600): string {
     if (rest.startsWith("f_auto")) {
       return trimmed;
     }
-    return `${prefix}f_auto,q_auto,w_${width},c_limit/${rest}`;
+    return `${prefix}f_auto,q_auto,w_${width},c_${crop}/${rest}`;
   }
 
   return trimmed;

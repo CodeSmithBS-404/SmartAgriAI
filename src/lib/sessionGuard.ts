@@ -34,10 +34,12 @@ export function isRequestHttps(request: NextRequest): boolean {
 
 export function isAuthCookieName(name: string): boolean {
   const lower = name.toLowerCase();
+  if (lower === "smartagri_theme") {
+    return false;
+  }
   return (
     lower.startsWith("sb-") ||
     lower.includes("supabase") ||
-    lower.startsWith("smartagri_") ||
     name === SESSION_VER_COOKIE ||
     name === DEVICE_ID_COOKIE ||
     name === LOGIN_AT_COOKIE ||

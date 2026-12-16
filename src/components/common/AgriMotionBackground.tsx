@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useSyncExternalStore } from "react";
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useApp } from "@/context/AppContext";
 import { getLunarPhaseInfo, type LunarPhaseInfo } from "@/lib/lunarPhase";
 import {
@@ -600,23 +600,23 @@ function PaddyStalkSvg({
 }) {
   const stemColor = isDark
     ? stalk.tone === "primary"
-      ? "#2F5446"
-      : "#244237"
+      ? "#3B755B"
+      : "#2C5945"
     : stalk.tone === "primary"
-      ? "#8EB89E"
-      : "#A6CBB4";
+      ? "#6DA382"
+      : "#87BA9B";
 
-  const rachisColor = isDark ? "#827254" : "#BBA778";
+  const rachisColor = isDark ? "#A88446" : "#CCA65A";
 
   const getGrainFill = (depth: "highlight" | "mid" | "shadow") => {
     if (isDark) {
-      if (depth === "highlight") return "#9C8B69";
-      if (depth === "shadow") return "#63563E";
-      return "#827254";
+      if (depth === "highlight") return "#C9A462";
+      if (depth === "shadow") return "#7A5E2E";
+      return "#A88446";
     }
-    if (depth === "highlight") return "#E3D5AE";
-    if (depth === "shadow") return "#BBA778";
-    return "#D6C496";
+    if (depth === "highlight") return "#DEC07C";
+    if (depth === "shadow") return "#CCA65A";
+    return "#D6B46C";
   };
 
   return (
@@ -688,12 +688,12 @@ function WheatStalkSvg({
   isDark: boolean;
 }) {
   const s = spec.scale ?? 1;
-  const stemMain = isDark ? "#2F5446" : "#8EB89E";
-  const stemDark = isDark ? "#244237" : "#A6CBB4";
-  const headMain = isDark ? "#827254" : "#D6C496";
-  const headLight = isDark ? "#9C8B69" : "#E3D5AE";
-  const seamColor = isDark ? "#63563E" : "#BBA778";
-  const awnColor = isDark ? "#827254" : "#BBA778";
+  const stemMain = isDark ? "#3B755B" : "#6DA382";
+  const stemDark = isDark ? "#2C5945" : "#87BA9B";
+  const headMain = isDark ? "#A88446" : "#CCA65A";
+  const headLight = isDark ? "#C9A462" : "#DEC07C";
+  const seamColor = isDark ? "#7A5E2E" : "#B89348";
+  const awnColor = isDark ? "#A88446" : "#CCA65A";
 
   // Exact culm nodes for 2 flush clasping blade leaves
   const leafNodeA = evalQuad(
@@ -870,9 +870,9 @@ function PulseSprigSvg({
   isDark: boolean;
 }) {
   const s = spec.scale ?? 1;
-  const stemColor = isDark ? "#244237" : "#8EB89E";
-  const leafColor = isDark ? "#2F5446" : "#A6CBB4";
-  const podColor = isDark ? "#9C8B69" : "#D6C496";
+  const stemColor = isDark ? "#2C5945" : "#6DA382";
+  const leafColor = isDark ? "#3B755B" : "#87BA9B";
+  const podColor = isDark ? "#C9A462" : "#DEC07C";
 
   const midX = (spec.baseX + spec.topX) * 0.5;
   const midY = (spec.baseY + spec.topY) * 0.5;
@@ -1133,10 +1133,20 @@ const CelestialSky = React.memo(function CelestialSky({
 export const AgriMotionBackground = React.memo(function AgriMotionBackground({
   fullViewport = false,
 }: AgriMotionBackgroundProps) {
-  const { weather, theme } = useApp();
+  const { weather, theme, authLoading } = useApp();
   const isDark = theme === "dark";
   const windKmh = weather?.windKmh ?? 9;
+  const [pageHidden, setPageHidden] = useState(false);
 
+  useEffect(() => {
+    const onVisibility = () => {
+      setPageHidden(document.hidden);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  const pauseAnimations = pageHidden || authLoading;
   const breezeDuration =
     windKmh < 6 ? "6.2s" : windKmh > 16 ? "3.2s" : "4.4s";
 
@@ -1146,7 +1156,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
       style={{ "--breeze-duration": breezeDuration } as React.CSSProperties}
       className={`pointer-events-none fixed inset-0 z-0 h-full w-full overflow-hidden select-none [contain:strict] [isolation:isolate] [transform:translateZ(0)] ${
         fullViewport ? "" : "md:left-[var(--sidebar-width,256px)] md:w-auto"
-      }`}
+      } ${pauseAnimations ? "[&_*]:[animation-play-state:paused]" : ""}`}
     >
       {/* Cross-fading Light Sky & Balanced Lifted Dark Night Sky (500ms GPU opacity) */}
       <div
@@ -1171,8 +1181,8 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
       {/* Theme-Triggered Sun (Light) & Real Lunar-Phase Moon (Dark) */}
       <CelestialSky isDark={isDark} />
 
-      {/* Visible Flowing Breeze Ribbons & Drifting Motes Across Both Mobile & Desktop (z-[1]) */}
-      <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden">
+      {/* Flowing Breeze Ribbons & Faint Motes (Desktop lg+ only to keep mobile GPU light) */}
+      <div className="pointer-events-none absolute inset-0 z-[1] hidden overflow-hidden lg:block">
         {BREEZE_RIBBONS.map((ribbon) => (
           <div
             key={ribbon.id}
@@ -1265,12 +1275,12 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
         ))}
       </div>
 
-      {/* Mobile / Tablet (< lg): Calm Pastel/Muted Botanical Clusters (scaled slim, ambient opacity) */}
+      {/* Mobile / Tablet (< lg): Balanced Botanical Clusters */}
       <div
         className={`lg:hidden ${
           fullViewport
-            ? "opacity-[0.38] dark:opacity-[0.42]"
-            : "opacity-[0.24] dark:opacity-[0.34]"
+            ? "opacity-[0.48] dark:opacity-[0.64]"
+            : "opacity-[0.40] dark:opacity-[0.54]"
         }`}
       >
         <div
@@ -1291,96 +1301,64 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
         />
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 origin-bottom">
-          {/* Mobile Bottom-Left (slim 0.58 scale) */}
-          <div className="pointer-events-none absolute bottom-0 left-0 h-[145px] w-[140px] origin-bottom-left scale-[0.58]">
-            <div className="plant-sway-wheat-back pointer-events-none absolute bottom-0 left-0 z-[1] h-[110px] w-[140px]">
-              <svg
-                viewBox="0 0 140 110"
-                overflow="visible"
-                fill="none"
-                className="h-full w-full"
-              >
+          {/* Mobile Bottom-Left (1 consolidated GPU layer for < 4 total mobile GPU layers) */}
+          <div className="plant-sway-tall pointer-events-none absolute bottom-0 left-0 z-[1] h-[145px] w-[140px] origin-bottom-left scale-[0.58]">
+            <svg
+              viewBox="0 0 140 145"
+              overflow="visible"
+              fill="none"
+              className="h-full w-full"
+            >
+              <g transform="translate(0, 35)">
                 {MOBILE_LEFT_WHEAT.map((spec) => (
                   <WheatStalkSvg key={spec.id} spec={spec} isDark={isDark} />
                 ))}
-              </svg>
-            </div>
-            <div className="plant-sway-tall pointer-events-none absolute bottom-0 left-0 z-[1] h-[145px] w-[140px]">
-              <svg
-                viewBox="0 0 140 145"
-                overflow="visible"
-                fill="none"
-                className="h-full w-full"
-              >
-                {MOBILE_LEFT_PADDY.map((stalk) => (
-                  <PaddyStalkSvg
-                    key={stalk.id}
-                    stalk={stalk}
-                    isDark={isDark}
-                    stemWidth={2}
-                    groupOpacity={0.94}
-                  />
-                ))}
-              </svg>
-            </div>
-            <div className="plant-sway-short pointer-events-none absolute bottom-0 left-0 z-[1] h-[80px] w-[140px]">
-              <svg
-                viewBox="0 0 140 80"
-                overflow="visible"
-                fill="none"
-                className="h-full w-full"
-              >
+              </g>
+              {MOBILE_LEFT_PADDY.map((stalk) => (
+                <PaddyStalkSvg
+                  key={stalk.id}
+                  stalk={stalk}
+                  isDark={isDark}
+                  stemWidth={2}
+                  groupOpacity={0.94}
+                />
+              ))}
+              <g transform="translate(0, 65)">
                 {MOBILE_LEFT_PULSE.map((spec) => (
                   <PulseSprigSvg key={spec.id} spec={spec} isDark={isDark} />
                 ))}
-              </svg>
-            </div>
+              </g>
+            </svg>
           </div>
 
-          {/* Mobile Bottom-Right (slim 0.58 scale) */}
-          <div className="pointer-events-none absolute bottom-0 right-0 h-[145px] w-[140px] origin-bottom-right scale-[0.58]">
-            <div className="plant-sway-wheat-back pointer-events-none absolute bottom-0 right-0 z-[1] h-[110px] w-[140px]">
-              <svg
-                viewBox="0 0 140 110"
-                overflow="visible"
-                fill="none"
-                className="h-full w-full"
-              >
+          {/* Mobile Bottom-Right (1 consolidated GPU layer) */}
+          <div className="plant-sway-wheat pointer-events-none absolute bottom-0 right-0 z-[1] h-[145px] w-[140px] origin-bottom-right scale-[0.58]">
+            <svg
+              viewBox="0 0 140 145"
+              overflow="visible"
+              fill="none"
+              className="h-full w-full"
+            >
+              <g transform="translate(0, 35)">
                 {MOBILE_RIGHT_WHEAT.map((spec) => (
                   <WheatStalkSvg key={spec.id} spec={spec} isDark={isDark} />
                 ))}
-              </svg>
-            </div>
-            <div className="plant-sway-tall pointer-events-none absolute bottom-0 right-0 z-[1] h-[145px] w-[140px]">
-              <svg
-                viewBox="0 0 140 145"
-                overflow="visible"
-                fill="none"
-                className="h-full w-full"
-              >
-                {MOBILE_RIGHT_PADDY.map((stalk) => (
-                  <PaddyStalkSvg
-                    key={stalk.id}
-                    stalk={stalk}
-                    isDark={isDark}
-                    stemWidth={2}
-                    groupOpacity={0.94}
-                  />
-                ))}
-              </svg>
-            </div>
-            <div className="plant-sway-short pointer-events-none absolute bottom-0 right-0 z-[1] h-[80px] w-[140px]">
-              <svg
-                viewBox="0 0 140 80"
-                overflow="visible"
-                fill="none"
-                className="h-full w-full"
-              >
+              </g>
+              {MOBILE_RIGHT_PADDY.map((stalk) => (
+                <PaddyStalkSvg
+                  key={stalk.id}
+                  stalk={stalk}
+                  isDark={isDark}
+                  stemWidth={2}
+                  groupOpacity={0.94}
+                />
+              ))}
+              <g transform="translate(0, 65)">
                 {MOBILE_RIGHT_PULSE.map((spec) => (
                   <PulseSprigSvg key={spec.id} spec={spec} isDark={isDark} />
                 ))}
-              </svg>
-            </div>
+              </g>
+            </svg>
           </div>
         </div>
       </div>
@@ -1443,8 +1421,8 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
         <div
           className={
             fullViewport
-              ? "opacity-[0.38] dark:opacity-[0.42]"
-              : "opacity-[0.28] dark:opacity-[0.34]"
+              ? "opacity-[0.48] dark:opacity-[0.64]"
+              : "opacity-[0.40] dark:opacity-[0.54]"
           }
         >
           {/* Bottom-Left Interlaced Harvest Cluster (scaled calm 0.82) */}
@@ -1600,8 +1578,8 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
         <div
           className={`hidden lg:block ${
             fullViewport
-              ? "opacity-[0.38] dark:opacity-[0.42]"
-              : "opacity-[0.28] dark:opacity-[0.34]"
+              ? "opacity-[0.48] dark:opacity-[0.64]"
+              : "opacity-[0.40] dark:opacity-[0.54]"
           }`}
         >
           {MEADOW_HORIZON_WHEAT.map(({ posClass, spec }) => (
@@ -1621,12 +1599,12 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
           ))}
         </div>
 
-        {/* Back Tall Meadow Grass Layer (64px PC / 44px Mobile, z-[1]) */}
+        {/* Back Tall Meadow Grass Layer (Desktop lg+ only to cap mobile <= 4 GPU layers) */}
         <div
-          className={`grass-back-wrap pointer-events-none absolute bottom-0 left-[-4%] z-[1] h-[44px] w-[108%] lg:h-[64px] ${
+          className={`grass-back-wrap pointer-events-none absolute bottom-0 left-[-4%] z-[1] hidden h-[64px] w-[108%] lg:block ${
             fullViewport
-              ? "opacity-[0.38] dark:opacity-[0.42]"
-              : "opacity-[0.28] dark:opacity-[0.34]"
+              ? "opacity-[0.48] dark:opacity-[0.64]"
+              : "opacity-[0.40] dark:opacity-[0.54]"
           }`}
         >
           <svg
@@ -1635,7 +1613,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
             preserveAspectRatio="none"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
-            className="h-full w-full text-[#A2C9B0] dark:text-[#1F3E33]"
+            className="h-full w-full text-[#7BB390] dark:text-[#2A5644]"
           >
             <path d={GRASS_BACK_BLADES} fill="currentColor" />
           </svg>
@@ -1644,11 +1622,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
         {/* Full-Width Track: Muted, Slow Rolling Cylindrical Hay Bale (z-[2]) */}
         <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-[2] h-[74px] overflow-hidden">
           <div
-            className={`animate-hay-travel absolute bottom-0 left-0 origin-bottom scale-[0.65] sm:scale-[0.78] lg:scale-100 ${
-              fullViewport
-                ? "opacity-[0.54] dark:opacity-[0.56]"
-                : "opacity-[0.42] dark:opacity-[0.46]"
-            }`}
+            className="animate-hay-travel absolute bottom-0 left-0 origin-bottom scale-[0.65] opacity-[0.52] dark:opacity-[0.56] sm:scale-[0.78] lg:scale-100"
           >
             <div className="relative flex flex-col items-end">
               <div className="flex items-end">
@@ -1813,8 +1787,8 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
         <div
           className={`grass-front-wrap pointer-events-none absolute -bottom-[2px] left-[-4%] z-[3] h-[32px] w-[108%] lg:h-[46px] ${
             fullViewport
-              ? "opacity-[0.38] dark:opacity-[0.42]"
-              : "opacity-[0.28] dark:opacity-[0.34]"
+              ? "opacity-[0.48] dark:opacity-[0.64]"
+              : "opacity-[0.40] dark:opacity-[0.54]"
           }`}
         >
           <svg
@@ -1835,11 +1809,11 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
               >
                 <stop
                   offset="0%"
-                  stopColor={isDark ? "#2A5243" : "#8AB89B"}
+                  stopColor={isDark ? "#2A5644" : "#7BB390"}
                 />
                 <stop
                   offset="100%"
-                  stopColor={isDark ? "#366654" : "#B0D4BC"}
+                  stopColor={isDark ? "#376E58" : "#98C9AA"}
                 />
               </linearGradient>
             </defs>

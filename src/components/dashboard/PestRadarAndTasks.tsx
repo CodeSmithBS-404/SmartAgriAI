@@ -435,17 +435,19 @@ export const PestRadarAndTasks = memo(function PestRadarAndTasks() {
                   >
                     <button
                       type="button"
+                      role="checkbox"
+                      aria-checked={checked}
                       onClick={() => toggleTask(item.id)}
-                      className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
+                      className="flex min-w-0 flex-1 items-start gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
                     >
                       <span
-                        className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all ${
+                        className={`mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-md border-[1.5px] transition-colors duration-150 ${
                           checked
                             ? "border-emerald-500 bg-emerald-500 text-white"
-                            : "border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800"
+                            : "border-slate-300 bg-white group-hover:border-emerald-500 dark:border-white/25 dark:bg-[#14222E]"
                         }`}
                       >
-                        {checked && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                        {checked && <Check className="h-3 w-3" strokeWidth={3} />}
                       </span>
                       <span
                         className={`text-xs font-semibold leading-snug transition-all ${

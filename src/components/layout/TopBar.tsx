@@ -13,6 +13,7 @@ import {
   MapPin,
   MonitorSmartphone,
   Moon,
+  Search,
   ShieldCheck,
   Sprout,
   Sun,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { LanguageSwitcher } from "@/components/common/LanguageSwitcher";
 import { LocationAutocomplete } from "@/components/common/LocationAutocomplete";
+import { UserAvatar } from "@/components/UserAvatar";
 import { useApp } from "@/context/AppContext";
 import { formatSessionDuration } from "@/lib/session-activity";
 
@@ -43,6 +45,7 @@ export function TopBar() {
     t,
     authUser,
     displayName,
+    avatarUrl,
     sessionMeta,
     openSignOutModal,
     signOut,
@@ -83,14 +86,6 @@ export function TopBar() {
   const currentCityLabel =
     location.label ||
     [location.city, location.state, location.country].filter(Boolean).join(", ");
-
-  const initials =
-    displayName
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((s) => s[0]?.toUpperCase() || "")
-      .join("") || "F";
 
   const activeDuration = sessionMeta
     ? formatSessionDuration(nowMs - sessionMeta.loginAt)
@@ -159,38 +154,69 @@ export function TopBar() {
               type="button"
               onClick={() => setAccountSheetOpen(true)}
               aria-label={displayName}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#064E3B] to-teal-700 text-xs font-extrabold text-white shadow-xs active:scale-95 dark:from-emerald-600 dark:to-teal-600"
+              className="inline-flex shrink-0 items-center justify-center rounded-full active:scale-95"
             >
-              {initials}
+              <UserAvatar
+                name={displayName}
+                email={authUser?.email}
+                avatarUrl={avatarUrl}
+                size="md"
+              />
             </button>
           </div>
         </div>
 
         {/* Desktop Top Header (md+) */}
         <div className="hidden items-center justify-between gap-2.5 px-4 py-3 lg:gap-3 lg:px-6 md:flex">
-          {/* Fast-Typing City / PIN Autocomplete + GPS Auto-Detect */}
-          <div className="min-w-[200px] max-w-[380px] flex-1">
-            <LocationAutocomplete
-              compact
-              showSearchButton
-              valueLabel={currentCityLabel}
-              onSelectLocation={(loc) => void selectLocation(loc)}
-              onNotice={(msg) => showToast(msg, "info")}
-              placeholder={
-                activeTab === "market"
-                  ? t.location.globalPlaceholder
-                  : t.location.searchPlaceholder
+          {/* Fast-Typing City / PIN Autocomplete + GPS Auto-Detect + Quick Jump */}
+          <div className="flex min-w-[200px] max-w-[460px] flex-1 items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <LocationAutocomplete
+                compact
+                showSearchButton
+                valueLabel={currentCityLabel}
+                onSelectLocation={(loc) => void selectLocation(loc)}
+                onNotice={(msg) => showToast(msg, "info")}
+                placeholder={
+                  activeTab === "market"
+                    ? t.location.globalPlaceholder
+                    : t.location.searchPlaceholder
+                }
+                gpsButtonTitle={t.location.gpsButtonTitle}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                window.dispatchEvent(new CustomEvent("smartagri:open-quick-jump"))
               }
-              gpsButtonTitle={t.location.gpsButtonTitle}
-            />
+              title="Quick Jump (Ctrl+K / ⌘K)"
+              aria-label="Quick Jump (Ctrl+K)"
+              className="glass-pill hidden h-9 shrink-0 items-center gap-1.5 px-2.5 text-[11px] font-bold text-slate-600 transition-colors hover:text-[#064E3B] dark:text-slate-300 dark:hover:text-emerald-300 lg:inline-flex"
+            >
+              <Search className="h-3.5 w-3.5 text-[#10B981]" />
+              <kbd className="rounded bg-slate-200/80 px-1.5 py-0.5 font-sans text-[10px] font-extrabold text-slate-700 dark:bg-white/10 dark:text-slate-200">
+                ⌘K
+              </kbd>
+            </button>
           </div>
 
           {/* Right Controls: User Full Name, Theme Toggle, Language Switcher, Sign Out */}
           <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
-            <div className="glass-pill hidden items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#064E3B] dark:text-emerald-300 xl:inline-flex">
-              <User className="h-3.5 w-3.5 text-[#10B981]" />
+            <button
+              type="button"
+              onClick={() => setActiveTab("history")}
+              title={t.nav.history}
+              className="glass-pill hidden items-center gap-2 py-1 pl-1.5 pr-3 text-xs font-bold text-[#064E3B] transition-colors hover:border-emerald-500/40 dark:text-emerald-300 xl:inline-flex"
+            >
+              <UserAvatar
+                name={displayName}
+                email={authUser?.email}
+                avatarUrl={avatarUrl}
+                size="xs"
+              />
               <span className="max-w-[140px] truncate">{displayName}</span>
-            </div>
+            </button>
 
             <button
               type="button"
@@ -344,9 +370,12 @@ export function TopBar() {
               <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-300 dark:bg-slate-700" />
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#064E3B] to-teal-700 text-sm font-extrabold text-white dark:from-emerald-600 dark:to-teal-600">
-                    {initials}
-                  </div>
+                  <UserAvatar
+                    name={displayName}
+                    email={authUser?.email}
+                    avatarUrl={avatarUrl}
+                    size="lg"
+                  />
                   <div className="min-w-0">
                     <h2 className="truncate text-base font-extrabold text-slate-900 dark:text-slate-50">
                       {displayName}

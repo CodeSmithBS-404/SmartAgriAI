@@ -276,6 +276,9 @@ export interface FarmProfile {
   primaryCrop: string;
   cropStage: string;
   soilType: SoilType;
+  avatarUrl?: string | null;
+  phone?: string;
+  createdAt?: string;
 }
 
 export type StorageAccessType = "None" | "Farm Shed" | "Cold Storage";

@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
+import { cookies } from "next/headers";
 import {
   Noto_Sans_Bengali,
   Noto_Sans_Devanagari,
   Plus_Jakarta_Sans,
 } from "next/font/google";
+import { ThemeInitScript } from "@/components/ThemeInitScript";
 import { AppProvider } from "@/context/AppContext";
 import "./globals.css";
 
@@ -41,24 +42,26 @@ export const metadata: Metadata = {
   },
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var k="agrismart_theme_v1";var s=localStorage.getItem(k);var d=s==="dark"||(s!=="light"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d){document.documentElement.classList.add("dark");}else{document.documentElement.classList.remove("dark");}}catch(e){}})();`;
-
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const serverTheme: "light" | "dark" =
+    cookieStore.get("smartagri_theme")?.value === "dark" ? "dark" : "light";
+
   return (
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plusJakartaSans.variable} ${notoSansDevanagari.variable} ${notoSansBengali.variable} max-w-full overflow-x-hidden`}
+      className={`${plusJakartaSans.variable} ${notoSansDevanagari.variable} ${notoSansBengali.variable} max-w-full overflow-x-hidden${
+        serverTheme === "dark" ? " dark" : ""
+      }`}
     >
-      <body className="relative max-w-full overflow-x-hidden bg-[#E8F3EC] font-sans antialiased dark:bg-[#070B0E]">
-        <Script id="theme-init" strategy="beforeInteractive">
-          {THEME_INIT_SCRIPT}
-        </Script>
-        <AppProvider>{children}</AppProvider>
+      <body className="relative max-w-full overflow-x-hidden bg-[#E8F3EC] font-sans antialiased dark:bg-[#0B151E]">
+        <ThemeInitScript />
+        <AppProvider initialTheme={serverTheme}>{children}</AppProvider>
       </body>
     </html>
   );

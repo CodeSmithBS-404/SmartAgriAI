@@ -332,7 +332,15 @@ export async function GET(request: NextRequest) {
             owmResult?.country || nomResult?.country || "IN"
           ),
         };
-        return NextResponse.json({ results: [merged] });
+        return NextResponse.json(
+          { results: [merged] },
+          {
+            headers: {
+              "Cache-Control":
+                "public, s-maxage=300, stale-while-revalidate=600",
+            },
+          }
+        );
       }
 
       return NextResponse.json({ results: [] });
@@ -400,7 +408,15 @@ export async function GET(request: NextRequest) {
         results.push(nom);
       }
 
-      return NextResponse.json({ results: dedupeOptions(results).slice(0, 5) });
+      return NextResponse.json(
+        { results: dedupeOptions(results).slice(0, 5) },
+        {
+          headers: {
+            "Cache-Control":
+              "public, s-maxage=300, stale-while-revalidate=600",
+          },
+        }
+      );
     } catch (err) {
       return NextResponse.json(
         {
@@ -479,7 +495,15 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    return NextResponse.json({ results: normalized.slice(0, 6) });
+    return NextResponse.json(
+      { results: normalized.slice(0, 6) },
+      {
+        headers: {
+          "Cache-Control":
+            "public, s-maxage=300, stale-while-revalidate=600",
+        },
+      }
+    );
   } catch (err) {
     return NextResponse.json(
       {

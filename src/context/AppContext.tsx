@@ -12,7 +12,9 @@ import React, {
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { RealtimeChannel, User } from "@supabase/supabase-js";
+import { AgriRippleLoader } from "@/components/AgriRippleLoader";
 import { isPublicAuthPath } from "@/lib/auth-constants";
+import { mandiLookupLruCache } from "@/lib/dsa/lruCache";
 import {
   createTranslator,
   type TranslationHelper,
@@ -81,6 +83,9 @@ export interface AuthUser {
   farmLocation?: string;
   farmLat?: number | null;
   farmLon?: number | null;
+  avatarUrl?: string | null;
+  phone?: string;
+  createdAt?: string;
 }
 
 export interface MandiFilters {
@@ -99,8 +104,7 @@ const CHAT_LANGUAGE_STORAGE_KEY = "smartagri_chat_lang";
 const CHAT_LANG_OVERRIDE_KEY = "smartagri_chat_lang_override";
 const ACTIVE_CROP_STORAGE_KEY = "agrismart_active_crop_v1";
 const PRICE_UNIT_STORAGE_KEY = "agrismart_price_unit_v1";
-const THEME_STORAGE_KEY = "agrismart_theme_v1";
-const THEME_EVENT_NAME = "agrismart-theme-change";
+const THEME_STORAGE_KEY = "smartagri_theme";
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 const DEFAULT_ACTIVE_CROP: ActiveCropState = {
@@ -210,35 +214,30 @@ function saveChatLanguageToLocalStorage(lang: Language) {
   }
 }
 
-function subscribeTheme(callback: () => void) {
-  window.addEventListener(THEME_EVENT_NAME, callback);
-  window.addEventListener("storage", callback);
-  return () => {
-    window.removeEventListener(THEME_EVENT_NAME, callback);
-    window.removeEventListener("storage", callback);
-  };
+function readExplicitSavedTheme(): ThemeMode | null {
+  try {
+    const ls = localStorage.getItem(THEME_STORAGE_KEY);
+    if (ls === "dark" || ls === "light") return ls;
+  } catch {
+    // Ignore storage access errors
+  }
+  if (typeof document !== "undefined") {
+    const m = document.cookie.match(/(?:^|;\s*)smartagri_theme=(dark|light)/);
+    if (m?.[1] === "dark" || m?.[1] === "light") return m[1];
+  }
+  return null;
 }
 
-function getThemeSnapshot(): ThemeMode {
-  if (typeof document === "undefined") return "light";
-  return document.documentElement.classList.contains("dark") ? "dark" : "light";
-}
-
-function getThemeServerSnapshot(): ThemeMode {
-  return "light";
-}
-
-function applyThemeToDom(next: ThemeMode) {
+function persistExplicitTheme(next: ThemeMode) {
   if (typeof document !== "undefined") {
     document.documentElement.classList.toggle("dark", next === "dark");
+    document.cookie = `${THEME_STORAGE_KEY}=${next}; path=/; max-age=31536000; samesite=lax`;
   }
   try {
     localStorage.setItem(THEME_STORAGE_KEY, next);
+    localStorage.removeItem("agrismart_theme_v1");
   } catch {
     // Ignore storage errors
-  }
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event(THEME_EVENT_NAME));
   }
 }
 
@@ -262,6 +261,8 @@ const DEFAULT_PROFILE: FarmProfile = {
   primaryCrop: "Wheat",
   cropStage: "Vegetative",
   soilType: "Alluvial Loam",
+  avatarUrl: null,
+  phone: "",
 };
 
 const CITY_TO_STATE: Record<string, string> = {
@@ -320,6 +321,9 @@ interface ProfileRow {
   primary_crop: string;
   crop_stage: string;
   soil_type: SoilType;
+  avatar_url?: string | null;
+  phone?: string | null;
+  created_at?: string | null;
 }
 
 interface ScanHistoryRow {
@@ -411,6 +415,7 @@ interface AppContextValue {
   goBackTab: () => boolean;
   hasAppTabHistory: boolean;
   authLoading: boolean;
+  isBootReady: boolean;
   theme: ThemeMode;
   setTheme: (mode: ThemeMode) => void;
   toggleTheme: () => void;
@@ -448,10 +453,13 @@ interface AppContextValue {
   refreshWeather: () => Promise<void>;
   // Profile
   farmProfile: FarmProfile;
+  avatarUrl: string | null;
   profileLoading: boolean;
   profileError: string | null;
   refreshProfile: (force?: boolean) => Promise<void>;
   updateFarmProfile: (profile: FarmProfile) => Promise<boolean>;
+  uploadAvatar: (file: File) => Promise<boolean>;
+  removeAvatar: () => Promise<boolean>;
   // Active Crop Stage (Live & Synced)
   activeCrop: ActiveCropState;
   updateActiveCrop: (next: Partial<ActiveCropState>) => void;
@@ -556,8 +564,14 @@ function mapProfileRow(
   fallbackFullName?: string,
   fallbackLocation?: string,
   fallbackLat?: number | null,
-  fallbackLon?: number | null
+  fallbackLon?: number | null,
+  fallbackAvatarUrl?: string | null,
+  fallbackPhone?: string
 ): FarmProfile {
+  const rowAvatar =
+    typeof row.avatar_url === "string" && row.avatar_url.startsWith("https://")
+      ? row.avatar_url
+      : null;
   return {
     fullName: row.full_name?.trim() || fallbackFullName || "",
     farmName: row.farm_name || "My Farm",
@@ -572,6 +586,9 @@ function mapProfileRow(
     primaryCrop: row.primary_crop || "Wheat",
     cropStage: row.crop_stage || "Vegetative",
     soilType: row.soil_type || "Alluvial Loam",
+    avatarUrl: rowAvatar ?? fallbackAvatarUrl ?? null,
+    phone: row.phone?.trim() || fallbackPhone || "",
+    createdAt: row.created_at || undefined,
   };
 }
 
@@ -899,6 +916,10 @@ function parseSavedLocationLabel(savedLabel: string): {
 
 function mapSupabaseUserToAuthUser(user: User): AuthUser {
   const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const rawAvatar =
+    typeof meta.avatar_url === "string" && meta.avatar_url.startsWith("https://")
+      ? meta.avatar_url
+      : null;
   return {
     id: user.id,
     email: user.email ?? "",
@@ -907,10 +928,19 @@ function mapSupabaseUserToAuthUser(user: User): AuthUser {
       typeof meta.farm_location === "string" ? meta.farm_location : undefined,
     farmLat: typeof meta.farm_lat === "number" ? meta.farm_lat : null,
     farmLon: typeof meta.farm_lon === "number" ? meta.farm_lon : null,
+    avatarUrl: rawAvatar,
+    phone: typeof meta.phone === "string" ? meta.phone : undefined,
+    createdAt: user.created_at,
   };
 }
 
-export function AppProvider({ children }: { children: React.ReactNode }) {
+export function AppProvider({
+  children,
+  initialTheme = "light",
+}: {
+  children: React.ReactNode;
+  initialTheme?: ThemeMode;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
@@ -918,15 +948,49 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const activeTabRef = useRef<NavTab>("dashboard");
   const tabHistoryRef = useRef<NavTab[]>([]);
   const [hasAppTabHistory, setHasAppTabHistory] = useState(false);
-  const theme = useSyncExternalStore(
-    subscribeTheme,
-    getThemeSnapshot,
-    getThemeServerSnapshot
+  const [theme, setThemeState] = useState<ThemeMode>(initialTheme);
+  const [themeSynced, setThemeSynced] = useState<boolean>(false);
+  const [bootCapReached, setBootCapReached] = useState<boolean>(false);
+  const [bootPhase, setBootPhase] = useState<"active" | "exiting" | "hidden">(
+    "active"
   );
   const [language, setLanguageState] = useState<Language>("en");
 
+  // Sync saved explicit theme on client mount without ever writing defaults or reading OS prefers-color-scheme
+  useEffect(() => {
+    const saved = readExplicitSavedTheme();
+    const target = saved ?? initialTheme;
+    document.documentElement.classList.toggle("dark", target === "dark");
+    void Promise.resolve().then(() => {
+      if (saved) setThemeState(saved);
+      setThemeSynced(true);
+    });
+
+    const handleStorage = (e: StorageEvent) => {
+      if (
+        e.key === THEME_STORAGE_KEY &&
+        (e.newValue === "light" || e.newValue === "dark")
+      ) {
+        document.documentElement.classList.toggle("dark", e.newValue === "dark");
+        setThemeState(e.newValue);
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, [initialTheme]);
+
+  // Hard boot veil timeout cap: 1.5s max on auth pages, 4s max on dashboard
+  useEffect(() => {
+    const capMs = isPublicAuthPath(pathnameRef.current) ? 1500 : 4000;
+    const timer = window.setTimeout(() => {
+      setBootCapReached(true);
+    }, capMs);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const setTheme = useCallback((mode: ThemeMode) => {
-    applyThemeToDom(mode);
+    setThemeState(mode);
+    persistExplicitTheme(mode);
   }, []);
 
   const setActiveTab = useCallback((nextTab: NavTab) => {
@@ -1210,9 +1274,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleTheme = useCallback(() => {
-    const current = getThemeSnapshot();
-    const next: ThemeMode = current === "dark" ? "light" : "dark";
-    applyThemeToDom(next);
+    const next: ThemeMode = theme === "dark" ? "light" : "dark";
+    setThemeState(next);
+    persistExplicitTheme(next);
     const tr = createTranslator(language);
     showToast(
       tr("common.themeSwitched", {
@@ -1221,7 +1285,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }),
       "info"
     );
-  }, [language, showToast]);
+  }, [language, showToast, theme]);
 
   const setInitialAuthUser = useCallback((user: AuthUser) => {
     authUserRef.current = user;
@@ -1230,7 +1294,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return user;
     });
     setAuthLoading(false);
-    if (user.fullName || user.farmLocation || user.farmLat) {
+    if (user.fullName || user.farmLocation || user.farmLat || user.avatarUrl || user.phone) {
       setFarmProfile((prev) => {
         const next = {
           ...prev,
@@ -1238,6 +1302,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           farmLocation: prev.farmLocation || user.farmLocation || "",
           farmLat: prev.farmLat ?? user.farmLat ?? null,
           farmLon: prev.farmLon ?? user.farmLon ?? null,
+          avatarUrl: prev.avatarUrl ?? user.avatarUrl ?? null,
+          phone: prev.phone || user.phone || "",
+          createdAt: prev.createdAt || user.createdAt,
         };
         profileRef.current = next;
         return next;
@@ -1294,7 +1361,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             targetUser.fullName,
             targetUser.farmLocation,
             targetUser.farmLat,
-            targetUser.farmLon
+            targetUser.farmLon,
+            targetUser.avatarUrl,
+            targetUser.phone
           );
           profileRef.current = mapped;
           setFarmProfile(mapped);
@@ -1752,12 +1821,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const target = filters ?? mandiFiltersRef.current;
       const filterKey = `${target.state}|${target.district || ""}|${target.commodity}|${target.market}`;
 
-      if (
-        !force &&
-        mandiFilterKeyRef.current === filterKey &&
-        isFresh(mandiFetchedAtRef.current)
-      ) {
-        return;
+      if (!force) {
+        if (
+          mandiFilterKeyRef.current === filterKey &&
+          isFresh(mandiFetchedAtRef.current)
+        ) {
+          return;
+        }
+        const lruHit = mandiLookupLruCache.get(
+          `mandi:${filterKey}`
+        ) as MandiPricesResponse | undefined;
+        if (lruHit) {
+          mandiFiltersRef.current = target;
+          setMandiFilters(target);
+          setMandiData(lruHit);
+          mandiFetchedAtRef.current = Date.now();
+          mandiFilterKeyRef.current = filterKey;
+          return;
+        }
       }
 
       mandiFiltersRef.current = target;
@@ -1785,6 +1866,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           throw new Error(json.error || "Failed to load live mandi prices.");
         }
         setMandiData(json);
+        mandiLookupLruCache.set(`mandi:${filterKey}`, json);
         mandiFetchedAtRef.current = Date.now();
         mandiFilterKeyRef.current = filterKey;
       } catch (err) {
@@ -2146,6 +2228,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         const cleanFullName = profile.fullName.trim();
         const cleanLocation = profile.farmLocation.trim();
+        const cleanPhone = (profile.phone ?? "").trim();
 
         const [apiRes, authUpdate] = await Promise.all([
           fetch("/api/profile", {
@@ -2155,6 +2238,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               ...profile,
               fullName: cleanFullName,
               farmLocation: cleanLocation,
+              phone: cleanPhone,
             }),
           }),
           supabase.auth.updateUser({
@@ -2163,6 +2247,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               farm_location: cleanLocation,
               farm_lat: profile.farmLat ?? null,
               farm_lon: profile.farmLon ?? null,
+              phone: cleanPhone,
             },
           }),
         ]);
@@ -2186,6 +2271,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ...profile,
           fullName: cleanFullName,
           farmLocation: cleanLocation,
+          phone: cleanPhone,
+          avatarUrl: profile.avatarUrl ?? profileRef.current.avatarUrl ?? null,
+          createdAt: profile.createdAt ?? profileRef.current.createdAt,
         };
         profileRef.current = updated;
         profileFetchedAtRef.current = Date.now();
@@ -2207,6 +2295,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 farmLocation: cleanLocation,
                 farmLat: profile.farmLat ?? null,
                 farmLon: profile.farmLon ?? null,
+                phone: cleanPhone,
               }
             : prev
         );
@@ -2224,6 +2313,71 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [authUser, showError, showToast]
   );
+
+  const uploadAvatar = useCallback(
+    async (file: File): Promise<boolean> => {
+      if (!authUser) return false;
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const res = await fetch("/api/profile/avatar", {
+          method: "POST",
+          body: formData,
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          avatarUrl?: string;
+          error?: string;
+        };
+        if (!res.ok || !data.avatarUrl) {
+          showError(data.error || "Failed to upload profile photo.");
+          return false;
+        }
+
+        const nextUrl = data.avatarUrl;
+        profileRef.current = { ...profileRef.current, avatarUrl: nextUrl };
+        profileFetchedAtRef.current = Date.now();
+        setFarmProfile((prev) => ({ ...prev, avatarUrl: nextUrl }));
+        setAuthUser((prev) => (prev ? { ...prev, avatarUrl: nextUrl } : prev));
+        showToast("Profile photo updated", "success");
+        return true;
+      } catch (err) {
+        showError(
+          err instanceof Error ? err.message : "Failed to upload profile photo."
+        );
+        return false;
+      }
+    },
+    [authUser, showError, showToast]
+  );
+
+  const removeAvatar = useCallback(async (): Promise<boolean> => {
+    if (!authUser) return false;
+    try {
+      const res = await fetch("/api/profile/avatar", {
+        method: "DELETE",
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+      };
+      if (!res.ok) {
+        showError(data.error || "Failed to remove profile photo.");
+        return false;
+      }
+
+      profileRef.current = { ...profileRef.current, avatarUrl: null };
+      profileFetchedAtRef.current = Date.now();
+      setFarmProfile((prev) => ({ ...prev, avatarUrl: null }));
+      setAuthUser((prev) => (prev ? { ...prev, avatarUrl: null } : prev));
+      showToast("Profile photo removed", "info");
+      return true;
+    } catch (err) {
+      showError(
+        err instanceof Error ? err.message : "Failed to remove profile photo."
+      );
+      return false;
+    }
+  }, [authUser, showError, showToast]);
 
   const updateActiveCrop = useCallback(
     (next: Partial<ActiveCropState>) => {
@@ -3676,7 +3830,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (document.visibilityState === "visible") {
         void validateRemoteSession();
       }
-    }, 35_000);
+    }, 60_000);
 
     return () => {
       window.clearTimeout(initialCheckTimer);
@@ -3731,123 +3885,278 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     authUser?.fullName?.trim() ||
     t.common.farmerFallback;
 
+  const avatarUrl = farmProfile.avatarUrl ?? authUser?.avatarUrl ?? null;
+
+  const toastErrorMessage = toast?.type === "error" ? toast.message : null;
+
+  const fetchMandiPricesPublic = useCallback(
+    (
+      filters?: MandiFilters,
+      force?: boolean,
+      manual?: boolean
+    ) => fetchMandiPrices(filters, force, undefined, manual),
+    [fetchMandiPrices]
+  );
+
+  const isBootReady = themeSynced && (!authLoading || bootCapReached);
+
+  useEffect(() => {
+    if (!isBootReady || bootPhase !== "active") return;
+    const raf = window.requestAnimationFrame(() => {
+      setBootPhase("exiting");
+    });
+    const timer = window.setTimeout(() => {
+      setBootPhase("hidden");
+    }, 280);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [bootPhase, isBootReady]);
+
+  const contextValue = useMemo<AppContextValue>(
+    () => ({
+      activeTab,
+      setActiveTab,
+      goBackTab,
+      hasAppTabHistory,
+      authLoading,
+      isBootReady,
+      theme,
+      setTheme,
+      toggleTheme,
+      language,
+      setLanguage,
+      t,
+      authUser,
+      displayName,
+      setInitialAuthUser,
+      sessionMeta,
+      lastActivityAtRef,
+      recordUserActivity,
+      isSigningOut,
+      signOutModalOpen,
+      openSignOutModal,
+      closeSignOutModal,
+      toast,
+      toastError: toastErrorMessage,
+      showToast,
+      showError,
+      clearError,
+      signOut,
+      location,
+      locationReady,
+      selectLocation,
+      detectCurrentLocation,
+      gpsDetecting,
+      weather,
+      weatherLoading,
+      weatherError,
+      refreshWeather,
+      farmProfile,
+      avatarUrl,
+      profileLoading,
+      profileError,
+      refreshProfile,
+      updateFarmProfile,
+      uploadAvatar,
+      removeAvatar,
+      activeCrop,
+      updateActiveCrop,
+      advanceCropStage,
+      savedScans,
+      scansLoading,
+      scansError,
+      refreshScans,
+      recordCompletedScan,
+      saveScan,
+      renameScan,
+      togglePinScan,
+      deleteScan,
+      clearAllScans,
+      storageSyncStatus,
+      storageSyncError,
+      khataEntries,
+      khataLoading,
+      khataError,
+      refreshKhata,
+      addKhataEntry,
+      updateKhataEntry,
+      deleteKhataEntry,
+      clearAllKhataEntries,
+      mandiData,
+      mandiLoading,
+      mandiError,
+      mandiFilters,
+      mandiManualOverride,
+      priceUnit,
+      setPriceUnit,
+      fetchMandiPrices: fetchMandiPricesPublic,
+      marketPrefill,
+      setMarketPrefill,
+      suggestionsJumpQuery,
+      setSuggestionsJumpQuery,
+      startNewScanSignal,
+      triggerNewScan,
+      isOnline,
+      latestCropPlan,
+      setLatestCropPlan,
+      chatLanguage,
+      setChatLanguage,
+      syncChatLanguageToLoginLanguage,
+      chatMessages,
+      chatSessions,
+      activeChatSessionId,
+      loadChatSession,
+      renameChatSession,
+      togglePinChatSession,
+      deleteChatSession,
+      restoreDeletedChatSession,
+      clearAllChatSessions,
+      chatDraft,
+      setChatDraft,
+      chatTranslations,
+      setChatTranslations,
+      chatHiddenBeforeIso,
+      startNewChat,
+      chatLoading,
+      chatLoadError,
+      refreshChatHistory,
+      chatSending,
+      chatError,
+      sendChatMessage,
+      retryLastChatMessage,
+      clearChatHistory,
+      askFollowUpInChat,
+      inspectedScan,
+      setInspectedScan,
+    }),
+    [
+      activeTab,
+      setActiveTab,
+      goBackTab,
+      hasAppTabHistory,
+      authLoading,
+      isBootReady,
+      theme,
+      setTheme,
+      toggleTheme,
+      language,
+      setLanguage,
+      t,
+      authUser,
+      displayName,
+      setInitialAuthUser,
+      sessionMeta,
+      recordUserActivity,
+      isSigningOut,
+      signOutModalOpen,
+      openSignOutModal,
+      closeSignOutModal,
+      toast,
+      toastErrorMessage,
+      showToast,
+      showError,
+      clearError,
+      signOut,
+      location,
+      locationReady,
+      selectLocation,
+      detectCurrentLocation,
+      gpsDetecting,
+      weather,
+      weatherLoading,
+      weatherError,
+      refreshWeather,
+      farmProfile,
+      avatarUrl,
+      profileLoading,
+      profileError,
+      refreshProfile,
+      updateFarmProfile,
+      uploadAvatar,
+      removeAvatar,
+      activeCrop,
+      updateActiveCrop,
+      advanceCropStage,
+      savedScans,
+      scansLoading,
+      scansError,
+      refreshScans,
+      recordCompletedScan,
+      saveScan,
+      renameScan,
+      togglePinScan,
+      deleteScan,
+      clearAllScans,
+      storageSyncStatus,
+      storageSyncError,
+      khataEntries,
+      khataLoading,
+      khataError,
+      refreshKhata,
+      addKhataEntry,
+      updateKhataEntry,
+      deleteKhataEntry,
+      clearAllKhataEntries,
+      mandiData,
+      mandiLoading,
+      mandiError,
+      mandiFilters,
+      mandiManualOverride,
+      priceUnit,
+      setPriceUnit,
+      fetchMandiPricesPublic,
+      marketPrefill,
+      setMarketPrefill,
+      suggestionsJumpQuery,
+      setSuggestionsJumpQuery,
+      startNewScanSignal,
+      triggerNewScan,
+      isOnline,
+      latestCropPlan,
+      setLatestCropPlan,
+      chatLanguage,
+      setChatLanguage,
+      syncChatLanguageToLoginLanguage,
+      chatMessages,
+      chatSessions,
+      activeChatSessionId,
+      loadChatSession,
+      renameChatSession,
+      togglePinChatSession,
+      deleteChatSession,
+      restoreDeletedChatSession,
+      clearAllChatSessions,
+      chatDraft,
+      setChatDraft,
+      chatTranslations,
+      setChatTranslations,
+      chatHiddenBeforeIso,
+      startNewChat,
+      chatLoading,
+      chatLoadError,
+      refreshChatHistory,
+      chatSending,
+      chatError,
+      sendChatMessage,
+      retryLastChatMessage,
+      clearChatHistory,
+      askFollowUpInChat,
+      inspectedScan,
+      setInspectedScan,
+    ]
+  );
+
   return (
-    <AppContext.Provider
-      value={{
-        activeTab,
-        setActiveTab,
-        goBackTab,
-        hasAppTabHistory,
-        authLoading,
-        theme,
-        setTheme,
-        toggleTheme,
-        language,
-        setLanguage,
-        t,
-        authUser,
-        displayName,
-        setInitialAuthUser,
-        sessionMeta,
-        lastActivityAtRef,
-        recordUserActivity,
-        isSigningOut,
-        signOutModalOpen,
-        openSignOutModal,
-        closeSignOutModal,
-        toast,
-        toastError: toast?.type === "error" ? toast.message : null,
-        showToast,
-        showError,
-        clearError,
-        signOut,
-        location,
-        locationReady,
-        selectLocation,
-        detectCurrentLocation,
-        gpsDetecting,
-        weather,
-        weatherLoading,
-        weatherError,
-        refreshWeather,
-        farmProfile,
-        profileLoading,
-        profileError,
-        refreshProfile,
-        updateFarmProfile,
-        activeCrop,
-        updateActiveCrop,
-        advanceCropStage,
-        savedScans,
-        scansLoading,
-        scansError,
-        refreshScans,
-        recordCompletedScan,
-        saveScan,
-        renameScan,
-        togglePinScan,
-        deleteScan,
-        clearAllScans,
-        storageSyncStatus,
-        storageSyncError,
-        khataEntries,
-        khataLoading,
-        khataError,
-        refreshKhata,
-        addKhataEntry,
-        updateKhataEntry,
-        deleteKhataEntry,
-        clearAllKhataEntries,
-        mandiData,
-        mandiLoading,
-        mandiError,
-        mandiFilters,
-        mandiManualOverride,
-        priceUnit,
-        setPriceUnit,
-        fetchMandiPrices: (filters, force, manual) =>
-          fetchMandiPrices(filters, force, undefined, manual),
-        marketPrefill,
-        setMarketPrefill,
-        suggestionsJumpQuery,
-        setSuggestionsJumpQuery,
-        startNewScanSignal,
-        triggerNewScan,
-        isOnline,
-        latestCropPlan,
-        setLatestCropPlan,
-        chatLanguage,
-        setChatLanguage,
-        syncChatLanguageToLoginLanguage,
-        chatMessages,
-        chatSessions,
-        activeChatSessionId,
-        loadChatSession,
-        renameChatSession,
-        togglePinChatSession,
-        deleteChatSession,
-        restoreDeletedChatSession,
-        clearAllChatSessions,
-        chatDraft,
-        setChatDraft,
-        chatTranslations,
-        setChatTranslations,
-        chatHiddenBeforeIso,
-        startNewChat,
-        chatLoading,
-        chatLoadError,
-        refreshChatHistory,
-        chatSending,
-        chatError,
-        sendChatMessage,
-        retryLastChatMessage,
-        clearChatHistory,
-        askFollowUpInChat,
-        inspectedScan,
-        setInspectedScan,
-      }}
-    >
+    <AppContext.Provider value={contextValue}>
       {children}
+      {bootPhase !== "hidden" && (
+        <AgriRippleLoader
+          variant="fullscreen"
+          exiting={bootPhase === "exiting"}
+        />
+      )}
     </AppContext.Provider>
   );
 }

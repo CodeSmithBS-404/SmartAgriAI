@@ -2,15 +2,14 @@ import { GoogleGenAI, type GenerateContentParameters } from "@google/genai";
 
 export const GEMINI_MODEL_FALLBACKS = [
   "gemini-3.5-flash-lite",
-  "gemini-2.5-flash-lite",
-  "gemini-2.5-flash",
+  "gemini-4-hydrogen",
   "gemini-3.8-flash",
 ] as const;
 
 export const GEMINI_FAST_TRANSLATE_MODELS = [
-  "gemini-2.5-flash-lite",
-  "gemini-2.5-flash",
   "gemini-3.5-flash-lite",
+  "gemini-4-hydrogen",
+  "gemini-3.8-flash",
 ] as const;
 
 export const AI_BUSY_MESSAGE = "AI servers are briefly busy—please click Retry";

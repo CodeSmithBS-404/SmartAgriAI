@@ -3,7 +3,42 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Crosshair, Loader2, MapPin, Search } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { rankFuzzyItems } from "@/lib/dsa/fuzzySearch";
+import {
+  cachedGeocodeSearch,
+  cachedReverseGeocode,
+} from "@/lib/geocodeClient";
+import { INDIA_FARM_LOCATIONS } from "@/lib/searchCatalog";
 import type { GeoLocationOption } from "@/lib/types";
+
+function getLocalGeoMatches(query: string): GeoLocationOption[] {
+  const q = query.trim();
+  const pool = !q
+    ? INDIA_FARM_LOCATIONS.slice(0, 6)
+    : rankFuzzyItems(
+        INDIA_FARM_LOCATIONS,
+        q,
+        (loc) => [
+          loc.name,
+          ...(loc.aliases ?? []),
+          loc.district ?? "",
+          loc.state,
+        ],
+        6
+      ).map((r) => r.item);
+
+  return pool.map((loc) => ({
+    name: loc.name,
+    state: loc.state,
+    district: loc.district,
+    country: "IN",
+    lat: 0,
+    lon: 0,
+    label: [loc.name, loc.district && loc.district !== loc.name ? loc.district : "", loc.state]
+      .filter(Boolean)
+      .join(", "),
+  }));
+}
 
 interface LocationAutocompleteProps {
   valueLabel: string;
@@ -83,28 +118,25 @@ export function LocationAutocomplete({
 
     setSearching(true);
     try {
-      const res = await fetch(
-        `/api/geocode?q=${encodeURIComponent(trimmed)}`,
-        {
-          cache: "no-store",
-          signal: controller.signal,
-        }
-      );
+      const list = await cachedGeocodeSearch(trimmed, controller.signal);
       if (controller.signal.aborted) return [];
-      const data = (await res.json().catch(() => ({}))) as {
-        results?: GeoLocationOption[];
-        error?: string;
-      };
-      if (!res.ok) {
-        if (data.error) onNotice?.(data.error);
-        return [];
+      const localFallbacks = getLocalGeoMatches(trimmed);
+      const merged: GeoLocationOption[] = [...list];
+      for (const loc of localFallbacks) {
+        const exists = merged.some(
+          (m) =>
+            m.name.toLowerCase() === loc.name.toLowerCase() &&
+            m.state.toLowerCase() === loc.state.toLowerCase()
+        );
+        if (!exists && merged.length < 7) {
+          merged.push(loc);
+        }
       }
-      const list = Array.isArray(data.results) ? data.results : [];
       lastFetchedQueryRef.current = trimmed.toLowerCase();
-      setSuggestions(list);
+      setSuggestions(merged);
       setActiveIndex(0);
-      setOpen(list.length > 0);
-      return list;
+      setOpen(merged.length > 0);
+      return merged;
     } catch (err) {
       if (
         (err instanceof DOMException && err.name === "AbortError") ||
@@ -128,10 +160,19 @@ export function LocationAutocomplete({
     abortRef.current?.abort();
 
     if (nextVal.trim().length < 2) {
-      setSuggestions([]);
-      setOpen(false);
+      const quick = nextVal.trim().length === 0 ? getLocalGeoMatches("") : getLocalGeoMatches(nextVal);
+      setSuggestions(quick);
+      setOpen(quick.length > 0);
       setSearching(false);
       return;
+    }
+
+    // Immediate local catalog matches while /api/geocode debounces
+    const instantLocal = getLocalGeoMatches(nextVal);
+    if (instantLocal.length > 0) {
+      setSuggestions(instantLocal);
+      setActiveIndex(0);
+      setOpen(true);
     }
 
     // 300ms debounce prevents race conditions & API spam while typing quickly
@@ -140,12 +181,33 @@ export function LocationAutocomplete({
     }, 300);
   };
 
-  const selectOption = (loc: GeoLocationOption) => {
+  const selectOption = async (loc: GeoLocationOption) => {
     if (debounceRef.current) window.clearTimeout(debounceRef.current);
     abortRef.current?.abort();
     setDraft(null);
     setSuggestions([]);
     setOpen(false);
+
+    // Local catalog matches carry placeholder lat/lon = 0; resolve live coords cleanly
+    if (loc.lat === 0 && loc.lon === 0) {
+      setSearching(true);
+      try {
+        const list = await cachedGeocodeSearch(
+          [loc.name, loc.state].filter(Boolean).join(", ")
+        );
+        const resolved = list[0];
+        if (resolved && (resolved.lat !== 0 || resolved.lon !== 0)) {
+          setSearching(false);
+          onSelectLocation(resolved);
+          return;
+        }
+      } catch {
+        // Fall through with loc metadata if offline
+      } finally {
+        setSearching(false);
+      }
+    }
+
     setSearching(false);
     onSelectLocation(loc);
   };
@@ -208,14 +270,7 @@ export function LocationAutocomplete({
         try {
           const lat = pos.coords.latitude;
           const lon = pos.coords.longitude;
-          const res = await fetch(
-            `/api/geocode?lat=${encodeURIComponent(String(lat))}&lon=${encodeURIComponent(String(lon))}`,
-            { cache: "no-store" }
-          );
-          const json = (await res.json().catch(() => ({}))) as {
-            results?: GeoLocationOption[];
-          };
-          const resolved = json.results?.[0];
+          const resolved = await cachedReverseGeocode(lat, lon);
           if (resolved) {
             selectOption(resolved);
           } else {
@@ -260,7 +315,15 @@ export function LocationAutocomplete({
             onChange={(e) => handleInputChange(e.target.value)}
             onKeyDown={handleKeyDown}
             onFocus={() => {
-              if (suggestions.length > 0) setOpen(true);
+              if (suggestions.length > 0) {
+                setOpen(true);
+              } else {
+                const quick = getLocalGeoMatches(draft ?? "");
+                if (quick.length > 0) {
+                  setSuggestions(quick);
+                  setOpen(true);
+                }
+              }
             }}
             placeholder={resolvedPlaceholder}
             aria-label={resolvedPlaceholder}

@@ -19,7 +19,6 @@ import {
   Copy,
   Droplets,
   Globe,
-  Loader2,
   MapPin,
   MessageSquare,
   MessageSquarePlus,
@@ -40,13 +39,15 @@ import {
   Sprout,
   Trash2,
   TrendingUp,
-  User,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
+import { AgriRippleLoader } from "@/components/AgriRippleLoader";
+import { UserAvatar } from "@/components/UserAvatar";
 import { useApp } from "@/context/AppContext";
 import { computeCropStageMetrics } from "@/lib/crop-stages";
+import { chatTranslationLruCache } from "@/lib/dsa/lruCache";
 import { LANGUAGE_LABELS } from "@/lib/i18n";
 import { getTargetLanguageLabel } from "@/lib/language";
 import { createTranslator, translateFor } from "@/lib/translations";
@@ -316,6 +317,9 @@ export function AgronomistChatView() {
   const isClient = useIsClient();
   const {
     t,
+    authUser,
+    displayName,
+    avatarUrl,
     language,
     chatLanguage,
     setChatLanguage,
@@ -387,6 +391,33 @@ export function AgronomistChatView() {
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [translatingChat, setTranslatingChat] = useState(false);
+  const [showTransOverlay, setShowTransOverlay] = useState(false);
+  const [transOverlayExiting, setTransOverlayExiting] = useState(false);
+  const wasTranslatingRef = useRef(false);
+
+  useEffect(() => {
+    if (translatingChat) {
+      wasTranslatingRef.current = true;
+      const t0 = window.setTimeout(() => {
+        setShowTransOverlay(true);
+        setTransOverlayExiting(false);
+      }, 0);
+      return () => window.clearTimeout(t0);
+    }
+    if (!wasTranslatingRef.current) return;
+    wasTranslatingRef.current = false;
+    const raf = window.requestAnimationFrame(() => {
+      setTransOverlayExiting(true);
+    });
+    const timer = window.setTimeout(() => {
+      setShowTransOverlay(false);
+      setTransOverlayExiting(false);
+    }, 220);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [translatingChat]);
 
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -577,11 +608,17 @@ export function AgronomistChatView() {
       };
 
       const existingMap = translationsRef.current[targetLang] ?? {};
+      const lruKey = `${sessionKeyPrefix}:${targetLang}`;
+      const lruCached = chatTranslationLruCache.get(lruKey) ?? {};
       const immediateAdditions: Record<string, string> = {};
       const pending: { id: string; text: string }[] = [];
 
       for (const msg of msgs) {
         if (existingMap[msg.id]) continue;
+        if (lruCached[msg.id]) {
+          immediateAdditions[msg.id] = lruCached[msg.id];
+          continue;
+        }
         const scKey = `${sessionKeyPrefix}:${targetLang}:${msg.id}`;
         if (sessionCache[scKey]) {
           immediateAdditions[msg.id] = sessionCache[scKey];
@@ -658,6 +695,23 @@ export function AgronomistChatView() {
           targetEntries[`${sessionKeyPrefix}:${targetLang}:${id}`] = val;
         }
         writeSessionCache({ ...sourceSessionEntries, ...targetEntries });
+
+        const prevLru = chatTranslationLruCache.get(lruKey) ?? {};
+        chatTranslationLruCache.set(lruKey, {
+          ...prevLru,
+          ...immediateAdditions,
+          ...data.translations,
+        });
+        for (const [srcLang, entries] of Object.entries(sourceByLang) as [
+          Language,
+          Record<string, string>,
+        ][]) {
+          const srcLruKey = `${sessionKeyPrefix}:${srcLang}`;
+          chatTranslationLruCache.set(srcLruKey, {
+            ...(chatTranslationLruCache.get(srcLruKey) ?? {}),
+            ...entries,
+          });
+        }
 
         setChatTranslations((prev) => {
           const next = { ...prev };
@@ -739,6 +793,7 @@ export function AgronomistChatView() {
       setChatDraft("");
       if (textareaRef.current) {
         textareaRef.current.style.height = "auto";
+        textareaRef.current.style.overflowY = "hidden";
       }
       void sendChatMessage(text);
     },
@@ -767,7 +822,9 @@ export function AgronomistChatView() {
     setChatDraft(e.target.value);
     const el = e.target;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+    const capped = Math.min(el.scrollHeight, 112);
+    el.style.height = `${capped}px`;
+    el.style.overflowY = el.scrollHeight > 112 ? "auto" : "hidden";
   };
 
   const handleComposerKeyDown = (
@@ -961,8 +1018,25 @@ export function AgronomistChatView() {
 
   const renderRailBody = (isMobileDrawer: boolean) => (
     <div className="flex h-full flex-col overflow-hidden">
-      {/* Top Rail Header: + New Chat Pill + Sidebar Collapse/Close + Search */}
+      {/* Top Rail Header: Drawer Title (mobile) + New Chat Pill + Collapse/Close + Search */}
       <div className="space-y-2.5 border-b border-slate-200/80 p-3.5 dark:border-white/[0.08]">
+        {isMobileDrawer && (
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-50">
+              {t.chat.historyHeading}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setMobileHistoryOpen(false)}
+              aria-label={t.chat.hideSidebar}
+              title={t.chat.hideSidebar}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#182633] dark:text-slate-300 dark:hover:bg-white/10"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -970,29 +1044,19 @@ export function AgronomistChatView() {
               startNewChat();
               if (isMobileDrawer) setMobileHistoryOpen(false);
             }}
-            className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#064E3B] to-teal-700 px-4 py-2 text-xs font-bold text-white shadow-sm transition-transform duration-150 hover:opacity-95 active:scale-[0.98] dark:from-emerald-600 dark:to-teal-600"
+            className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#064E3B] to-teal-700 px-4 py-1.5 text-xs font-bold text-white shadow-sm transition-transform duration-150 hover:opacity-95 active:scale-[0.98] dark:from-emerald-600 dark:to-teal-600"
           >
-            <MessageSquarePlus className="h-4 w-4" />
+            <MessageSquarePlus className="h-4 w-4 shrink-0" />
             <span>{t.chat.newChat}</span>
           </button>
 
-          {isMobileDrawer ? (
-            <button
-              type="button"
-              onClick={() => setMobileHistoryOpen(false)}
-              aria-label={t.chat.hideSidebar}
-              title={t.chat.hideSidebar}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-300 dark:hover:bg-white/10"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          ) : (
+          {!isMobileDrawer && (
             <button
               type="button"
               onClick={() => setDesktopRailOpen(false)}
               aria-label={t.chat.hideSidebar}
               title={t.chat.hideSidebar}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-300 dark:hover:bg-white/10"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#182633] dark:text-slate-300 dark:hover:bg-white/10"
             >
               <PanelLeftClose className="h-4 w-4" />
             </button>
@@ -1000,13 +1064,13 @@ export function AgronomistChatView() {
         </div>
 
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t.chat.searchChatsPlaceholder}
-            className="min-h-[38px] w-full rounded-full border border-slate-200/90 bg-white py-1.5 pl-9 pr-8 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-400 sm:text-xs"
+            className="min-h-[36px] w-full rounded-xl border border-slate-200/90 bg-white py-1.5 pl-9 pr-8 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.12] dark:bg-[#182633] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-400 sm:text-xs"
           />
           {searchQuery && (
             <button
@@ -1077,10 +1141,10 @@ export function AgronomistChatView() {
                     return (
                       <div
                         key={session.id}
-                        className={`group flex items-center gap-1.5 rounded-2xl border px-3 py-2.5 transition-colors ${
+                        className={`group flex items-center gap-1.5 rounded-2xl border px-3 py-2.5 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_64px] ${
                           isActive
                             ? "border-emerald-500/40 bg-emerald-50/90 dark:border-emerald-400/35 dark:bg-emerald-950/35"
-                            : "border-transparent bg-white/75 hover:border-slate-200/80 hover:bg-emerald-50/60 dark:bg-[#1A2430]/80 dark:hover:border-white/[0.10] dark:hover:bg-white/[0.06]"
+                            : "border-transparent bg-white/75 hover:border-slate-200/80 hover:bg-emerald-50/60 dark:bg-[#182633]/85 dark:hover:border-white/[0.10] dark:hover:bg-white/[0.06]"
                         }`}
                       >
                         {isRenaming ? (
@@ -1226,43 +1290,45 @@ export function AgronomistChatView() {
   );
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-132px)] min-h-[460px] w-full max-w-7xl flex-col gap-3 md:h-[calc(100dvh-104px)]">
+    <div className="mx-auto flex h-[calc(100dvh-160px-env(safe-area-inset-bottom))] min-h-[400px] w-full max-w-7xl flex-col gap-3 pb-2 md:h-[calc(100dvh-96px)] md:pb-0">
       {/* 2-Column Workspace Layout */}
-      <div className="flex min-h-0 flex-1 gap-4">
+      <div className="flex min-h-0 flex-1 gap-3">
         {/* Desktop Embedded Left Chat History Rail */}
         {desktopRailOpen && (
-          <aside className="hidden w-[276px] shrink-0 flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/85 md:backdrop-blur-xl dark:border-white/[0.12] dark:bg-[#111820]/95 lg:flex">
+          <aside className="hidden w-[272px] shrink-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white/90 dark:border-white/[0.12] dark:bg-[#101C26]/92 lg:flex">
             {renderRailBody(false)}
           </aside>
         )}
 
-        {/* Mobile / Tablet Slide-Over Chat History Drawer */}
-        {mobileHistoryOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
-            <div
-              className="fixed inset-0 bg-black/50 backdrop-blur-xs"
-              onClick={() => setMobileHistoryOpen(false)}
-            />
-            <aside className="relative z-10 flex h-full w-[86vw] max-w-[320px] flex-col rounded-r-[28px] border-r border-slate-200/80 bg-white dark:border-white/[0.12] dark:bg-[#111820]">
-              {renderRailBody(true)}
-            </aside>
-          </div>
-        )}
+        {/* Mobile / Tablet Floating Rounded Chat History Drawer via Portal (z-[70] above TopBar & Bottom Dock) */}
+        {isClient &&
+          mobileHistoryOpen &&
+          createPortal(
+            <div className="fixed inset-0 z-[70] lg:hidden" role="dialog" aria-modal="true" aria-label={t.chat.historyHeading}>
+              <div
+                className="fixed inset-0 bg-black/50 transition-opacity duration-200"
+                onClick={() => setMobileHistoryOpen(false)}
+              />
+              <aside className="fixed inset-y-3 left-3 flex w-[84vw] max-w-[310px] flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl dark:border-white/[0.12] dark:bg-[#101C26]">
+                {renderRailBody(true)}
+              </aside>
+            </div>,
+            document.body
+          )}
 
         {/* Right Main Chat Box */}
-        <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/88 shadow-sm md:backdrop-blur-xl dark:border-white/[0.12] dark:bg-[#111820]/95">
+        <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white/[0.94] shadow-sm dark:border-white/[0.12] dark:bg-[#111C26]/[0.95] sm:rounded-[28px]">
           {/* Compact Top Studio Bar */}
-          <header className="shrink-0 border-b border-slate-200/80 px-3.5 py-3 dark:border-white/[0.08] sm:px-5 sm:py-3.5">
+          <header className="shrink-0 border-b border-slate-200/80 px-3 py-2.5 dark:border-white/[0.08] sm:px-5 sm:py-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-                {/* Minimal Sidebar-Rail Open Icon on left when desktop rail collapsed or on mobile/tablet */}
+              <div className="flex min-w-0 items-center gap-2">
                 {!desktopRailOpen && (
                   <button
                     type="button"
                     onClick={() => setDesktopRailOpen(true)}
                     aria-label={t.chat.showSidebar}
                     title={t.chat.showSidebar}
-                    className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.14] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10 lg:inline-flex"
+                    className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.14] dark:bg-[#182633] dark:text-slate-200 dark:hover:bg-white/10 lg:inline-flex"
                   >
                     <PanelLeftOpen className="h-4 w-4" />
                   </button>
@@ -1273,7 +1339,7 @@ export function AgronomistChatView() {
                   onClick={() => setMobileHistoryOpen(true)}
                   aria-label={t.chat.showSidebar}
                   title={t.chat.showSidebar}
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.14] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10 lg:hidden"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.14] dark:bg-[#182633] dark:text-slate-200 dark:hover:bg-white/10 lg:hidden"
                 >
                   <PanelLeftOpen className="h-4 w-4" />
                 </button>
@@ -1282,27 +1348,15 @@ export function AgronomistChatView() {
                   <Bot className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h1 className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-50 sm:text-lg">
-                      {chatTr("chat.title")}
-                    </h1>
-                    {translatingChat && (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-[#064E3B] dark:text-emerald-300">
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                        <span className="hidden sm:inline">
-                          {chatTr("chat.convertingChat", {
-                            lang: LANGUAGE_LABELS[chatLanguage].native,
-                          })}
-                        </span>
-                      </span>
-                    )}
-                  </div>
+                  <h1 className="truncate text-sm font-extrabold text-slate-900 dark:text-slate-50 sm:text-lg">
+                    <span className="sm:hidden">{tChat.chat.shortTitle}</span>
+                    <span className="hidden sm:inline">{chatTr("chat.title")}</span>
+                  </h1>
                 </div>
               </div>
 
               {/* Studio Action Controls: Scoped Chat Language Dropdown, + New Chat, Share Chat */}
               <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                {/* Chat-Only Language Selector (updates ONLY chatLanguage, never global UI language) */}
                 <button
                   ref={langBtnRef}
                   type="button"
@@ -1320,13 +1374,14 @@ export function AgronomistChatView() {
                     }
                     setLangMenuOpen((o) => !o);
                   }}
-                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100 dark:hover:bg-white/10 sm:gap-1.5 sm:px-3.5"
+                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 dark:border-white/[0.15] dark:bg-[#182633] dark:text-slate-100 dark:hover:bg-white/10 sm:gap-1.5 sm:px-3.5"
                 >
                   <Globe className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span className="hidden text-[10px] font-semibold text-slate-500 dark:text-slate-400 md:inline">
                     {chatTr("chat.chatLanguage")}:
                   </span>
-                  <span>{LANGUAGE_LABELS[chatLanguage].native}</span>
+                  <span className="sm:hidden">{LANGUAGE_LABELS[chatLanguage].code}</span>
+                  <span className="hidden sm:inline">{LANGUAGE_LABELS[chatLanguage].native}</span>
                   <ChevronDown
                     className={`h-3.5 w-3.5 transition-transform ${
                       langMenuOpen ? "rotate-180" : ""
@@ -1339,11 +1394,11 @@ export function AgronomistChatView() {
                   onClick={startNewChat}
                   aria-label={chatTr("chat.newChat")}
                   title={chatTr("chat.newChat")}
-                  className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/12 px-2.5 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-500/20 dark:text-emerald-300 sm:px-3 ${
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/12 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-500/20 dark:text-emerald-300 sm:w-auto sm:px-3 ${
                     desktopRailOpen ? "lg:hidden" : ""
                   }`}
                 >
-                  <MessageSquarePlus className="h-3.5 w-3.5" />
+                  <MessageSquarePlus className="h-4 w-4 shrink-0" />
                   <span className="hidden sm:inline">{chatTr("chat.newChat")}</span>
                 </button>
 
@@ -1358,65 +1413,72 @@ export function AgronomistChatView() {
                       })
                     }
                     aria-label={chatTr("chat.shareChat")}
-                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10 sm:px-3.5"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-200/90 bg-white text-xs font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.15] dark:bg-[#182633] dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto sm:px-3.5"
                   >
-                    <Share2 className="h-3.5 w-3.5" />
+                    <Share2 className="h-4 w-4 shrink-0" />
                     <span className="hidden sm:inline">{chatTr("chat.shareChat")}</span>
                   </button>
                 )}
               </div>
             </div>
 
-            {/* Compact Live Farm Context Chips */}
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 sm:text-xs">
-              <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300">
-                <MapPin className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+            {/* Compact Single-Line Live Farm Context Strip */}
+            <div className="no-scrollbar mt-1.5 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap px-0.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 sm:text-xs">
+              <span className="inline-flex shrink-0 items-center gap-1 text-slate-600 dark:text-slate-300">
+                <MapPin className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 {location.city}
               </span>
-              <span className="text-slate-300 dark:text-slate-600">•</span>
-              <span className="inline-flex items-center gap-1 text-[#064E3B] dark:text-emerald-300">
-                <Sprout className="h-3 w-3" />
+              <span className="shrink-0 text-slate-300 dark:text-slate-600">•</span>
+              <span className="inline-flex shrink-0 items-center gap-1 text-[#064E3B] dark:text-emerald-300">
+                <Sprout className="h-3 w-3 shrink-0" />
                 {cropNameChat} ({stageNameChat})
               </span>
-              <span className="text-slate-300 dark:text-slate-600">•</span>
-              <span className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-300">
-                <CloudRain className="h-3 w-3" />
+              <span className="shrink-0 text-slate-300 dark:text-slate-600">•</span>
+              <span className="inline-flex shrink-0 items-center gap-1 text-sky-700 dark:text-sky-300">
+                <CloudRain className="h-3 w-3 shrink-0" />
                 {tempVal}°C / {rainVal}%
               </span>
             </div>
           </header>
 
-          {/* Scrollable Message Stream */}
-          <div
-            ref={scrollRef}
-            className="agri-thin-scrollbar flex-1 space-y-4 overflow-y-auto px-4 pt-4 pb-10 sm:px-6 sm:pt-6 sm:pb-12"
-          >
-            {chatLoadError && (
-              <div
-                role="alert"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-900 dark:border-rose-500/30 dark:bg-rose-950/50 dark:text-rose-200"
-              >
-                <span className="flex items-center gap-1.5">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
-                  {chatLoadError}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void refreshChatHistory(true)}
-                  className="rounded-full bg-[#064E3B] px-3 py-1 text-[11px] font-bold text-white dark:bg-emerald-600"
-                >
-                  {t.common.retry}
-                </button>
-              </div>
+          {/* Scrollable Message Stream with Scoped Contained Translation Ripple */}
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            {showTransOverlay && (
+              <AgriRippleLoader
+                variant="contained"
+                exiting={transOverlayExiting}
+                caption={chatTr("chat.convertingChat", {
+                  lang: LANGUAGE_LABELS[chatLanguage].native,
+                })}
+              />
             )}
 
-            {chatLoading && visibleMessages.length === 0 ? (
-              <div className="space-y-4 py-4">
-                <div className="shimmer-skeleton h-14 w-2/3 rounded-[24px]" />
-                <div className="shimmer-skeleton ml-auto h-12 w-1/2 rounded-[24px]" />
-                <div className="shimmer-skeleton h-20 w-3/4 rounded-[24px]" />
-              </div>
-            ) : visibleMessages.length === 0 ? (
+            <div
+              ref={scrollRef}
+              className="agri-thin-scrollbar flex-1 space-y-4 overflow-y-auto px-3 pt-3.5 pb-6 sm:px-6 sm:pt-5 sm:pb-8"
+            >
+              {chatLoadError && (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-900 dark:border-rose-500/30 dark:bg-rose-950/50 dark:text-rose-200"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                    {chatLoadError}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void refreshChatHistory(true)}
+                    className="rounded-full bg-[#064E3B] px-3 py-1 text-[11px] font-bold text-white dark:bg-emerald-600"
+                  >
+                    {t.common.retry}
+                  </button>
+                </div>
+              )}
+
+              {chatLoading && visibleMessages.length === 0 ? (
+                <AgriRippleLoader variant="inline" />
+              ) : visibleMessages.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center py-4 text-center">
                 <div className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-gradient-to-br from-[#064E3B] to-teal-600 text-white shadow-md">
                   <Bot className="h-7 w-7" />
@@ -1466,23 +1528,26 @@ export function AgronomistChatView() {
                 const showFollowUps = !isUser && msg.id === lastAssistantId;
 
                 return (
-                  <div key={msg.id} className="space-y-2.5">
+                  <div
+                    key={msg.id}
+                    className="space-y-2.5 [content-visibility:auto] [contain-intrinsic-size:auto_120px]"
+                  >
                     <div
-                      className={`flex gap-2.5 sm:gap-3 ${
+                      className={`flex gap-2 sm:gap-3 ${
                         isUser ? "justify-end" : "justify-start"
                       }`}
                     >
                       {!isUser && (
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#064E3B] to-teal-600 text-white shadow-xs">
+                        <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#064E3B] to-teal-600 text-white shadow-xs sm:flex">
                           <Bot className="h-4 w-4" />
                         </div>
                       )}
 
                       <div
-                        className={`max-w-[86%] px-5 py-3.5 sm:max-w-[78%] ${
+                        className={`max-w-[92%] px-4 py-3 sm:max-w-[82%] sm:px-5 sm:py-3.5 ${
                           isUser
-                            ? "rounded-[24px] rounded-br-md bg-gradient-to-br from-[#064E3B] to-teal-700 text-white shadow-sm dark:from-emerald-600 dark:to-teal-600"
-                            : "rounded-[24px] rounded-bl-md border border-slate-200/80 bg-white/92 text-slate-900 shadow-sm dark:border-white/[0.12] dark:bg-[#161F2A] dark:text-slate-50"
+                            ? "rounded-2xl rounded-br-md bg-gradient-to-br from-[#064E3B] to-teal-700 text-white shadow-sm dark:from-emerald-600 dark:to-teal-600"
+                            : "rounded-2xl rounded-bl-md border border-slate-200/80 bg-white/[0.96] text-slate-900 shadow-sm dark:border-white/[0.12] dark:bg-[#182633] dark:text-slate-50"
                         }`}
                       >
                         {msg.contextTag && (
@@ -1505,13 +1570,14 @@ export function AgronomistChatView() {
                           <>
                             <MarkdownMessage content={displayedContent} />
 
-                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5 dark:border-white/[0.08]">
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <Sparkles className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                                {tChat.chat.geminiAi}
+                            <div className="mt-2.5 flex flex-nowrap items-center justify-between gap-2 border-t border-slate-200/70 pt-2 dark:border-white/[0.08]">
+                              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                <Sparkles className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                <span className="hidden sm:inline">{tChat.chat.geminiAi}</span>
+                                <span className="sm:hidden">AI</span>
                               </span>
 
-                              <div className="flex flex-wrap items-center gap-1.5">
+                              <div className="flex shrink-0 flex-nowrap items-center gap-1">
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -1521,12 +1587,12 @@ export function AgronomistChatView() {
                                       tChat.chat.copiedToast
                                     )
                                   }
-                                  className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10"
+                                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#111C26] dark:text-slate-200 dark:hover:bg-white/10"
                                 >
                                   {isCopied ? (
-                                    <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                                    <Check className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
                                   ) : (
-                                    <Copy className="h-3 w-3" />
+                                    <Copy className="h-3 w-3 shrink-0" />
                                   )}
                                   <span>{tChat.chat.copyAnswer}</span>
                                 </button>
@@ -1536,7 +1602,7 @@ export function AgronomistChatView() {
                                   onClick={() =>
                                     toggleSpeak(msg, displayedContent)
                                   }
-                                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                                  className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-bold transition-colors ${
                                     isSpeaking
                                       ? "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200"
                                       : "border border-emerald-500/20 bg-emerald-50 text-[#064E3B] hover:bg-emerald-100 dark:border-emerald-400/20 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
@@ -1544,12 +1610,12 @@ export function AgronomistChatView() {
                                 >
                                   {isSpeaking ? (
                                     <>
-                                      <VolumeX className="h-3 w-3" />
+                                      <VolumeX className="h-3 w-3 shrink-0" />
                                       <span>{tChat.chat.stopReading}</span>
                                     </>
                                   ) : (
                                     <>
-                                      <Volume2 className="h-3 w-3" />
+                                      <Volume2 className="h-3 w-3 shrink-0" />
                                       <span>{tChat.chat.readAloud}</span>
                                     </>
                                   )}
@@ -1564,10 +1630,11 @@ export function AgronomistChatView() {
                                       messages: [msg],
                                     })
                                   }
-                                  className="inline-flex items-center gap-1 rounded-full border border-slate-200/90 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10"
+                                  aria-label={tChat.chat.shareReply}
+                                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#111C26] dark:text-slate-200 dark:hover:bg-white/10"
                                 >
-                                  <Share2 className="h-3 w-3" />
-                                  <span>{tChat.chat.shareReply}</span>
+                                  <Share2 className="h-3 w-3 shrink-0" />
+                                  <span className="hidden sm:inline">{tChat.chat.shareReply}</span>
                                 </button>
                               </div>
                             </div>
@@ -1576,24 +1643,27 @@ export function AgronomistChatView() {
                       </div>
 
                       {isUser && (
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-xs">
-                          <User className="h-4 w-4" />
-                        </div>
+                        <UserAvatar
+                          name={displayName}
+                          email={authUser?.email}
+                          avatarUrl={avatarUrl}
+                          size="sm"
+                        />
                       )}
                     </div>
 
                     {showFollowUps && !sending && (
-                      <div className="pl-10 sm:pl-11">
+                      <div className="sm:pl-11">
                         <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                           {tChat.chat.followUpsTitle}
                         </p>
-                        <div className="flex flex-wrap gap-1.5">
+                        <div className="flex flex-wrap gap-2">
                           {followUpChips.map((chip) => (
                             <button
                               key={chip}
                               type="button"
                               onClick={() => sendMessage(chip)}
-                              className="rounded-full border border-emerald-950/12 bg-white/85 px-3.5 py-1.5 text-[11px] font-semibold text-[#064E3B] transition-colors hover:border-emerald-500/40 hover:bg-emerald-50 active:scale-[0.98] dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
+                              className="rounded-2xl border border-emerald-950/12 bg-white/90 px-3.5 py-2 text-left text-xs font-semibold leading-snug text-[#064E3B] transition-colors hover:border-emerald-500/40 hover:bg-emerald-50 active:scale-[0.98] dark:border-white/[0.12] dark:bg-[#182633] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
                             >
                               {chip}
                             </button>
@@ -1628,6 +1698,7 @@ export function AgronomistChatView() {
               </div>
             )}
             <div ref={bottomAnchorRef} className="h-2 shrink-0" />
+            </div>
           </div>
 
           {chatError && (
@@ -1657,21 +1728,21 @@ export function AgronomistChatView() {
             </div>
           )}
 
-          {/* Pinned Floating Rounded Capsule Composer */}
+          {/* Clean Single-Line Minimal Ask Bar Composer */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               sendMessage(chatDraft);
             }}
-            className="shrink-0 border-t border-slate-200/80 bg-white/80 p-3 dark:border-white/[0.08] dark:bg-[#111820]/95 sm:p-3.5"
+            className="shrink-0 border-t border-slate-200/80 bg-white/90 px-3 py-2.5 dark:border-white/[0.08] dark:bg-[#111C26]/95 sm:px-5 sm:py-3"
           >
-            <div className="flex items-end gap-2 rounded-[28px] border border-slate-200/90 bg-[var(--input-bg)] p-2 shadow-xs dark:border-white/[0.14]">
+            <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-2xl border border-slate-200/90 bg-[var(--input-bg)] px-3 py-2 shadow-sm dark:border-white/[0.14]">
               <button
                 type="button"
                 onClick={toggleVoiceInput}
                 aria-label={tChat.chat.speakQuery}
                 title={listening ? tChat.chat.listening : tChat.chat.speakQuery}
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
                   listening
                     ? "animate-pulse bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
                     : "text-[#064E3B] hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-white/10"
@@ -1693,16 +1764,17 @@ export function AgronomistChatView() {
                 placeholder={
                   listening ? tChat.chat.listening : tChat.chat.placeholder
                 }
-                className="max-h-[120px] min-h-[40px] min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base font-medium text-[var(--input-text)] placeholder:text-slate-400 focus:outline-none dark:placeholder:text-slate-500 sm:text-sm"
+                className="max-h-28 min-h-[36px] min-w-0 flex-1 resize-none overflow-y-hidden bg-transparent py-1.5 text-[15px] font-medium leading-snug text-[var(--input-text)] placeholder:text-slate-400 outline-none focus:outline-none dark:placeholder:text-slate-500"
               />
 
               <button
                 type="submit"
                 disabled={!chatDraft.trim() || sending}
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#064E3B] to-teal-700 px-4 text-xs font-bold text-white shadow-sm transition-transform duration-150 hover:opacity-95 active:scale-[0.97] disabled:opacity-50 dark:from-emerald-600 dark:to-teal-600 sm:text-sm"
+                aria-label={tChat.chat.send}
+                title={tChat.chat.send}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-[#064E3B] to-teal-700 text-white shadow-sm transition-transform duration-150 hover:opacity-95 active:scale-[0.97] disabled:opacity-45 dark:from-emerald-600 dark:to-teal-600"
               >
                 <Send className="h-4 w-4" />
-                <span className="hidden sm:inline">{tChat.chat.send}</span>
               </button>
             </div>
           </form>

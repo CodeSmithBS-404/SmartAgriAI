@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
@@ -34,11 +35,18 @@ import {
 import { InactivityGuard } from "@/components/auth/InactivityGuard";
 import { SignOutModal } from "@/components/auth/SignOutModal";
 import { AgriMotionBackground } from "@/components/common/AgriMotionBackground";
+import { UserAvatar } from "@/components/UserAvatar";
 import { useApp } from "@/context/AppContext";
 import { computeCropStageMetrics } from "@/lib/crop-stages";
 import { LANGUAGE_LABELS } from "@/lib/i18n";
 import type { NavTab } from "@/lib/types";
 import { TopBar } from "./TopBar";
+
+const QuickJumpPalette = dynamic(
+  () =>
+    import("@/components/QuickJumpPalette").then((m) => m.QuickJumpPalette),
+  { ssr: false }
+);
 
 const emptySubscribe = () => () => {};
 function useIsClient(): boolean {
@@ -119,6 +127,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     savedScans,
     authUser,
     displayName,
+    avatarUrl,
     openSignOutModal,
     signOut,
     isSigningOut,
@@ -129,6 +138,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [mobileKeyboardOpen, setMobileKeyboardOpen] = useState(false);
+  const [quickJumpOpen, setQuickJumpOpen] = useState(false);
+
+  // Global Ctrl+K / Cmd+K Quick Jump listener + custom event trigger from TopBar
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setQuickJumpOpen((prev) => !prev);
+      }
+    };
+    const handleCustomOpen = () => setQuickJumpOpen(true);
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("smartagri:open-quick-jump", handleCustomOpen);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("smartagri:open-quick-jump", handleCustomOpen);
+    };
+  }, []);
 
   // Lock body scroll & close More sheet on Escape
   useEffect(() => {
@@ -353,6 +380,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Bottom Live Farm Pulse Card anchored at bottom of viewport */}
           {!collapsed ? (
             <div className="m-2.5 mt-auto shrink-0 rounded-2xl border border-emerald-950/10 bg-white/85 p-3 text-xs shadow-xs dark:border-white/[0.12] dark:bg-[#182633]">
+              <button
+                type="button"
+                onClick={() => setActiveTab("history")}
+                className="mb-2.5 flex w-full items-center gap-2 rounded-xl border border-emerald-950/10 bg-white/80 p-1.5 text-left transition-colors hover:border-emerald-500/40 hover:bg-emerald-50/70 dark:border-white/[0.1] dark:bg-[#111820] dark:hover:bg-white/[0.06]"
+              >
+                <UserAvatar
+                  name={displayName}
+                  email={authUser?.email}
+                  avatarUrl={avatarUrl}
+                  size="sm"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[11px] font-extrabold text-slate-900 dark:text-slate-50">
+                    {displayName}
+                  </p>
+                  <p className="truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                    {t.nav.history}
+                  </p>
+                </div>
+              </button>
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex min-w-0 items-center gap-1 font-bold text-slate-900 dark:text-slate-50">
                   <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -428,6 +475,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="m-2.5 mt-auto flex shrink-0 flex-col items-center gap-2 border-t border-slate-200/80 pt-2.5 dark:border-white/[0.08]">
               <button
                 type="button"
+                onClick={() => setActiveTab("history")}
+                title={displayName}
+                aria-label={displayName}
+                className="rounded-full transition-transform hover:scale-105"
+              >
+                <UserAvatar
+                  name={displayName}
+                  email={authUser?.email}
+                  avatarUrl={avatarUrl}
+                  size="sm"
+                />
+              </button>
+              <button
+                type="button"
                 onClick={toggleTheme}
                 title={
                   theme === "dark"
@@ -490,7 +551,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className="fixed left-1/2 top-16 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 md:bottom-6 md:left-auto md:right-6 md:top-auto md:translate-x-0"
               >
                 <div
-                  className={`flex items-start justify-between gap-3 rounded-2xl px-4 py-3 text-xs font-semibold shadow-[0_16px_40px_rgba(0,0,0,0.2)] ring-1 ring-inset backdrop-blur-2xl sm:text-sm ${
+                  className={`flex items-start justify-between gap-3 rounded-2xl px-4 py-3 text-xs font-semibold shadow-[0_16px_40px_rgba(0,0,0,0.2)] ring-1 ring-inset backdrop-blur-md sm:text-sm ${
                     toast.type === "error"
                       ? "border border-red-300/60 bg-red-50/85 text-red-950 ring-white/40 dark:border-red-500/30 dark:bg-red-950/75 dark:text-red-100 dark:ring-white/10"
                       : toast.type === "success"
@@ -521,7 +582,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </AnimatePresence>
 
-          <main className="relative z-10 mx-auto w-full min-w-0 max-w-7xl flex-1 bg-transparent px-3.5 pb-32 pt-3.5 sm:px-6 sm:pt-5 md:pb-8">
+          <main
+            className={`relative z-10 mx-auto w-full min-w-0 max-w-7xl flex-1 bg-transparent px-3.5 pt-3.5 sm:px-6 sm:pt-5 ${
+              activeTab === "chat" ? "pb-20 md:pb-4" : "pb-32 md:pb-8"
+            }`}
+          >
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
@@ -797,6 +862,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             document.body
           )}
       </div>
+      {quickJumpOpen && (
+        <QuickJumpPalette
+          open={quickJumpOpen}
+          onClose={() => setQuickJumpOpen(false)}
+        />
+      )}
     </MotionConfig>
   );
 }
