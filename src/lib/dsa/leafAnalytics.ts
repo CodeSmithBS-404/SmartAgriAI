@@ -32,7 +32,36 @@ const LAPLACIAN_BLUR_THRESHOLD = 95;
 const MIN_MEAN_LUMINANCE = 48;
 const MAX_MEAN_LUMINANCE = 228;
 const MAX_CLIPPED_RATIO = 0.36;
-const MIN_GREEN_RATIO = 0.035;
+const MIN_GREEN_RATIO = 0.12;
+
+function rgbToHsv(
+  rRaw: number,
+  gRaw: number,
+  bRaw: number
+): { h: number; s: number; v: number } {
+  const r = rRaw / 255;
+  const g = gRaw / 255;
+  const b = bRaw / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+
+  let h = 0;
+  if (delta > 0.0001) {
+    if (max === r) {
+      h = 60 * (((g - b) / delta) % 6);
+    } else if (max === g) {
+      h = 60 * ((b - r) / delta + 2);
+    } else {
+      h = 60 * ((r - g) / delta + 4);
+    }
+    if (h < 0) h += 360;
+  }
+
+  const s = max > 0 ? delta / max : 0;
+  const v = max;
+  return { h, s, v };
+}
 
 /**
  * Client-side Canvas quality check (<15ms on 160x160 downsample):
@@ -96,9 +125,17 @@ export async function analyzeLeafImageQuality(
             clippedCount++;
           }
 
-          // Excess Green Index (ExG = 2G - R - B) for foliage isolation
-          const exg = 2 * g - r - b;
-          if (exg > 18 && g > r && g > b) {
+          // Strict HSV + RGB foliage detection (excludes cyan/blue screens, skin, desks, walls)
+          const { h, s, v } = rgbToHsv(r, g, b);
+          if (
+            h >= 55 &&
+            h <= 160 &&
+            s >= 0.18 &&
+            v >= 0.12 &&
+            v <= 0.92 &&
+            g > r * 0.95 &&
+            g > b * 1.12
+          ) {
             greenCount++;
           }
         }

@@ -589,7 +589,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <main
             className={`relative z-10 mx-auto w-full min-w-0 max-w-7xl flex-1 bg-transparent px-3.5 pt-3.5 sm:px-6 sm:pt-5 ${
-              activeTab === "chat" ? "pb-20 md:pb-4" : "pb-36 md:pb-10"
+              activeTab === "chat" ? "pb-20 md:pb-4" : "pb-28 md:pb-8"
             }`}
           >
             <AnimatePresence mode="wait">

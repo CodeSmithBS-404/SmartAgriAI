@@ -591,6 +591,11 @@ export interface Translations {
     sortRisk: string;
     runAiDiagnosisArrow: string;
     compareBeforeAfter: string;
+    cameraShortBtn: string;
+    galleryShortBtn: string;
+    changePhotoBtn: string;
+    lowFoliageWarn: string;
+    lowFoliageHint: string;
   };
   advisor: {
     title: string;
@@ -1790,6 +1795,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       sortRisk: "Highest Risk",
       runAiDiagnosisArrow: "Run AI Diagnosis →",
       compareBeforeAfter: "Compare Before & After",
+      cameraShortBtn: "Camera",
+      galleryShortBtn: "Gallery",
+      changePhotoBtn: "Change Photo",
+      lowFoliageWarn: "Low/No Foliage Detected",
+      lowFoliageHint: "Point camera closely at a crop leaf",
     },
     advisor: {
       title: "Precision Crop, Soil & Fertilizer Advisor",
@@ -3027,6 +3037,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       sortRisk: "उच्च जोखिम",
       runAiDiagnosisArrow: "AI जांच चलाएं →",
       compareBeforeAfter: "पहले व बाद की तुलना",
+      cameraShortBtn: "कैमरा",
+      galleryShortBtn: "गैलरी",
+      changePhotoBtn: "फ़ोटो बदलें",
+      lowFoliageWarn: "पत्ती कम या नहीं दिखी",
+      lowFoliageHint: "कैमरा फसल की पत्ती के पास ले जाएं",
     },
     advisor: {
       title: "सटीक फसल, मिट्टी और उर्वरक सलाहकार",
@@ -4263,6 +4278,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       sortRisk: "সর্বোচ্চ ঝুঁকি",
       runAiDiagnosisArrow: "AI পরীক্ষা চালান →",
       compareBeforeAfter: "আগে ও পরে তুলনা",
+      cameraShortBtn: "ক্যামেরা",
+      galleryShortBtn: "গ্যালারি",
+      changePhotoBtn: "ছবি বদলান",
+      lowFoliageWarn: "পাতা কম বা দেখা যাচ্ছে না",
+      lowFoliageHint: "ক্যামেরাটি ফসলের পাতার কাছে ধরুন",
     },
     advisor: {
       title: "নির্ভুল ফসল, মাটি ও সার পরামর্শদাতা",

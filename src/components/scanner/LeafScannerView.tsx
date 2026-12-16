@@ -33,7 +33,6 @@ import {
   ShieldCheck,
   Sparkles,
   SunDim,
-  Trash2,
   TrendingDown,
   X,
 } from "lucide-react";
@@ -91,13 +90,10 @@ const CROP_HINT_IDS: CropHintId[] = [
 const AFFECTED_PART_IDS: AffectedPartId[] = ["leaf", "stem", "fruit", "root"];
 
 const LIQUID_GLASS_PILL =
-  "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-white/25 dark:bg-slate-900/45 px-5 py-3 text-xs font-bold text-[#064E3B] dark:text-emerald-200 backdrop-blur-md border border-white/40 dark:border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-inset ring-white/30 dark:ring-white/10 hover:bg-white/45 dark:hover:bg-slate-900/65 active:scale-[0.97] transition-[background-color,border-color,transform] sm:text-sm";
-
-const LIQUID_GLASS_DANGER_PILL =
-  "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-white/25 dark:bg-slate-900/45 px-5 py-3 text-xs font-bold text-[#DC2626] dark:text-red-300 backdrop-blur-md border border-white/40 dark:border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-inset ring-white/30 dark:ring-white/10 hover:bg-red-500/15 dark:hover:bg-red-950/50 active:scale-[0.97] transition-[background-color,border-color,transform] disabled:opacity-50 disabled:cursor-not-allowed sm:text-sm";
+  "inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-white/75 dark:bg-slate-900/65 px-3.5 py-2.5 text-sm font-bold text-[#064E3B] dark:text-emerald-200 border border-emerald-950/15 dark:border-white/15 shadow-xs hover:bg-emerald-50/90 dark:hover:bg-slate-800/80 active:scale-[0.98] transition-[background-color,border-color,transform] disabled:opacity-50 disabled:cursor-not-allowed";
 
 const LIQUID_GLASS_PRIMARY_CTA =
-  "inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-emerald-500/85 hover:bg-emerald-500 px-5 py-3 text-sm font-bold text-white backdrop-blur-md border border-emerald-300/40 shadow-[0_8px_24px_rgba(16,185,129,0.28)] ring-1 ring-inset ring-white/25 active:scale-[0.97] transition-[background-color,border-color,transform] disabled:scale-100 disabled:bg-slate-300/60 dark:disabled:bg-slate-800/60 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:border-white/30 dark:disabled:border-white/10 disabled:shadow-none disabled:cursor-not-allowed";
+  "inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-gradient-to-r from-[#064E3B] to-teal-700 hover:brightness-110 px-5 py-3.5 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(16,185,129,0.28)] active:scale-[0.98] transition-[transform,filter] disabled:scale-100 disabled:bg-none disabled:bg-slate-300/70 dark:disabled:bg-slate-800/70 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed dark:from-emerald-600 dark:to-teal-600";
 
 export function LeafScannerView() {
   const {
@@ -502,11 +498,10 @@ export function LeafScannerView() {
 
       if (typeof window !== "undefined") {
         window.requestAnimationFrame(() => {
-          const targetEl =
-            window.innerWidth < 1024
-              ? rightResultsRef.current ?? reportSectionRef.current
-              : reportSectionRef.current;
-          targetEl?.scrollIntoView({ behavior: "smooth", block: "start" });
+          rightResultsRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
         });
       }
 
@@ -535,6 +530,14 @@ export function LeafScannerView() {
             : "Unable to analyze image with Gemini Vision.";
       setErrorMsg(msg);
       showError(msg);
+      if (typeof window !== "undefined") {
+        window.requestAnimationFrame(() => {
+          rightResultsRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        });
+      }
     } finally {
       window.clearTimeout(timeoutId);
       setAnalyzing(false);
@@ -936,10 +939,10 @@ export function LeafScannerView() {
   };
 
   return (
-    <div className="space-y-4 pb-36 md:pb-10">
+    <div className="space-y-4">
       <BackButton />
 
-      <div className="flex min-h-[620px] items-stretch gap-4">
+      <div className="flex items-start gap-4">
         <ScanHistoryRail
           scans={savedScans}
           activeScanId={report?.id ?? null}
@@ -1149,14 +1152,9 @@ export function LeafScannerView() {
               </div>
             )}
 
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                <div
-                  className={`min-w-0 space-y-4 lg:col-span-5 ${
-                    report || analyzing || errorMsg
-                      ? "order-2 lg:order-1"
-                      : "order-1"
-                  }`}
-                >
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+                {/* Left / Top Column: Capture & Upload Studio + Crop/Part Hints + Sample Leaves */}
+                <div className="min-w-0 space-y-4 lg:col-span-5">
                   {/* Camera-First Mobile Capture + Desktop Drag-and-Drop Zone */}
                   <div
                     onDragOver={(e) => {
@@ -1247,67 +1245,75 @@ export function LeafScannerView() {
 
                     {/* Client-Side DSA 3-Chip Photo Quality Badge */}
                     {previewUrl && qualityReport && (
-                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${
-                            qualityReport.isSharp
-                              ? "bg-emerald-500/15 text-[#064E3B] ring-emerald-500/25 dark:text-emerald-300"
-                              : "bg-amber-500/15 text-amber-800 ring-amber-500/30 dark:text-amber-300"
-                          }`}
-                        >
-                          {qualityReport.isSharp ? (
-                            <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" />
-                          ) : (
-                            <AlertTriangle className="h-3 w-3 shrink-0 text-amber-500" />
-                          )}
-                          <span>
-                            {qualityReport.isSharp
-                              ? `${t.scanner.qualitySharpOk} ✓`
-                              : t.scanner.qualitySharpBlur}
+                      <div className="mt-2.5 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${
+                              qualityReport.isSharp
+                                ? "bg-emerald-500/15 text-[#064E3B] ring-emerald-500/25 dark:text-emerald-300"
+                                : "bg-amber-500/15 text-amber-800 ring-amber-500/30 dark:text-amber-300"
+                            }`}
+                          >
+                            {qualityReport.isSharp ? (
+                              <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" />
+                            ) : (
+                              <AlertTriangle className="h-3 w-3 shrink-0 text-amber-500" />
+                            )}
+                            <span>
+                              {qualityReport.isSharp
+                                ? `${t.scanner.qualitySharpOk} ✓`
+                                : t.scanner.qualitySharpBlur}
+                            </span>
                           </span>
-                        </span>
 
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${
-                            qualityReport.isGoodLighting
-                              ? "bg-emerald-500/15 text-[#064E3B] ring-emerald-500/25 dark:text-emerald-300"
-                              : "bg-amber-500/15 text-amber-800 ring-amber-500/30 dark:text-amber-300"
-                          }`}
-                        >
-                          {qualityReport.isGoodLighting ? (
-                            <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-500" />
-                          ) : (
-                            <SunDim className="h-3 w-3 shrink-0 text-amber-500" />
-                          )}
-                          <span>
-                            {qualityReport.isGoodLighting
-                              ? `${t.scanner.qualityLightOk} ✓`
-                              : t.scanner.qualityLightWarn}
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${
+                              qualityReport.isGoodLighting
+                                ? "bg-emerald-500/15 text-[#064E3B] ring-emerald-500/25 dark:text-emerald-300"
+                                : "bg-amber-500/15 text-amber-800 ring-amber-500/30 dark:text-amber-300"
+                            }`}
+                          >
+                            {qualityReport.isGoodLighting ? (
+                              <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-500" />
+                            ) : (
+                              <SunDim className="h-3 w-3 shrink-0 text-amber-500" />
+                            )}
+                            <span>
+                              {qualityReport.isGoodLighting
+                                ? `${t.scanner.qualityLightOk} ✓`
+                                : t.scanner.qualityLightWarn}
+                            </span>
                           </span>
-                        </span>
 
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${
-                            qualityReport.leafDetected
-                              ? "bg-emerald-500/15 text-[#064E3B] ring-emerald-500/25 dark:text-emerald-300"
-                              : "bg-amber-500/15 text-amber-800 ring-amber-500/30 dark:text-amber-300"
-                          }`}
-                        >
-                          {qualityReport.leafDetected ? (
-                            <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" />
-                          ) : (
-                            <AlertCircle className="h-3 w-3 shrink-0 text-amber-500" />
-                          )}
-                          <span>
-                            {qualityReport.leafDetected
-                              ? `${t.scanner.qualityLeafOk} ✓`
-                              : t.scanner.qualityLeafMissing}
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${
+                              qualityReport.leafDetected
+                                ? "bg-emerald-500/15 text-[#064E3B] ring-emerald-500/25 dark:text-emerald-300"
+                                : "bg-amber-500/15 text-amber-800 ring-amber-500/30 dark:text-amber-300"
+                            }`}
+                          >
+                            {qualityReport.leafDetected ? (
+                              <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" />
+                            ) : (
+                              <AlertTriangle className="h-3 w-3 shrink-0 text-amber-500" />
+                            )}
+                            <span>
+                              {qualityReport.leafDetected
+                                ? `${t.scanner.qualityLeafOk} ✓`
+                                : t.scanner.lowFoliageWarn}
+                            </span>
                           </span>
-                        </span>
+                        </div>
+
+                        {!qualityReport.leafDetected && (
+                          <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                            {t.scanner.lowFoliageHint}
+                          </p>
+                        )}
                       </div>
                     )}
 
-                    {/* Prominent Above-the-Fold Single-Tap Camera, Gallery & Run Diagnosis Controls */}
+                    {/* Prominent Above-the-Fold Single-Tap Camera / Gallery Controls */}
                     <input
                       ref={fileInputRef}
                       type="file"
@@ -1332,55 +1338,56 @@ export function LeafScannerView() {
                       }}
                     />
 
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        disabled={cameraOpening || analyzing}
-                        onClick={handleOpenCameraAction}
-                        className={`${LIQUID_GLASS_PILL} w-full px-3 text-amber-800 dark:text-amber-300`}
-                      >
-                        {cameraOpening ? (
-                          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#D97706] dark:text-amber-300" />
-                        ) : (
-                          <Camera className="h-4 w-4 shrink-0 text-[#D97706] dark:text-amber-300" />
-                        )}
-                        <span className="truncate">
-                          {cameraOpening
-                            ? t.scanner.cameraOpeningBtn
-                            : t.scanner.openCameraBtn}
-                        </span>
-                      </button>
+                    {!previewUrl ? (
+                      <div className="mt-3 grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          disabled={cameraOpening || analyzing}
+                          onClick={handleOpenCameraAction}
+                          className={`${LIQUID_GLASS_PILL} w-full text-amber-800 dark:text-amber-300`}
+                        >
+                          {cameraOpening ? (
+                            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#D97706] dark:text-amber-300" />
+                          ) : (
+                            <Camera className="h-4 w-4 shrink-0 text-[#D97706] dark:text-amber-300" />
+                          )}
+                          <span>
+                            {cameraOpening
+                              ? t.scanner.cameraOpeningBtn
+                              : t.scanner.cameraShortBtn}
+                          </span>
+                        </button>
 
-                      <button
-                        type="button"
-                        disabled={analyzing}
-                        onClick={() => fileInputRef.current?.click()}
-                        className={`${LIQUID_GLASS_PILL} w-full px-3`}
-                      >
-                        <ImagePlus className="h-4 w-4 shrink-0 text-[#10B981]" />
-                        <span className="truncate">{t.scanner.uploadGalleryBtn}</span>
-                      </button>
-                    </div>
-
-                    {previewUrl && (
-                      <div className="mt-2 grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           disabled={analyzing}
-                          onClick={handleOpenCameraAction}
-                          className={`${LIQUID_GLASS_PILL} min-h-[40px] w-full px-3 py-2 text-xs`}
+                          onClick={() => fileInputRef.current?.click()}
+                          className={`${LIQUID_GLASS_PILL} w-full`}
                         >
-                          <RotateCcw className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          <ImagePlus className="h-4 w-4 shrink-0 text-[#10B981]" />
+                          <span>{t.scanner.galleryShortBtn}</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="mt-3 grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          disabled={analyzing || cameraOpening}
+                          onClick={handleOpenCameraAction}
+                          className={`${LIQUID_GLASS_PILL} w-full`}
+                        >
+                          <RotateCcw className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                           <span>{t.scanner.cameraRetakeBtn}</span>
                         </button>
+
                         <button
                           type="button"
                           disabled={analyzing}
-                          onClick={handleRemoveImage}
-                          className={`${LIQUID_GLASS_DANGER_PILL} min-h-[40px] w-full px-3 py-2 text-xs`}
+                          onClick={() => fileInputRef.current?.click()}
+                          className={`${LIQUID_GLASS_PILL} w-full`}
                         >
-                          <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                          <span>{t.scanner.removeImage}</span>
+                          <ImagePlus className="h-4 w-4 shrink-0 text-[#10B981]" />
+                          <span>{t.scanner.changePhotoBtn}</span>
                         </button>
                       </div>
                     )}
@@ -1565,11 +1572,11 @@ export function LeafScannerView() {
                               alt={localizedSample.label}
                               className="h-12 w-16 shrink-0 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-700"
                             />
-                            <div className="min-w-0">
-                              <p className="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
                                 {localizedSample.label}
                               </p>
-                              <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                              <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                                 {localizedSample.hint}
                               </p>
                             </div>
@@ -1580,14 +1587,10 @@ export function LeafScannerView() {
                   </div>
                 </div>
 
-                {/* Right Column: Contained Loader, Error Card, or Live AI Diagnosis Report */}
+                {/* Right / Below Column: Contained Loader, Error Card, or Live AI Diagnosis Report */}
                 <div
                   ref={rightResultsRef}
-                  className={`relative min-w-0 overflow-hidden rounded-3xl lg:col-span-7 ${
-                    report || analyzing || errorMsg
-                      ? "order-1 lg:order-2"
-                      : "order-2"
-                  }`}
+                  className="relative min-w-0 scroll-mt-20 overflow-hidden rounded-3xl lg:col-span-7"
                 >
                   {analyzing && (
                     <AgriRippleLoader

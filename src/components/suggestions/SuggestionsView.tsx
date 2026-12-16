@@ -1026,7 +1026,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 pb-36 md:pb-10">
+    <div className="mx-auto w-full max-w-6xl space-y-5">
       {/* Header & Interactive Searchable Crop Combobox Bar */}
       <section className="agri-glass-card relative p-4 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
