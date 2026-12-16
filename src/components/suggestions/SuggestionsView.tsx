@@ -1026,10 +1026,10 @@ export const SuggestionsView = memo(function SuggestionsView() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5">
+    <div className="mx-auto w-full max-w-6xl space-y-5 pb-36 md:pb-10">
       {/* Header & Interactive Searchable Crop Combobox Bar */}
-      <section className="agri-glass-card relative p-5 sm:p-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+      <section className="agri-glass-card relative p-4 sm:p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-700/15 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-[#064E3B] dark:border-emerald-400/20 dark:bg-emerald-500/15 dark:text-emerald-300">
@@ -1060,11 +1060,11 @@ export const SuggestionsView = memo(function SuggestionsView() {
             </p>
           </div>
 
-          {/* Horizontal scrollable category pills */}
+          {/* Category Segmented Tabs (2x2 on mobile, inline flex wrap on tablet/desktop — zero mid-word clipping) */}
           <div
             role="tablist"
             aria-label={t.suggestionsHub.title}
-            className="no-scrollbar flex w-full max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-emerald-950/10 bg-white/85 p-1.5 dark:border-white/[0.14] dark:bg-[#1A2430] md:w-auto"
+            className="grid w-full grid-cols-2 gap-1.5 rounded-2xl border border-emerald-950/10 bg-white/85 p-1.5 dark:border-white/[0.14] dark:bg-[#1A2430] sm:inline-flex sm:w-auto sm:flex-wrap sm:rounded-full"
           >
             {(
               [
@@ -1082,7 +1082,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setCategory(item.id)}
-                  className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors duration-200 ${
+                  className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-center text-xs font-bold transition-colors duration-200 sm:rounded-full sm:px-3.5 ${
                     active
                       ? "bg-gradient-to-r from-[#064E3B] to-teal-700 text-white shadow-sm dark:from-emerald-600 dark:to-teal-600"
                       : "text-slate-700 hover:bg-emerald-50 hover:text-[#064E3B] dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
@@ -1269,7 +1269,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
               />
               <div
                 ref={cropStripRef}
-                className="no-scrollbar flex items-center gap-2 overflow-x-auto scroll-smooth px-2 py-0.5"
+                className="no-scrollbar flex items-center gap-2 overflow-x-auto scroll-smooth pl-2 pr-6 py-0.5"
               >
                 {cropOptions.map((opt) => {
                   const selected = opt.id === activeOption.id;

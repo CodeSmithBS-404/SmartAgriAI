@@ -1,8 +1,13 @@
 export interface PreparedLeafImages {
-  /** Resized max 1280px JPEG (~150-450 KB) safe for Gemini Vision & Cloudinary */
+  /** Resized max 1280px JPEG (<500 KB) safe for Gemini Vision & Cloudinary */
   analysisDataUrl: string;
   /** Raw base64 segment without data URI header */
   analysisBase64: string;
+  /** Exact compressed byte length */
+  compressedBytes: number;
+  /** Target resized dimensions */
+  width: number;
+  height: number;
   /** Resized max 420px JPEG (~25-55 KB) for instant thumbnails & IndexedDB fallback */
   thumbnailDataUrl: string;
 }
@@ -11,12 +16,18 @@ const ANALYSIS_MAX_DIM = 1280;
 const ANALYSIS_MAX_BYTES = 480 * 1024;
 const THUMB_MAX_DIM = 420;
 
+export function formatBytesCompact(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 KB";
+  const kb = Math.max(1, Math.round(bytes / 1024));
+  return `${kb} KB`;
+}
+
 function renderScaledJpeg(
   img: HTMLImageElement,
   maxDimension: number,
   initialQuality: number,
   maxBytes?: number
-): { dataUrl: string; base64: string } {
+): { dataUrl: string; base64: string; bytes: number; width: number; height: number } {
   const origW = img.naturalWidth || img.width || 800;
   const origH = img.naturalHeight || img.height || 600;
   const longest = Math.max(origW, origH);
@@ -49,7 +60,13 @@ function renderScaledJpeg(
     }
   }
 
-  return { dataUrl, base64 };
+  return {
+    dataUrl,
+    base64,
+    bytes: Math.round(base64.length * 0.75),
+    width: targetW,
+    height: targetH,
+  };
 }
 
 export async function prepareLeafImages(
@@ -72,6 +89,9 @@ export async function prepareLeafImages(
         resolve({
           analysisDataUrl: analysis.dataUrl,
           analysisBase64: analysis.base64,
+          compressedBytes: analysis.bytes,
+          width: analysis.width,
+          height: analysis.height,
           thumbnailDataUrl: thumb.dataUrl,
         });
       } catch {

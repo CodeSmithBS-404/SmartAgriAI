@@ -557,6 +557,28 @@ export interface Translations {
     intervalLabel: string;
     phiBadgeLabel: string;
     printReportBtn: string;
+    openCameraBtn: string;
+    uploadGalleryBtn: string;
+    readySizeBadge: string;
+    qualitySharpOk: string;
+    qualitySharpBlur: string;
+    qualityLightOk: string;
+    qualityLightWarn: string;
+    qualityLeafOk: string;
+    qualityLeafMissing: string;
+    fieldTrendTitle: string;
+    fieldTrendRecurring: string;
+    fieldTrendClear: string;
+    trendImproving: string;
+    trendRecurring: string;
+    trendStable: string;
+    checklistTitle: string;
+    checklistIsolate: string;
+    checklistFirstSpray: string;
+    checklistRescan5Days: string;
+    calcSprayDosageBtn: string;
+    logCostKhataBtn: string;
+    costLoggedKhataToast: string;
   };
   advisor: {
     title: string;
@@ -1722,6 +1744,28 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       intervalLabel: "Application Interval",
       phiBadgeLabel: "PHI / Safety",
       printReportBtn: "Print",
+      openCameraBtn: "Open Camera",
+      uploadGalleryBtn: "Upload from Gallery",
+      readySizeBadge: "{size} • Ready",
+      qualitySharpOk: "Sharpness",
+      qualitySharpBlur: "Blurry — Hold steady",
+      qualityLightOk: "Lighting",
+      qualityLightWarn: "Dark / Backlit",
+      qualityLeafOk: "Leaf Detected",
+      qualityLeafMissing: "No Foliage",
+      fieldTrendTitle: "Field Health Trend (30d)",
+      fieldTrendRecurring: "{disease} detected {count}× in last 30 days",
+      fieldTrendClear: "Healthy pattern — no recurring outbreaks in last 30 days",
+      trendImproving: "Improving",
+      trendRecurring: "Recurring Alert",
+      trendStable: "Monitoring",
+      checklistTitle: "Treatment Action Checklist",
+      checklistIsolate: "Isolate or mark affected patch",
+      checklistFirstSpray: "Apply first recommended spray",
+      checklistRescan5Days: "Re-scan treated leaves in 5 days",
+      calcSprayDosageBtn: "Spray Dosage Calculator",
+      logCostKhataBtn: "Log Cost to Khata",
+      costLoggedKhataToast: "Treatment estimate added to Farm Khata",
     },
     advisor: {
       title: "Precision Crop, Soil & Fertilizer Advisor",
@@ -2925,6 +2969,28 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       intervalLabel: "छिड़काव अंतराल",
       phiBadgeLabel: "सुरक्षा / PHI",
       printReportBtn: "प्रिंट",
+      openCameraBtn: "कैमरा खोलें",
+      uploadGalleryBtn: "गैलरी से अपलोड करें",
+      readySizeBadge: "{size} • तैयार",
+      qualitySharpOk: "स्पष्टता",
+      qualitySharpBlur: "धुंधला — स्थिर पकड़ें",
+      qualityLightOk: "रोशनी",
+      qualityLightWarn: "अंधेरा / तेज चमक",
+      qualityLeafOk: "पत्ती पहचानी गई",
+      qualityLeafMissing: "पत्ती नहीं दिखी",
+      fieldTrendTitle: "खेत स्वास्थ्य रुझान (30 दिन)",
+      fieldTrendRecurring: "पिछले 30 दिनों में {disease} {count}× बार मिला",
+      fieldTrendClear: "स्वस्थ पैटर्न — पिछले 30 दिनों में कोई दोहराव नहीं",
+      trendImproving: "सुधार हो रहा है",
+      trendRecurring: "बार-बार चेतावनी",
+      trendStable: "निगरानी जारी",
+      checklistTitle: "उपचार कार्य सूची",
+      checklistIsolate: "प्रभावित हिस्से को चिह्नित/अलग करें",
+      checklistFirstSpray: "सुझाया गया पहला छिड़काव करें",
+      checklistRescan5Days: "5 दिन बाद फिर से पत्ती स्कैन करें",
+      calcSprayDosageBtn: "छिड़काव मात्रा कैलकुलेटर",
+      logCostKhataBtn: "खर्च खाता में जोड़ें",
+      costLoggedKhataToast: "उपचार खर्च फ़ार्म खाता में सहेजा गया",
     },
     advisor: {
       title: "सटीक फसल, मिट्टी और उर्वरक सलाहकार",
@@ -4127,6 +4193,28 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       intervalLabel: "প্রয়োগের ব্যবধান",
       phiBadgeLabel: "সুরক্ষা / PHI",
       printReportBtn: "প্রিন্ট",
+      openCameraBtn: "ক্যামেরা খুলুন",
+      uploadGalleryBtn: "গ্যালারি থেকে আপলোড",
+      readySizeBadge: "{size} • প্রস্তুত",
+      qualitySharpOk: "স্বচ্ছতা",
+      qualitySharpBlur: "ঝাপসা — হাত স্থির রাখুন",
+      qualityLightOk: "আলো",
+      qualityLightWarn: "অন্ধকার / অতিরিক্ত আলো",
+      qualityLeafOk: "পাতা শনাক্ত হয়েছে",
+      qualityLeafMissing: "পাতা দেখা যাচ্ছে না",
+      fieldTrendTitle: "খামার স্বাস্থ্য প্রবণতা (৩০ দিন)",
+      fieldTrendRecurring: "গত ৩০ দিনে {disease} {count}× বার দেখা গেছে",
+      fieldTrendClear: "সুস্থ ধারা — গত ৩০ দিনে কোনো পুনরাবৃত্তি নেই",
+      trendImproving: "উন্নতি হচ্ছে",
+      trendRecurring: "পুনরাবৃত্তি সতর্কতা",
+      trendStable: "পর্যবেক্ষণ চলছে",
+      checklistTitle: "চিকিৎসা কর্মতালিকা",
+      checklistIsolate: "আক্রান্ত অংশ চিহ্নিত বা আলাদা করুন",
+      checklistFirstSpray: "প্রথম নির্ধারিত স্প্রে প্রয়োগ করুন",
+      checklistRescan5Days: "৫ দিন পর পাতা পুনরায় স্ক্যান করুন",
+      calcSprayDosageBtn: "স্প্রে মাত্রা ক্যালকুলেটর",
+      logCostKhataBtn: "খরচ খাতায় যোগ করুন",
+      costLoggedKhataToast: "চিকিৎসা খরচ ফার্ম খাতায় যোগ হয়েছে",
     },
     advisor: {
       title: "নির্ভুল ফসল, মাটি ও সার পরামর্শদাতা",

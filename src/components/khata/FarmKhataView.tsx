@@ -669,7 +669,7 @@ export function FarmKhataView() {
             )}
           </div>
 
-          <div className="agri-thin-scrollbar flex gap-2.5 overflow-x-auto pb-1">
+          <div className="no-scrollbar flex gap-2.5 overflow-x-auto pr-4 pb-1">
             {summary.cropBreakdown.map((c) => {
               const selected =
                 cropFilter.toLowerCase() === c.crop.toLowerCase();

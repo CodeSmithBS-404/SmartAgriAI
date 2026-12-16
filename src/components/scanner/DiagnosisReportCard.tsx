@@ -8,6 +8,8 @@ import {
   AlertTriangle,
   BookmarkCheck,
   BookmarkPlus,
+  BookOpenText,
+  Calculator,
   Camera,
   Check,
   CheckCircle2,
@@ -20,6 +22,7 @@ import {
   FlaskConical,
   GitCompare,
   Leaf,
+  ListChecks,
   Loader2,
   MessageSquarePlus,
   Printer,
@@ -35,6 +38,11 @@ import {
 import { TranslateResultBanner } from "@/components/common/TranslateResultBanner";
 import { useApp } from "@/context/AppContext";
 import { getOptimizedCloudinaryUrl } from "@/lib/cloudinary-url";
+import {
+  estimateSprayTreatmentCostInr,
+  loadChecklistCompletion,
+  saveChecklistCompletion,
+} from "@/lib/dsa/leafAnalytics";
 import { LANGUAGE_LABELS } from "@/lib/i18n";
 import {
   CONDITION_LABELS,
@@ -73,6 +81,8 @@ export function DiagnosisReportCard({
     saveScan,
     savedScans,
     askFollowUpInChat,
+    addKhataEntry,
+    setActiveTab,
     showToast,
     showError,
   } = useApp();
@@ -84,6 +94,17 @@ export function DiagnosisReportCard({
     "organic" | "chemical" | "prevention"
   >("organic");
   const [showCompare, setShowCompare] = useState(false);
+  const [checklistState, setChecklistState] = useState<Record<string, boolean>>(
+    () => loadChecklistCompletion(report.id)
+  );
+
+  const toggleChecklistStep = (stepKey: string) => {
+    setChecklistState((prev) => {
+      const next = { ...prev, [stepKey]: !prev[stepKey] };
+      saveChecklistCompletion(report.id, next);
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!lightboxOpen) return;
@@ -877,6 +898,90 @@ export function DiagnosisReportCard({
           </ul>
         </div>
       )}
+
+      {/* Interactive Treatment Action Checklist + Quick Dosage & Khata Jump */}
+      <div className="mt-4 rounded-2xl border border-emerald-900/10 bg-[#FAFBF7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/60">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
+            <ListChecks className="h-4 w-4 text-[#10B981]" />
+            {t.scanner.checklistTitle}
+          </h4>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("advisor");
+                window.setTimeout(() => {
+                  document
+                    .getElementById("dosage-calculator-section")
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }, 320);
+              }}
+              className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-teal-600/25 bg-teal-500/10 px-2.5 py-1 text-[11px] font-bold text-teal-800 transition-colors hover:bg-teal-500/20 dark:border-teal-400/25 dark:text-teal-200"
+            >
+              <Calculator className="h-3 w-3 shrink-0" />
+              <span>{t.scanner.calcSprayDosageBtn}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const estInr = estimateSprayTreatmentCostInr(report);
+                void addKhataEntry({
+                  type: "expense",
+                  crop: report.cropName,
+                  category: "pesticide",
+                  amount: estInr,
+                  note: `${report.diseaseName} (${report.affectedPart || "leaf"})`,
+                  entryDate: new Date().toISOString().slice(0, 10),
+                });
+                showToast(t.scanner.costLoggedKhataToast, "success");
+              }}
+              className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-amber-600/25 bg-amber-500/10 px-2.5 py-1 text-[11px] font-bold text-amber-900 transition-colors hover:bg-amber-500/20 dark:border-amber-400/25 dark:text-amber-200"
+            >
+              <BookOpenText className="h-3 w-3 shrink-0" />
+              <span>{t.scanner.logCostKhataBtn}</span>
+            </button>
+          </div>
+        </div>
+
+        <ul className="mt-3 space-y-2">
+          {(
+            [
+              { id: "isolate", label: t.scanner.checklistIsolate },
+              { id: "spray", label: t.scanner.checklistFirstSpray },
+              { id: "rescan", label: t.scanner.checklistRescan5Days },
+            ] as const
+          ).map((step) => {
+            const done = Boolean(checklistState[step.id]);
+            return (
+              <li key={step.id}>
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={done}
+                  onClick={() => toggleChecklistStep(step.id)}
+                  className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors sm:text-sm ${
+                    done
+                      ? "border-emerald-500/30 bg-emerald-500/12 text-slate-400 line-through dark:text-slate-500"
+                      : "border-emerald-950/10 bg-white/85 text-slate-800 hover:border-emerald-500/35 dark:border-white/[0.12] dark:bg-[#111820] dark:text-slate-100"
+                  }`}
+                >
+                  <span
+                    className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-md border-[1.5px] transition-colors ${
+                      done
+                        ? "border-emerald-500 bg-emerald-500 text-white"
+                        : "border-slate-300 bg-white dark:border-white/25 dark:bg-[#182633]"
+                    }`}
+                  >
+                    {done && <Check className="h-3 w-3" strokeWidth={3} />}
+                  </span>
+                  <span className="min-w-0 flex-1">{step.label}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
 
       {/* Action Footer: Save, Ask AI, Share Report, Copy Plan */}
       <div className="mt-5 grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">

@@ -10,9 +10,12 @@ import React, {
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import {
+  Activity,
   AlertCircle,
+  AlertTriangle,
   Camera,
   Check,
+  CheckCircle2,
   Cloud,
   Copy,
   FileImage,
@@ -23,20 +26,26 @@ import {
   PanelLeftOpen,
   Plus,
   RefreshCw,
+  RotateCcw,
   ScanLine,
   Share2,
   ShieldCheck,
   Sparkles,
   SunDim,
   Trash2,
-  UploadCloud,
+  TrendingDown,
   X,
 } from "lucide-react";
 import { AgriRippleLoader } from "@/components/AgriRippleLoader";
 import { BackButton } from "@/components/common/BackButton";
 import { LeafSproutFlourish } from "@/components/common/BotanicalAccents";
 import { useApp } from "@/context/AppContext";
-import { prepareLeafImages } from "@/lib/imagePrep";
+import {
+  analyzeLeafImageQuality,
+  computeFarmDiseaseTrend,
+  type LeafImageQualityReport,
+} from "@/lib/dsa/leafAnalytics";
+import { formatBytesCompact, prepareLeafImages } from "@/lib/imagePrep";
 import { getTargetLanguageLabel } from "@/lib/language";
 import { SAMPLE_LEAF_PRESETS, type SampleLeafPreset } from "@/lib/sample-leaves";
 import type { DiagnosisReport } from "@/lib/types";
@@ -71,91 +80,6 @@ const CROP_HINT_IDS: CropHintId[] = [
 ];
 
 const AFFECTED_PART_IDS: AffectedPartId[] = ["leaf", "stem", "fruit"];
-
-const RIPPLE_RING_CONFIGS = [
-  { radius: 22, count: 10, baseDelay: 0, color: "#6EE7B7", r: 2.3 },
-  { radius: 40, count: 16, baseDelay: 0.22, color: "#34D399", r: 2.2 },
-  { radius: 58, count: 22, baseDelay: 0.44, color: "#2DD4BF", r: 2.1 },
-  { radius: 76, count: 28, baseDelay: 0.66, color: "#34D399", r: 2.0 },
-  { radius: 94, count: 36, baseDelay: 0.88, color: "#6EE7B7", r: 1.9 },
-] as const;
-
-const WATER_RIPPLE_DOTS = RIPPLE_RING_CONFIGS.flatMap((ring, ringIdx) =>
-  Array.from({ length: ring.count }, (_, dotIdx) => {
-    const angle = (dotIdx / ring.count) * Math.PI * 2;
-    const cx = Number((110 + Math.cos(angle) * ring.radius).toFixed(2));
-    const cy = Number((110 + Math.sin(angle) * ring.radius).toFixed(2));
-    const dx = Number((Math.cos(angle) * 3.5).toFixed(2));
-    const dy = Number((Math.sin(angle) * 3.5).toFixed(2));
-    const delay = Number(
-      (ring.baseDelay + (dotIdx / ring.count) * 0.12).toFixed(2)
-    );
-    return {
-      id: `r${ringIdx}-d${dotIdx}`,
-      cx,
-      cy,
-      dx: `${dx}px`,
-      dy: `${dy}px`,
-      delay: `${delay}s`,
-      color: ring.color,
-      r: ring.r,
-    };
-  })
-);
-
-async function analyzeImageClarity(dataUrl: string): Promise<ClarityStatus> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      try {
-        const size = 96;
-        const canvas = document.createElement("canvas");
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          resolve("good");
-          return;
-        }
-        ctx.drawImage(img, 0, 0, size, size);
-        const { data } = ctx.getImageData(0, 0, size, size);
-
-        let lumSum = 0;
-        let edgeSum = 0;
-        const pixelCount = size * size;
-        const gray = new Float32Array(pixelCount);
-
-        for (let i = 0; i < pixelCount; i++) {
-          const idx = i * 4;
-          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-          gray[i] = lum;
-          lumSum += lum;
-        }
-
-        for (let y = 0; y < size - 1; y++) {
-          for (let x = 0; x < size - 1; x++) {
-            const p = y * size + x;
-            const dx = Math.abs(gray[p] - gray[p + 1]);
-            const dy = Math.abs(gray[p] - gray[p + size]);
-            edgeSum += dx + dy;
-          }
-        }
-
-        const avgLum = lumSum / pixelCount;
-        const avgEdge = edgeSum / ((size - 1) * (size - 1));
-
-        if (avgLum < 52) resolve("lowLight");
-        else if (avgEdge < 8.5) resolve("blurry");
-        else resolve("good");
-      } catch {
-        resolve("good");
-      }
-    };
-    img.onerror = () => resolve("good");
-    img.src = dataUrl;
-  });
-}
 
 const LIQUID_GLASS_PILL =
   "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-white/25 dark:bg-slate-900/45 px-5 py-3 text-xs font-bold text-[#064E3B] dark:text-emerald-200 backdrop-blur-md border border-white/40 dark:border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.12)] ring-1 ring-inset ring-white/30 dark:ring-white/10 hover:bg-white/45 dark:hover:bg-slate-900/65 active:scale-[0.97] transition-[background-color,border-color,transform] sm:text-sm";
@@ -211,6 +135,11 @@ export function LeafScannerView() {
     () => inspectedScan
   );
   const [clarityStatus, setClarityStatus] = useState<ClarityStatus | null>(null);
+  const [qualityReport, setQualityReport] =
+    useState<LeafImageQualityReport | null>(null);
+  const [compressedSizeLabel, setCompressedSizeLabel] = useState<string | null>(
+    null
+  );
   const [cropHint, setCropHint] = useState<CropHintId>("auto");
   const [affectedPart, setAffectedPart] = useState<AffectedPartId>("leaf");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -236,6 +165,7 @@ export function LeafScannerView() {
   const [capturedCropSquare, setCapturedCropSquare] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const nativeCameraInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
   const reportSectionRef = useRef<HTMLElement | null>(null);
@@ -394,12 +324,14 @@ export function LeafScannerView() {
   }, [analyzing]);
 
   const handleFile = (file: File) => {
-    if (!file.type.startsWith("image/")) {
+    if (!file.type.startsWith("image/") && !/\.(heic|heif|jpg|jpeg|png|webp)$/i.test(file.name)) {
       setErrorMsg(t.scanner.invalidImageError);
       return;
     }
     setErrorMsg(null);
     setInspectedScan(null);
+    setCompressedSizeLabel(null);
+    setQualityReport(null);
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
@@ -408,8 +340,17 @@ export function LeafScannerView() {
         setFileBadge(file.name);
         setSelectedSampleId(undefined);
         setReport(null);
-        void analyzeImageClarity(resultUrl).then((status) => {
-          setClarityStatus(status);
+
+        void Promise.all([
+          analyzeLeafImageQuality(resultUrl),
+          prepareLeafImages(resultUrl),
+        ]).then(([qReport, prepared]) => {
+          setQualityReport(qReport);
+          setClarityStatus(qReport.clarityStatus);
+          if (prepared) {
+            setPreviewUrl(prepared.analysisDataUrl);
+            setCompressedSizeLabel(formatBytesCompact(prepared.compressedBytes));
+          }
         });
       }
     };
@@ -818,13 +759,34 @@ export function LeafScannerView() {
     setFileBadge(null);
     setSelectedSampleId(undefined);
     setClarityStatus(null);
+    setQualityReport(null);
+    setCompressedSizeLabel(null);
     setReport(null);
     setInspectedScan(null);
     setErrorMsg(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
+    if (nativeCameraInputRef.current) {
+      nativeCameraInputRef.current.value = "";
+    }
   };
+
+  const handleOpenCameraAction = () => {
+    if (
+      typeof window === "undefined" ||
+      !window.isSecureContext ||
+      !navigator.mediaDevices?.getUserMedia ||
+      cameraStatus === "unavailable" ||
+      cameraStatus === "denied"
+    ) {
+      nativeCameraInputRef.current?.click();
+      return;
+    }
+    void openCameraModal();
+  };
+
+  const farmTrend = computeFarmDiseaseTrend(savedScans, report, 30);
 
   const handleTryAnotherPhoto = () => {
     setReport(null);
@@ -928,7 +890,7 @@ export function LeafScannerView() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-36 md:pb-10">
       <BackButton />
 
       <div className="flex min-h-[620px] items-stretch gap-4">
@@ -1084,6 +1046,68 @@ export function LeafScannerView() {
               </div>
             )}
 
+            {savedScans.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-950/10 bg-emerald-50/65 px-3.5 py-2.5 dark:border-white/[0.1] dark:bg-[#182633]/80">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                      farmTrend.trendDirection === "recurring"
+                        ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                        : farmTrend.trendDirection === "improving"
+                          ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                          : "bg-teal-500/15 text-teal-700 dark:text-teal-300"
+                    }`}
+                  >
+                    {farmTrend.trendDirection === "improving" ? (
+                      <TrendingDown className="h-4 w-4" />
+                    ) : (
+                      <Activity className="h-4 w-4" />
+                    )}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        {t.scanner.fieldTrendTitle}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                          farmTrend.trendDirection === "recurring"
+                            ? "bg-amber-500/20 text-amber-800 dark:text-amber-200"
+                            : farmTrend.trendDirection === "improving"
+                              ? "bg-emerald-500/20 text-[#064E3B] dark:text-emerald-200"
+                              : "bg-slate-200/80 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                        }`}
+                      >
+                        {farmTrend.trendDirection === "improving"
+                          ? t.scanner.trendImproving
+                          : farmTrend.trendDirection === "recurring"
+                            ? t.scanner.trendRecurring
+                            : t.scanner.trendStable}
+                      </span>
+                    </div>
+                    <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-100">
+                      {farmTrend.topDisease
+                        ? t("scanner.fieldTrendRecurring", {
+                            disease: farmTrend.topDisease,
+                            count: farmTrend.recurringCount,
+                          })
+                        : t.scanner.fieldTrendClear}
+                    </p>
+                  </div>
+                </div>
+
+                {farmTrend.latestScan && farmTrend.previousComparableScan && !report && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectSavedScan(farmTrend.latestScan!)}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-600/25 bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#064E3B] shadow-xs transition-colors hover:bg-emerald-50 dark:border-white/15 dark:bg-[#111820] dark:text-emerald-300"
+                  >
+                    <span>{t.scanner.compareLastScan}</span>
+                  </button>
+                )}
+              </div>
+            )}
+
             {report && !analyzing ? (
               <DiagnosisReportCard
                 report={report}
@@ -1123,366 +1147,338 @@ export function LeafScannerView() {
                         {t.scanner.dropzoneBadge}
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {previewUrl && clarityStatus && (
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ${
-                      clarityStatus === "good"
-                        ? "bg-emerald-500/15 text-[#064E3B] ring-emerald-500/25 dark:text-emerald-300"
-                        : "bg-amber-500/15 text-amber-800 ring-amber-500/30 dark:text-amber-300"
-                    }`}
-                  >
-                    {clarityStatus === "good" ? (
-                      <ShieldCheck className="h-3 w-3 text-emerald-500" />
-                    ) : (
-                      <SunDim className="h-3 w-3 text-amber-500" />
-                    )}
-                    {clarityStatus === "good"
-                      ? t.scanner.clarityGood
-                      : clarityStatus === "lowLight"
-                        ? t.scanner.clarityLowLight
-                        : t.scanner.clarityBlurry}
-                  </span>
-                )}
-                {previewUrl && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/70 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800/75 dark:text-slate-300">
-                    <FileImage className="h-3 w-3 text-[#10B981]" />
-                    {t.scanner.fileReadyBadge}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="relative overflow-hidden rounded-2xl border border-emerald-900/10 bg-[#FAFBF7] dark:border-emerald-400/15 dark:bg-[#0D1512]">
-              {previewUrl ? (
-                <>
-                  <img
-                    src={previewUrl}
-                    alt="Selected crop leaf preview"
-                    className="h-60 w-full object-contain sm:h-64"
-                  />
-                  {!analyzing && fileBadge && (
-                    <span className="absolute bottom-2.5 left-2.5 inline-flex max-w-[75%] items-center gap-1.5 truncate rounded-full border border-emerald-900/15 bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-xs backdrop-blur-sm dark:border-emerald-400/20 dark:bg-slate-900/90 dark:text-slate-200">
-                      <FileImage className="h-3 w-3 shrink-0 text-[#10B981]" />
-                      <span className="truncate">{fileBadge}</span>
-                    </span>
-                  )}
-                  {!analyzing && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveImage}
-                      aria-label={t.scanner.removeImage}
-                      title={t.scanner.removeImage}
-                      className="absolute right-2.5 top-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-sm transition hover:border-red-200 hover:bg-red-50 hover:text-[#DC2626] dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200 dark:hover:border-red-800 dark:hover:bg-red-950/70 dark:hover:text-red-300"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  )}
-                </>
-              ) : (
-                <div className="flex h-60 flex-col items-center justify-center p-6 text-center sm:h-64">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-100/70 text-[#064E3B] ring-1 ring-emerald-200/80 dark:from-emerald-950/80 dark:to-teal-950/50 dark:text-emerald-300 dark:ring-emerald-800/70">
-                    <ImagePlus className="h-7 w-7 text-[#10B981]" />
-                  </div>
-                  <p className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-200">
-                    {t.scanner.noImagePlaceholder}
-                  </p>
-                  <p className="mt-1 max-w-xs text-xs text-slate-500 dark:text-slate-400">
-                    {t.scanner.uploadSubtitle}
-                  </p>
-                </div>
-              )}
-
-              {analyzing && (
-                <div className="pointer-events-none absolute inset-0 overflow-hidden bg-slate-950/35 backdrop-blur-[2px]">
-                  {/* Centered Circular Dot Water-Ripple Wave Matrix */}
-                  <div className="absolute inset-0 flex items-center justify-center pb-8">
-                    {/* 2 Soft Companion Translucent Water-Ripple Rings */}
-                    <div
-                      aria-hidden="true"
-                      className="animate-wave-ripple absolute h-44 w-44 rounded-full border border-emerald-400/45 bg-emerald-400/5 shadow-[0_0_24px_rgba(52,211,153,0.3)] sm:h-52 sm:w-52"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="animate-wave-ripple-delayed absolute h-44 w-44 rounded-full border border-teal-300/40 bg-teal-400/5 sm:h-52 sm:w-52"
-                    />
-
-                    {/* 5 Concentric Dot Rings (10, 16, 22, 28, 36 dots) with Outward Water-Ripple Crest */}
-                    <svg
-                      viewBox="0 0 220 220"
-                      aria-hidden="true"
-                      className="h-52 w-52 sm:h-64 sm:w-64"
-                      style={{
-                        filter: "drop-shadow(0 0 6px rgba(52, 211, 153, 0.55))",
-                      }}
-                    >
-                      {/* Luminous center water-drop origin */}
-                      <circle
-                        cx="110"
-                        cy="110"
-                        r="4.5"
-                        fill="#6EE7B7"
-                        className="animate-dot-pulse"
-                      />
-                      {WATER_RIPPLE_DOTS.map((dot) => (
-                        <circle
-                          key={dot.id}
-                          cx={dot.cx}
-                          cy={dot.cy}
-                          r={dot.r}
-                          fill={dot.color}
-                          className="animate-dot-ripple-wave"
-                          style={
-                            {
-                              animationDelay: dot.delay,
-                              "--dx": dot.dx,
-                              "--dy": dot.dy,
-                            } as React.CSSProperties
-                          }
-                        />
-                      ))}
-                    </svg>
-                  </div>
-
-                  {/* Floating Live Stage Telemetry Pill */}
-                  <div className="absolute inset-x-3 bottom-3 flex flex-col items-center gap-1.5">
-                    <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/40 bg-slate-900/60 px-4 py-1.5 text-xs font-bold text-white shadow-[0_8px_24px_rgba(0,0,0,0.3)] ring-1 ring-inset ring-white/25 backdrop-blur-xl">
-                      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-emerald-300" />
-                      <span className="truncate">{scanSteps[scanStepIndex]}</span>
+                        {previewUrl && compressedSizeLabel && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-[#064E3B] ring-1 ring-emerald-500/25 dark:text-emerald-300">
+                            <FileImage className="h-3 w-3 text-[#10B981]" />
+                            {t("scanner.readySizeBadge", { size: compressedSizeLabel })}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      {[0, 1, 2].map((step) => (
-                        <span
-                          key={step}
-                          className={`h-1.5 rounded-full transition-[background-color,opacity] duration-200 ${
-                            step === scanStepIndex
-                              ? "w-5 bg-emerald-300"
-                              : step < scanStepIndex
-                                ? "w-2 bg-emerald-300/80"
-                                : "w-2 bg-white/40"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
 
-            {/* Interactive Crop Hint & Affected Part Quick Chips */}
-            <div className="mt-3.5 space-y-2 rounded-2xl border border-white/60 bg-white/45 p-3 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/35">
-              <div>
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {t.scanner.cropHintLabel}
-                </p>
-                <div className="agri-thin-scrollbar mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
-                  {CROP_HINT_IDS.map((cid) => {
-                    const active = cropHint === cid;
-                    const label =
-                      cid === "auto"
-                        ? t.scanner.hintAuto
-                        : t.cropStage[`crop_${cid}`];
-                    return (
-                      <button
-                        key={cid}
-                        type="button"
-                        onClick={() => setCropHint(cid)}
-                        className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.97] ${
-                          active
-                            ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-500"
-                            : "border border-white/60 bg-white/65 text-slate-700 hover:bg-emerald-50 dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:bg-slate-800"
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {t.scanner.affectedPartLabel}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  {AFFECTED_PART_IDS.map((pid) => {
-                    const active = affectedPart === pid;
-                    const label =
-                      pid === "leaf"
-                        ? t.scanner.partLeaf
-                        : pid === "stem"
-                          ? t.scanner.partStem
-                          : t.scanner.partFruit;
-                    return (
-                      <button
-                        key={pid}
-                        type="button"
-                        onClick={() => setAffectedPart(pid)}
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.97] ${
-                          active
-                            ? "bg-teal-600 text-white shadow-xs dark:bg-teal-500"
-                            : "border border-white/60 bg-white/65 text-slate-700 hover:bg-emerald-50 dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:bg-slate-800"
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 text-center">
-              <p className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
-                <UploadCloud className="h-4 w-4 text-[#10B981]" />
-                {t.scanner.uploadTitle}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                {t.scanner.compressionHint}
-              </p>
-            </div>
-
-            <div className="mt-4 space-y-2.5 rounded-3xl bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-emerald-900/10 p-2.5 dark:from-emerald-950/60 dark:to-slate-900/70">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) handleFile(file);
-                  }}
-                />
-
-                <button
-                  type="button"
-                  disabled={
-                    cameraOpening ||
-                    cameraStatus === "unavailable" ||
-                    cameraStatus === "denied"
-                  }
-                  onClick={() => void openCameraModal()}
-                  className={`${LIQUID_GLASS_PILL} w-full text-amber-800 dark:text-amber-300 disabled:scale-100 disabled:cursor-not-allowed disabled:border-white/30 disabled:bg-slate-300/60 disabled:text-slate-500 disabled:opacity-60 disabled:shadow-none dark:disabled:border-white/10 dark:disabled:bg-slate-800/60 dark:disabled:text-slate-400`}
-                >
-                  {cameraOpening ? (
-                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#D97706] dark:text-amber-300" />
-                  ) : (
-                    <Camera
-                      className={`h-4 w-4 shrink-0 ${
-                        cameraStatus === "unavailable" || cameraStatus === "denied"
-                          ? "text-slate-400"
-                          : "text-[#D97706] dark:text-amber-300"
-                      }`}
-                    />
-                  )}
-                  <span className="truncate">
-                    {cameraOpening
-                      ? t.scanner.cameraOpeningBtn
-                      : t.scanner.scanCameraBtn}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`${LIQUID_GLASS_PILL} w-full`}
-                >
-                  <ImagePlus className="h-4 w-4 shrink-0 text-[#10B981]" />
-                  <span className="truncate">{t.scanner.browseFiles}</span>
-                </button>
-              </div>
-
-              {cameraReason !== "none" && (
-                <div
-                  role="status"
-                  className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-2 text-xs font-semibold ring-1 ${
-                    cameraReason === "denied" || cameraReason === "busy"
-                      ? "bg-amber-50/90 text-amber-900 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-800"
-                      : "bg-slate-100/90 text-slate-600 ring-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:ring-slate-700"
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                    <span>
-                      {cameraReason === "denied"
-                        ? t.scanner.cameraDeniedNotice
-                        : cameraReason === "busy"
-                          ? t.scanner.cameraBusyNotice
-                          : t.scanner.cameraUnavailableNotice}
-                    </span>
-                  </span>
-                  {(cameraReason === "denied" || cameraReason === "busy") && (
-                    <button
-                      type="button"
+                    {/* Interactive Tappable Leaf Dropzone / Compact Preview Frame */}
+                    <div
                       onClick={() => {
-                        setCameraReason("none");
-                        void checkCameraAvailability().then((ok) => {
-                          if (ok) void openCameraModal();
-                        });
+                        if (!previewUrl && !analyzing) {
+                          fileInputRef.current?.click();
+                        }
                       }}
-                      className="inline-flex min-h-[28px] items-center gap-1 rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[11px] font-bold text-white hover:bg-[#043b2d] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                      className={`relative overflow-hidden rounded-2xl border border-emerald-900/10 bg-[#FAFBF7] dark:border-emerald-400/15 dark:bg-[#0D1512] ${
+                        !previewUrl ? "cursor-pointer transition-colors hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35" : ""
+                      }`}
                     >
-                      <RefreshCw className="h-3 w-3" />
-                      {t.common.retry}
-                    </button>
-                  )}
-                </div>
-              )}
+                      {previewUrl ? (
+                        <>
+                          <img
+                            src={previewUrl}
+                            alt="Selected crop leaf preview"
+                            className="h-48 w-full object-contain sm:h-56"
+                          />
+                          {!analyzing && fileBadge && (
+                            <span className="absolute bottom-2.5 left-2.5 inline-flex max-w-[65%] items-center gap-1.5 truncate rounded-full border border-emerald-900/15 bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-xs backdrop-blur-sm dark:border-emerald-400/20 dark:bg-slate-900/90 dark:text-slate-200">
+                              <FileImage className="h-3 w-3 shrink-0 text-[#10B981]" />
+                              <span className="truncate">{fileBadge}</span>
+                            </span>
+                          )}
+                          {!analyzing && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRemoveImage();
+                              }}
+                              aria-label={t.scanner.removeImage}
+                              title={t.scanner.removeImage}
+                              className="absolute right-2.5 top-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-sm transition hover:border-red-200 hover:bg-red-50 hover:text-[#DC2626] dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200 dark:hover:border-red-800 dark:hover:bg-red-950/70 dark:hover:text-red-300"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          )}
+                        </>
+                      ) : (
+                        <div className="flex h-48 flex-col items-center justify-center p-4 text-center sm:h-56">
+                          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-100/70 text-[#064E3B] ring-1 ring-emerald-200/80 dark:from-emerald-950/80 dark:to-teal-950/50 dark:text-emerald-300 dark:ring-emerald-800/70">
+                            <ImagePlus className="h-6 w-6 text-[#10B981]" />
+                          </div>
+                          <p className="mt-2.5 text-sm font-bold text-slate-800 dark:text-slate-100">
+                            {t.scanner.noImagePlaceholder}
+                          </p>
+                          <p className="mt-1 max-w-xs text-xs text-slate-500 dark:text-slate-400">
+                            {t.scanner.uploadSubtitle}
+                          </p>
+                        </div>
+                      )}
+                    </div>
 
-              {previewUrl && (
-                <button
-                  type="button"
-                  disabled={analyzing}
-                  onClick={handleRemoveImage}
-                  className={`${LIQUID_GLASS_DANGER_PILL} w-full`}
-                >
-                  <Trash2 className="h-4 w-4 shrink-0" />
-                  <span>{t.scanner.removeImage}</span>
-                </button>
-              )}
+                    {/* Client-Side DSA 3-Chip Photo Quality Badge */}
+                    {previewUrl && qualityReport && (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${
+                            qualityReport.isSharp
+                              ? "bg-emerald-500/15 text-[#064E3B] ring-emerald-500/25 dark:text-emerald-300"
+                              : "bg-amber-500/15 text-amber-800 ring-amber-500/30 dark:text-amber-300"
+                          }`}
+                        >
+                          {qualityReport.isSharp ? (
+                            <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" />
+                          ) : (
+                            <AlertTriangle className="h-3 w-3 shrink-0 text-amber-500" />
+                          )}
+                          <span>
+                            {qualityReport.isSharp
+                              ? `${t.scanner.qualitySharpOk} ✓`
+                              : t.scanner.qualitySharpBlur}
+                          </span>
+                        </span>
 
-              {errorMsg && (
-                <div
-                  role="alert"
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-900 ring-1 ring-red-200 dark:bg-red-950/70 dark:text-red-200 dark:ring-red-800"
-                >
-                  <div className="flex items-start gap-2">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
-                    <span>{errorMsg}</span>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${
+                            qualityReport.isGoodLighting
+                              ? "bg-emerald-500/15 text-[#064E3B] ring-emerald-500/25 dark:text-emerald-300"
+                              : "bg-amber-500/15 text-amber-800 ring-amber-500/30 dark:text-amber-300"
+                          }`}
+                        >
+                          {qualityReport.isGoodLighting ? (
+                            <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-500" />
+                          ) : (
+                            <SunDim className="h-3 w-3 shrink-0 text-amber-500" />
+                          )}
+                          <span>
+                            {qualityReport.isGoodLighting
+                              ? `${t.scanner.qualityLightOk} ✓`
+                              : t.scanner.qualityLightWarn}
+                          </span>
+                        </span>
+
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${
+                            qualityReport.leafDetected
+                              ? "bg-emerald-500/15 text-[#064E3B] ring-emerald-500/25 dark:text-emerald-300"
+                              : "bg-amber-500/15 text-amber-800 ring-amber-500/30 dark:text-amber-300"
+                          }`}
+                        >
+                          {qualityReport.leafDetected ? (
+                            <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" />
+                          ) : (
+                            <AlertCircle className="h-3 w-3 shrink-0 text-amber-500" />
+                          )}
+                          <span>
+                            {qualityReport.leafDetected
+                              ? `${t.scanner.qualityLeafOk} ✓`
+                              : t.scanner.qualityLeafMissing}
+                          </span>
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Prominent Above-the-Fold Single-Tap Camera, Gallery & Run Diagnosis Controls */}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/heic,image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleFile(file);
+                        e.target.value = "";
+                      }}
+                    />
+                    <input
+                      ref={nativeCameraInputRef}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleFile(file);
+                        e.target.value = "";
+                      }}
+                    />
+
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        disabled={cameraOpening || analyzing}
+                        onClick={handleOpenCameraAction}
+                        className={`${LIQUID_GLASS_PILL} w-full px-3 text-amber-800 dark:text-amber-300`}
+                      >
+                        {cameraOpening ? (
+                          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#D97706] dark:text-amber-300" />
+                        ) : (
+                          <Camera className="h-4 w-4 shrink-0 text-[#D97706] dark:text-amber-300" />
+                        )}
+                        <span className="truncate">
+                          {cameraOpening
+                            ? t.scanner.cameraOpeningBtn
+                            : t.scanner.openCameraBtn}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={analyzing}
+                        onClick={() => fileInputRef.current?.click()}
+                        className={`${LIQUID_GLASS_PILL} w-full px-3`}
+                      >
+                        <ImagePlus className="h-4 w-4 shrink-0 text-[#10B981]" />
+                        <span className="truncate">{t.scanner.uploadGalleryBtn}</span>
+                      </button>
+                    </div>
+
+                    {previewUrl && (
+                      <div className="mt-2 grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          disabled={analyzing}
+                          onClick={handleOpenCameraAction}
+                          className={`${LIQUID_GLASS_PILL} min-h-[40px] w-full px-3 py-2 text-xs`}
+                        >
+                          <RotateCcw className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          <span>{t.scanner.cameraRetakeBtn}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={analyzing}
+                          onClick={handleRemoveImage}
+                          className={`${LIQUID_GLASS_DANGER_PILL} min-h-[40px] w-full px-3 py-2 text-xs`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                          <span>{t.scanner.removeImage}</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {errorMsg && (
+                      <div
+                        role="alert"
+                        className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-900 ring-1 ring-red-200 dark:bg-red-950/70 dark:text-red-200 dark:ring-red-800"
+                      >
+                        <div className="flex items-start gap-2">
+                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+                          <span>{errorMsg}</span>
+                        </div>
+                        {previewUrl && (
+                          <button
+                            type="button"
+                            disabled={analyzing}
+                            onClick={() => void runDiagnosis(previewUrl)}
+                            className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#064E3B] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#043b2d] disabled:opacity-50"
+                          >
+                            <RefreshCw className="h-3 w-3" />
+                            {t.common.retry}
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="mt-2.5">
+                      <button
+                        type="button"
+                        disabled={!previewUrl || analyzing}
+                        onClick={() => void runDiagnosis(previewUrl)}
+                        className={LIQUID_GLASS_PRIMARY_CTA}
+                      >
+                        {analyzing ? (
+                          <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                        ) : (
+                          <ScanLine
+                            className={`h-4 w-4 shrink-0 ${
+                              !previewUrl ? "text-slate-400" : "text-white"
+                            }`}
+                          />
+                        )}
+                        <span>{analyzing ? t.scanner.analyzing : t.scanner.analyzeBtn}</span>
+                      </button>
+                    </div>
+
+                    {/* Interactive Crop Hint & Affected Part Quick Chips (Flex-Wrap, Zero Clipping) */}
+                    <div className="mt-3.5 space-y-2.5 rounded-2xl border border-white/60 bg-white/45 p-3 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/35">
+                      <div>
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          {t.scanner.cropHintLabel}
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {CROP_HINT_IDS.map((cid) => {
+                            const active = cropHint === cid;
+                            const label =
+                              cid === "auto"
+                                ? t.scanner.hintAuto
+                                : t.cropStage[`crop_${cid}`];
+                            return (
+                              <button
+                                key={cid}
+                                type="button"
+                                onClick={() => setCropHint(cid)}
+                                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-bold transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.97] ${
+                                  active
+                                    ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-500"
+                                    : "border border-white/60 bg-white/65 text-slate-700 hover:bg-emerald-50 dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:bg-slate-800"
+                                }`}
+                              >
+                                {label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          {t.scanner.affectedPartLabel}
+                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {AFFECTED_PART_IDS.map((pid) => {
+                            const active = affectedPart === pid;
+                            const label =
+                              pid === "leaf"
+                                ? t.scanner.partLeaf
+                                : pid === "stem"
+                                  ? t.scanner.partStem
+                                  : t.scanner.partFruit;
+                            return (
+                              <button
+                                key={pid}
+                                type="button"
+                                onClick={() => setAffectedPart(pid)}
+                                className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.97] ${
+                                  active
+                                    ? "bg-teal-600 text-white shadow-xs dark:bg-teal-500"
+                                    : "border border-white/60 bg-white/65 text-slate-700 hover:bg-emerald-50 dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:bg-slate-800"
+                                }`}
+                              >
+                                {label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    {cameraReason === "busy" && (
+                      <div
+                        role="status"
+                        className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50/90 px-3 py-2 text-xs font-semibold text-amber-900 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-800"
+                      >
+                        <span className="flex items-center gap-1.5">
+                          <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                          <span>{t.scanner.cameraBusyNotice}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCameraReason("none");
+                            void openCameraModal();
+                          }}
+                          className="inline-flex min-h-[28px] items-center gap-1 rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[11px] font-bold text-white hover:bg-[#043b2d] dark:bg-emerald-600"
+                        >
+                          <RefreshCw className="h-3 w-3" />
+                          {t.common.retry}
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  {previewUrl && (
-                    <button
-                      type="button"
-                      disabled={analyzing}
-                      onClick={() => void runDiagnosis(previewUrl)}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#064E3B] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#043b2d] disabled:opacity-50"
-                    >
-                      <RefreshCw className="h-3 w-3" />
-                      {t.common.retry}
-                    </button>
-                  )}
-                </div>
-              )}
-
-              <button
-                type="button"
-                disabled={!previewUrl || analyzing}
-                onClick={() => void runDiagnosis(previewUrl)}
-                className={LIQUID_GLASS_PRIMARY_CTA}
-              >
-                {analyzing ? (
-                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-                ) : (
-                  <ScanLine
-                    className={`h-4 w-4 shrink-0 ${
-                      !previewUrl ? "text-slate-400" : "text-white"
-                    }`}
-                  />
-                )}
-                <span>{analyzing ? t.scanner.analyzing : t.scanner.analyzeBtn}</span>
-              </button>
-                  </div>
-                </div>
                 </div>
 
                 {/* Right Column inside Capture View: Ready State + Sample Presets */}

@@ -1290,7 +1290,7 @@ export function AgronomistChatView() {
   );
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-160px-env(safe-area-inset-bottom))] min-h-[400px] w-full max-w-7xl flex-col gap-3 pb-2 md:h-[calc(100dvh-96px)] md:pb-0">
+    <div className="mx-auto flex h-[calc(100dvh-166px-env(safe-area-inset-bottom))] min-h-[360px] w-full max-w-7xl flex-col gap-3 pb-2 md:h-[calc(100dvh-96px)] md:pb-0">
       {/* 2-Column Workspace Layout */}
       <div className="flex min-h-0 flex-1 gap-3">
         {/* Desktop Embedded Left Chat History Rail */}
@@ -1422,8 +1422,8 @@ export function AgronomistChatView() {
               </div>
             </div>
 
-            {/* Compact Single-Line Live Farm Context Strip */}
-            <div className="no-scrollbar mt-1.5 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap px-0.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 sm:text-xs">
+            {/* Compact Live Farm Context Strip (Wraps cleanly so temp/rain never clips) */}
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-0.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 sm:text-xs">
               <span className="inline-flex shrink-0 items-center gap-1 text-slate-600 dark:text-slate-300">
                 <MapPin className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 {location.city}
@@ -1477,9 +1477,10 @@ export function AgronomistChatView() {
               )}
 
               {chatLoading && visibleMessages.length === 0 ? (
-                <AgriRippleLoader variant="inline" />
+                <AgriRippleLoader variant="contained" />
               ) : visibleMessages.length === 0 ? (
-              <div className="flex h-full flex-col items-center justify-center py-4 text-center">
+              <div className="flex min-h-full flex-col">
+                <div className="my-auto flex flex-col items-center justify-start pt-4 pb-6 text-center">
                 <div className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-gradient-to-br from-[#064E3B] to-teal-600 text-white shadow-md">
                   <Bot className="h-7 w-7" />
                 </div>
@@ -1516,6 +1517,7 @@ export function AgronomistChatView() {
                       </div>
                     </button>
                   ))}
+                </div>
                 </div>
               </div>
             ) : (
