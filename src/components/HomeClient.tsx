@@ -1,13 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import dynamic from "next/dynamic";
 import { AgriRippleLoader } from "@/components/AgriRippleLoader";
 import { AppShell } from "@/components/layout/AppShell";
 import { DashboardView } from "@/components/dashboard/DashboardView";
 import { useApp, type AuthUser } from "@/context/AppContext";
+import { prewarmTopTabsIdle } from "@/lib/prewarmTabs";
 
-const TabViewFallback = () => <AgriRippleLoader variant="inline" />;
+const TabViewFallback = () => <AgriRippleLoader variant="section" />;
 
 const LeafScannerView = dynamic(
   () =>
@@ -90,13 +91,18 @@ export function HomeClient({ initialUser }: { initialUser: AuthUser }) {
     }
   }, [authLoading, authUser]);
 
+  useEffect(() => {
+    if (!isBootReady) return;
+    return prewarmTopTabsIdle();
+  }, [isBootReady]);
+
   if (!authUser) {
     return null;
   }
 
   return (
     <div
-      className={`transition-opacity duration-[280ms] ease-out ${
+      className={`transition-opacity duration-[300ms] ease-[var(--ease-buttery)] ${
         isBootReady ? "opacity-100" : "opacity-0"
       }`}
     >

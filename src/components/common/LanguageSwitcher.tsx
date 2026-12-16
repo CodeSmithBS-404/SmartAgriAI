@@ -118,7 +118,7 @@ export function LanguageSwitcher({
             key={langKey}
             type="button"
             onClick={() => selectLang(langKey)}
-            className={`inline-flex items-center justify-center rounded-lg text-xs font-semibold transition-all ${
+            className={`inline-flex items-center justify-center rounded-lg text-xs font-semibold transition-[transform,opacity,background-color,border-color,color] duration-200 ${
               compactMobile ? "px-2 sm:px-2.5" : "px-2.5"
             } ${tallTouch ? "min-h-[44px]" : "py-1"} ${
               active

@@ -84,11 +84,43 @@ interface RawGeminiLeafPayload {
   summary?: string;
   visual_symptoms?: string[];
   organic_treatment?: string[];
+  organic_details?: {
+    active_agent?: string;
+    dosage_per_liter?: string;
+    dosage_per_acre?: string;
+    interval?: string;
+    safety_note?: string;
+  };
   chemical_treatment?:
     | string
     | string[]
-    | { steps?: string[]; caution?: string };
+    | {
+        steps?: string[];
+        caution?: string;
+        active_agent?: string;
+        dosage_per_liter?: string;
+        dosage_per_acre?: string;
+        interval?: string;
+        phi_warning?: string;
+      };
   prevention_tips?: string[];
+}
+
+function safeParseLeafJson(raw: string): RawGeminiLeafPayload | null {
+  try {
+    return JSON.parse(raw) as RawGeminiLeafPayload;
+  } catch {
+    const start = raw.indexOf("{");
+    const end = raw.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      try {
+        return JSON.parse(raw.slice(start, end + 1)) as RawGeminiLeafPayload;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -187,8 +219,20 @@ Inspect spots, lesions, chlorosis, fungal mycelium, pest damage, or abiotic burn
   "severity": "Low" | "Moderate" | "Critical",
   "summary": "string (1-2 concise diagnostic sentences in ${targetLanguage})",
   "visual_symptoms": ["2-3 specific visual cues observed on the leaf, written in ${targetLanguage}"],
-  "organic_treatment": ["2-3 practical organic or home-remedy steps, written in ${targetLanguage}"],
+  "organic_treatment": ["2-3 practical organic or bio-agent treatment steps, written in ${targetLanguage}"],
+  "organic_details": {
+    "active_agent": "string (bio-agent or botanical extract name, e.g. Neem Oil 1500 ppm / Trichoderma, written in ${targetLanguage})",
+    "dosage_per_liter": "string (e.g. 3–5 ml/L water, written in ${targetLanguage})",
+    "dosage_per_acre": "string (e.g. 600–800 ml/acre in 200 L water, written in ${targetLanguage})",
+    "interval": "string (e.g. Every 7–10 days, written in ${targetLanguage})",
+    "safety_note": "string (safe harvest/pollinator window in ${targetLanguage})"
+  },
   "chemical_treatment": {
+    "active_agent": "string (exact recommended fungicide/bactericide/insecticide molecule in ${targetLanguage})",
+    "dosage_per_liter": "string (exact ml or g per liter of water in ${targetLanguage})",
+    "dosage_per_acre": "string (exact dosage per acre in 150-200 L water in ${targetLanguage})",
+    "interval": "string (application interval, e.g. Repeat after 10–14 days if needed, written in ${targetLanguage})",
+    "phi_warning": "string (Pre-Harvest Interval PHI days & PPE warning in ${targetLanguage})",
     "steps": ["1-2 specific active ingredients / fungicides / pesticides with safe application guidance, written in ${targetLanguage}"],
     "caution": "string (safety, PPE, rain-window, and pre-harvest interval advice in ${targetLanguage})"
   },
@@ -232,10 +276,8 @@ ${languageRule}`;
       );
     }
 
-    let parsed: RawGeminiLeafPayload;
-    try {
-      parsed = JSON.parse(rawText) as RawGeminiLeafPayload;
-    } catch {
+    const parsed = safeParseLeafJson(rawText);
+    if (!parsed) {
       console.warn("[analyze-leaf] Unparseable Gemini text:", rawText.slice(0, 180));
       return NextResponse.json(
         { error: "AI returned an unreadable response. Please retry with a clear leaf photo." },
@@ -258,18 +300,60 @@ ${languageRule}`;
 
     let chemSteps: string[] = [];
     let chemCaution = fallbacks.chemCaution;
+    let chemActiveAgent: string | undefined;
+    let chemDosageLiter: string | undefined;
+    let chemDosageAcre: string | undefined;
+    let chemInterval: string | undefined;
+    let chemPhiWarning: string | undefined;
+
     if (typeof parsed.chemical_treatment === "string") {
       chemSteps = [parsed.chemical_treatment];
     } else if (Array.isArray(parsed.chemical_treatment)) {
       chemSteps = parsed.chemical_treatment.map(String);
     } else if (parsed.chemical_treatment && typeof parsed.chemical_treatment === "object") {
       chemSteps = Array.isArray(parsed.chemical_treatment.steps)
-        ? parsed.chemical_treatment.steps
+        ? parsed.chemical_treatment.steps.map(String)
         : [];
       if (parsed.chemical_treatment.caution) {
-        chemCaution = parsed.chemical_treatment.caution;
+        chemCaution = String(parsed.chemical_treatment.caution);
+      }
+      if (parsed.chemical_treatment.active_agent) {
+        chemActiveAgent = String(parsed.chemical_treatment.active_agent);
+      }
+      if (parsed.chemical_treatment.dosage_per_liter) {
+        chemDosageLiter = String(parsed.chemical_treatment.dosage_per_liter);
+      }
+      if (parsed.chemical_treatment.dosage_per_acre) {
+        chemDosageAcre = String(parsed.chemical_treatment.dosage_per_acre);
+      }
+      if (parsed.chemical_treatment.interval) {
+        chemInterval = String(parsed.chemical_treatment.interval);
+      }
+      if (parsed.chemical_treatment.phi_warning) {
+        chemPhiWarning = String(parsed.chemical_treatment.phi_warning);
       }
     }
+
+    const organicDetails =
+      parsed.organic_details && typeof parsed.organic_details === "object"
+        ? {
+            activeAgent: parsed.organic_details.active_agent
+              ? String(parsed.organic_details.active_agent)
+              : undefined,
+            dosagePerLiter: parsed.organic_details.dosage_per_liter
+              ? String(parsed.organic_details.dosage_per_liter)
+              : undefined,
+            dosagePerAcre: parsed.organic_details.dosage_per_acre
+              ? String(parsed.organic_details.dosage_per_acre)
+              : undefined,
+            interval: parsed.organic_details.interval
+              ? String(parsed.organic_details.interval)
+              : undefined,
+            safetyNote: parsed.organic_details.safety_note
+              ? String(parsed.organic_details.safety_note)
+              : undefined,
+          }
+        : undefined;
 
     const severity =
       parsed.severity === "Low" ||
@@ -342,14 +426,20 @@ ${languageRule}`;
         ? parsed.visual_symptoms
         : [],
       organicTreatment: Array.isArray(parsed.organic_treatment)
-        ? parsed.organic_treatment
+        ? parsed.organic_treatment.map(String)
         : [],
+      organicDetails,
       chemicalTreatment: {
         steps: chemSteps,
         caution: chemCaution,
+        activeAgent: chemActiveAgent,
+        dosagePerLiter: chemDosageLiter,
+        dosagePerAcre: chemDosageAcre,
+        interval: chemInterval,
+        phiWarning: chemPhiWarning,
       },
       preventionSteps: Array.isArray(parsed.prevention_tips)
-        ? parsed.prevention_tips
+        ? parsed.prevention_tips.map(String)
         : [],
     };
 
@@ -366,10 +456,11 @@ ${languageRule}`;
         symptoms: report.symptoms,
         treatment_plan: {
           title: report.title,
-          conditionType: report.conditionType,
-          organicTreatment: report.organicTreatment,
-          chemicalTreatment: report.chemicalTreatment,
-          preventionSteps: report.preventionSteps,
+            conditionType: report.conditionType,
+            organicTreatment: report.organicTreatment,
+            organicDetails: report.organicDetails,
+            chemicalTreatment: report.chemicalTreatment,
+            preventionSteps: report.preventionSteps,
           language,
           cloudinaryPublicId,
           thumbnailUrl: persistedThumbUrl.startsWith("https://")

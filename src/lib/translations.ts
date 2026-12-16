@@ -539,6 +539,24 @@ export interface Translations {
     askCopilotMenu: string;
     downloadReportMenu: string;
     reportDownloadedToast: string;
+    cameraCenterHint: string;
+    cameraTorchToggle: string;
+    cameraGalleryBtn: string;
+    cameraRetakeBtn: string;
+    cameraUsePhotoBtn: string;
+    cameraReviewTitle: string;
+    cameraSquareCropBtn: string;
+    cameraFullFrameBtn: string;
+    sprayReadyGood: string;
+    sprayReadyCaution: string;
+    sprayReadyDelay: string;
+    sprayWeatherLoading: string;
+    activeAgentLabel: string;
+    dosagePerLiterLabel: string;
+    dosagePerAcreLabel: string;
+    intervalLabel: string;
+    phiBadgeLabel: string;
+    printReportBtn: string;
   };
   advisor: {
     title: string;
@@ -1686,6 +1704,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       askCopilotMenu: "Ask Agri Copilot",
       downloadReportMenu: "Download Report",
       reportDownloadedToast: "Leaf diagnostic report downloaded!",
+      cameraCenterHint: "Center leaf in frame",
+      cameraTorchToggle: "Toggle flash",
+      cameraGalleryBtn: "Gallery",
+      cameraRetakeBtn: "Retake",
+      cameraUsePhotoBtn: "Use Photo",
+      cameraReviewTitle: "Review Leaf Photo",
+      cameraSquareCropBtn: "Square Crop",
+      cameraFullFrameBtn: "Full Frame",
+      sprayReadyGood: "Good to spray today — {wind} km/h wind, {rain}% rain",
+      sprayReadyCaution: "Spray with caution — {wind} km/h wind, {rain}% rain",
+      sprayReadyDelay: "Delay spraying — high rain ({rain}%) or wind ({wind} km/h)",
+      sprayWeatherLoading: "Checking local weather for spray safety...",
+      activeAgentLabel: "Active Agent",
+      dosagePerLiterLabel: "Dosage / Liter",
+      dosagePerAcreLabel: "Dosage / Acre",
+      intervalLabel: "Application Interval",
+      phiBadgeLabel: "PHI / Safety",
+      printReportBtn: "Print",
     },
     advisor: {
       title: "Precision Crop, Soil & Fertilizer Advisor",
@@ -2871,6 +2907,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       askCopilotMenu: "कृषि को-पायलट से पूछें",
       downloadReportMenu: "रिपोर्ट डाउनलोड करें",
       reportDownloadedToast: "पत्ती जांच रिपोर्ट डाउनलोड हो गई!",
+      cameraCenterHint: "पत्ती को फ्रेम के बीच में रखें",
+      cameraTorchToggle: "फ्लैश चालू/बंद करें",
+      cameraGalleryBtn: "गैलरी",
+      cameraRetakeBtn: "फिर से लें",
+      cameraUsePhotoBtn: "फ़ोटो उपयोग करें",
+      cameraReviewTitle: "पत्ती की फ़ोटो जांचें",
+      cameraSquareCropBtn: "चौकोर क्रॉप",
+      cameraFullFrameBtn: "पूरा फ्रेम",
+      sprayReadyGood: "आज छिड़काव के लिए उपयुक्त — हवा {wind} किमी/घंटा, बारिश {rain}%",
+      sprayReadyCaution: "सावधानी से छिड़काव करें — हवा {wind} किमी/घंटा, बारिश {rain}%",
+      sprayReadyDelay: "छिड़काव टालें — तेज़ बारिश ({rain}%) या हवा ({wind} किमी/घंटा)",
+      sprayWeatherLoading: "छिड़काव सुरक्षा के लिए स्थानीय मौसम जांच रहा है...",
+      activeAgentLabel: "सक्रिय तत्व",
+      dosagePerLiterLabel: "मात्रा / लीटर",
+      dosagePerAcreLabel: "मात्रा / एकड़",
+      intervalLabel: "छिड़काव अंतराल",
+      phiBadgeLabel: "सुरक्षा / PHI",
+      printReportBtn: "प्रिंट",
     },
     advisor: {
       title: "सटीक फसल, मिट्टी और उर्वरक सलाहकार",
@@ -4055,6 +4109,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       askCopilotMenu: "এগ্রি কো-পাইলটকে জিজ্ঞাসা করুন",
       downloadReportMenu: "রিপোর্ট ডাউনলোড করুন",
       reportDownloadedToast: "পাতার রোগ নির্ণয় রিপোর্ট ডাউনলোড হয়েছে!",
+      cameraCenterHint: "পাতাটি ফ্রেমের মাঝখানে রাখুন",
+      cameraTorchToggle: "ফ্ল্যাশ চালু/বন্ধ করুন",
+      cameraGalleryBtn: "গ্যালারি",
+      cameraRetakeBtn: "আবার তুলুন",
+      cameraUsePhotoBtn: "ছবি ব্যবহার করুন",
+      cameraReviewTitle: "পাতার ছবি দেখুন",
+      cameraSquareCropBtn: "বর্গাকার ক্রপ",
+      cameraFullFrameBtn: "সম্পূর্ণ ফ্রেম",
+      sprayReadyGood: "আজ স্প্রে করার জন্য উপযুক্ত — বাতাস {wind} কিমি/ঘণ্টা, বৃষ্টি {rain}%",
+      sprayReadyCaution: "সতর্কতার সাথে স্প্রে করুন — বাতাস {wind} কিমি/ঘণ্টা, বৃষ্টি {rain}%",
+      sprayReadyDelay: "স্প্রে পিছিয়ে দিন — বেশি বৃষ্টি ({rain}%) বা বাতাস ({wind} কিমি/ঘণ্টা)",
+      sprayWeatherLoading: "স্প্রে নিরাপত্তার জন্য স্থানীয় আবহাওয়া দেখা হচ্ছে...",
+      activeAgentLabel: "সক্রিয় উপাদান",
+      dosagePerLiterLabel: "মাত্রা / লিটার",
+      dosagePerAcreLabel: "মাত্রা / একর",
+      intervalLabel: "প্রয়োগের ব্যবধান",
+      phiBadgeLabel: "সুরক্ষা / PHI",
+      printReportBtn: "প্রিন্ট",
     },
     advisor: {
       title: "নির্ভুল ফসল, মাটি ও সার পরামর্শদাতা",

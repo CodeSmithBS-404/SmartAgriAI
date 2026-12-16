@@ -20,6 +20,7 @@ import {
   Sprout,
   TrendingUp,
 } from "lucide-react";
+import { AgriRippleLoader } from "@/components/AgriRippleLoader";
 import { TranslateResultBanner } from "@/components/common/TranslateResultBanner";
 import { useApp } from "@/context/AppContext";
 import { inferCropId } from "@/lib/crop-stages";
@@ -131,7 +132,8 @@ export function SoilAndCropResults({
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="relative space-y-5 overflow-hidden rounded-2xl">
+      {translating && <AgriRippleLoader variant="contained" />}
       {needsTranslation && (
         <TranslateResultBanner
           sourceLanguage={resultLanguage}

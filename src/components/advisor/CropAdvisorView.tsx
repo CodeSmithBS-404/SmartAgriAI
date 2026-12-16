@@ -13,6 +13,7 @@ import {
   Sparkles,
   ThermometerSun,
 } from "lucide-react";
+import { AgriRippleLoader } from "@/components/AgriRippleLoader";
 import { BackButton } from "@/components/common/BackButton";
 import { WheatStalkFlourish } from "@/components/common/BotanicalAccents";
 import { useApp } from "@/context/AppContext";
@@ -33,9 +34,8 @@ const DosageCalculatorCard = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="agri-glass-card space-y-3 p-5">
-        <div className="shimmer-skeleton h-6 w-1/3 rounded-lg" />
-        <div className="shimmer-skeleton h-28 w-full rounded-2xl" />
+      <div className="agri-glass-card relative min-h-[220px] overflow-hidden p-5">
+        <AgriRippleLoader variant="contained" />
       </div>
     ),
   }
@@ -652,18 +652,15 @@ export function CropAdvisorView() {
         </div>
 
         {/* Right Results Studio Panel (lg:col-span-7) */}
-        <div className="lg:col-span-7">
-          {loading ? (
-            <div className="agri-glass-card space-y-4 p-6">
-              <div className="shimmer-skeleton h-20 w-full rounded-2xl" />
-              <div className="shimmer-skeleton h-52 w-full rounded-2xl" />
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <div className="shimmer-skeleton h-48 rounded-2xl" />
-                <div className="shimmer-skeleton h-48 rounded-2xl" />
-                <div className="shimmer-skeleton h-48 rounded-2xl" />
-              </div>
-            </div>
-          ) : latestCropPlan ? (
+        <div className="relative min-h-[420px] overflow-hidden rounded-2xl lg:col-span-7">
+          {loading && (
+            <AgriRippleLoader
+              variant="contained"
+              caption={t.advisor.generating}
+            />
+          )}
+
+          {latestCropPlan ? (
             <SoilAndCropResults
               result={latestCropPlan}
               onTranslated={(translated) => setLatestCropPlan(translated)}

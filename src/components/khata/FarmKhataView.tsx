@@ -683,7 +683,7 @@ export function FarmKhataView() {
                       prev.toLowerCase() === c.crop.toLowerCase() ? "all" : c.crop
                     )
                   }
-                  className={`min-w-[190px] shrink-0 rounded-2xl border p-3 text-left transition-all active:scale-[0.98] ${
+                  className={`min-w-[190px] shrink-0 rounded-2xl border p-3 text-left transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.98] ${
                     selected
                       ? "border-emerald-600 bg-emerald-500/12 ring-2 ring-emerald-500/25 dark:border-emerald-400 dark:bg-emerald-500/15"
                       : "border-slate-200/80 bg-white/80 hover:border-emerald-400/50 dark:border-white/[0.12] dark:bg-[#1A2430]"
@@ -818,7 +818,7 @@ export function FarmKhataView() {
                 setEntryType("expense");
                 if (!editingEntryId) setAmountEditedManually(false);
               }}
-              className={`min-h-[40px] rounded-xl px-3 py-1.5 text-xs font-extrabold transition-all ${
+              className={`min-h-[40px] rounded-xl px-3 py-1.5 text-xs font-extrabold transition-[transform,opacity,background-color,border-color,color] duration-200 ${
                 entryType === "expense"
                   ? "bg-amber-600 text-white shadow-xs"
                   : "text-slate-700 hover:text-slate-900 dark:text-slate-300"
@@ -832,7 +832,7 @@ export function FarmKhataView() {
                 setEntryType("sale");
                 if (!editingEntryId) setAmountEditedManually(false);
               }}
-              className={`min-h-[40px] rounded-xl px-3 py-1.5 text-xs font-extrabold transition-all ${
+              className={`min-h-[40px] rounded-xl px-3 py-1.5 text-xs font-extrabold transition-[transform,opacity,background-color,border-color,color] duration-200 ${
                 entryType === "sale"
                   ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-600"
                   : "text-slate-700 hover:text-slate-900 dark:text-slate-300"

@@ -272,7 +272,7 @@ export const ActiveCropStageCard = React.memo(function ActiveCropStageCard() {
                           key={cid}
                           type="button"
                           onClick={() => setDraftCropId(cid)}
-                          className={`min-h-[38px] shrink-0 snap-start rounded-full px-3.5 py-1.5 text-xs font-bold transition-all active:scale-[0.97] ${
+                          className={`min-h-[38px] shrink-0 snap-start rounded-full px-3.5 py-1.5 text-xs font-bold transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.97] ${
                             active
                               ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-500"
                               : "border border-emerald-950/10 bg-white/75 text-slate-700 hover:bg-emerald-50 dark:border-white/10 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -300,7 +300,7 @@ export const ActiveCropStageCard = React.memo(function ActiveCropStageCard() {
                             setDraftStageKey(sKey);
                             setDraftSowingDate("");
                           }}
-                          className={`min-h-[40px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-all active:scale-[0.97] ${
+                          className={`min-h-[40px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.97] ${
                             active
                               ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-500"
                               : "border border-emerald-950/10 bg-white/75 text-slate-700 hover:bg-emerald-50 dark:border-white/10 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:bg-slate-800"

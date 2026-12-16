@@ -872,7 +872,7 @@ export function DashboardView() {
                         e.stopPropagation();
                         setTickerIndex(idx);
                       }}
-                      className={`h-1.5 rounded-full transition-all ${
+                      className={`h-1.5 rounded-full transition-[background-color,opacity] duration-200 ${
                         idx === activeTickerIdx
                           ? "w-4 bg-[#10B981]"
                           : "w-1.5 bg-slate-300 hover:bg-slate-400 dark:bg-slate-700 dark:hover:bg-slate-600"

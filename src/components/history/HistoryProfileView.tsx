@@ -808,6 +808,11 @@ export function HistoryProfileView() {
                   size="xl"
                   className="ring-4 ring-white/80 dark:ring-[#111C26]"
                 />
+                {avatarBusy && (
+                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-[2px]">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  </span>
+                )}
                 <button
                   type="button"
                   disabled={avatarBusy}
@@ -1178,9 +1183,9 @@ export function HistoryProfileView() {
           )}
 
           {historyLoadingActive ? (
-            <div className="mt-4">
+            <div className="relative mt-4 min-h-[260px] overflow-hidden rounded-2xl">
               <AgriRippleLoader
-                variant="inline"
+                variant="contained"
                 caption={t.history.syncSyncing}
               />
             </div>

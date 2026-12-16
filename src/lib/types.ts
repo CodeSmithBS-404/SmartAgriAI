@@ -77,9 +77,21 @@ export type ConditionType =
 
 export interface TreatmentPlan {
   organicTreatment: string[];
+  organicDetails?: {
+    activeAgent?: string;
+    dosagePerLiter?: string;
+    dosagePerAcre?: string;
+    interval?: string;
+    safetyNote?: string;
+  };
   chemicalTreatment: {
     steps: string[];
     caution: string;
+    activeAgent?: string;
+    dosagePerLiter?: string;
+    dosagePerAcre?: string;
+    interval?: string;
+    phiWarning?: string;
   };
   preventionSteps: string[];
 }
@@ -111,9 +123,21 @@ export interface DiagnosisReport {
   summary: string;
   symptoms: string[];
   organicTreatment: string[];
+  organicDetails?: {
+    activeAgent?: string;
+    dosagePerLiter?: string;
+    dosagePerAcre?: string;
+    interval?: string;
+    safetyNote?: string;
+  };
   chemicalTreatment: {
     steps: string[];
     caution: string;
+    activeAgent?: string;
+    dosagePerLiter?: string;
+    dosagePerAcre?: string;
+    interval?: string;
+    phiWarning?: string;
   };
   preventionSteps: string[];
 }

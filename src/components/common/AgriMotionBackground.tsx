@@ -1133,7 +1133,7 @@ const CelestialSky = React.memo(function CelestialSky({
 export const AgriMotionBackground = React.memo(function AgriMotionBackground({
   fullViewport = false,
 }: AgriMotionBackgroundProps) {
-  const { weather, theme, authLoading } = useApp();
+  const { weather, theme, authLoading, isBootReady } = useApp();
   const isDark = theme === "dark";
   const windKmh = weather?.windKmh ?? 9;
   const [pageHidden, setPageHidden] = useState(false);
@@ -1146,7 +1146,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
-  const pauseAnimations = pageHidden || authLoading;
+  const pauseAnimations = pageHidden || authLoading || !isBootReady;
   const breezeDuration =
     windKmh < 6 ? "6.2s" : windKmh > 16 ? "3.2s" : "4.4s";
 

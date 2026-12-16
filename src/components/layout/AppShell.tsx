@@ -38,6 +38,7 @@ import { AgriMotionBackground } from "@/components/common/AgriMotionBackground";
 import { UserAvatar } from "@/components/UserAvatar";
 import { useApp } from "@/context/AppContext";
 import { computeCropStageMetrics } from "@/lib/crop-stages";
+import { prewarmTabChunk } from "@/lib/prewarmTabs";
 import { LANGUAGE_LABELS } from "@/lib/i18n";
 import type { NavTab } from "@/lib/types";
 import { TopBar } from "./TopBar";
@@ -306,7 +307,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <nav
-            className="flex-1 space-y-4 overflow-y-auto px-2.5 py-3.5"
+            className="flex-1 space-y-4 overflow-y-auto overscroll-y-contain px-2.5 py-3.5"
             aria-label="Main navigation"
           >
             {DESKTOP_NAV_GROUPS.map((group, groupIdx) => (
@@ -331,6 +332,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       key={id}
                       type="button"
                       onClick={() => setActiveTab(id)}
+                      onPointerEnter={() => prewarmTabChunk(id)}
+                      onFocus={() => prewarmTabChunk(id)}
                       title={collapsed ? t.nav[id] : undefined}
                       className={`relative flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold transition-colors duration-200 active:scale-[0.98] ${
                         active
@@ -432,8 +435,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
                 <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-emerald-950/10 dark:bg-white/10">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-teal-500 transition-[width] duration-300"
-                    style={{ width: `${cropMetrics.progressPercent}%` }}
+                    className="h-full w-full origin-left rounded-full bg-gradient-to-r from-emerald-600 to-teal-500 transition-transform duration-300 ease-[var(--ease-buttery)]"
+                    style={{
+                      transform: `scaleX(${Math.max(0, Math.min(100, cropMetrics.progressPercent)) / 100})`,
+                    }}
                   />
                 </div>
               </button>
@@ -590,10 +595,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
-                initial={{ opacity: 0, y: 6 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
               >
                 {children}
               </motion.div>
@@ -619,6 +624,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 key={id}
                 type="button"
+                onPointerEnter={() => {
+                  if (id !== "more") prewarmTabChunk(id);
+                }}
+                onFocus={() => {
+                  if (id !== "more") prewarmTabChunk(id);
+                }}
                 onClick={() => {
                   if (id === "more") {
                     setMoreOpen((prev) => !prev);
@@ -692,7 +703,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
 
                 {/* Scrollable Tools Grid + Preferences + Account */}
-                <div className="agri-thin-scrollbar flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+                <div className="agri-thin-scrollbar flex-1 space-y-4 overflow-y-auto overscroll-y-contain p-4 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
                   <div className="grid grid-cols-2 gap-2.5">
                     {[
                       {

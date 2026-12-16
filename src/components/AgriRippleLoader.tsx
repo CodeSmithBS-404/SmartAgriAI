@@ -16,11 +16,12 @@ function useIsClient(): boolean {
 
 interface AgriRippleLoaderProps {
   /**
-   * "fullscreen": portaled full-viewport overlay (180px stage, dead-center grid)
-   * "contained": scoped overlay inside a card/panel (124px stage, e.g. in-chat translation)
-   * "inline": compact centered fallback inside dynamic tab containers (144px stage)
+   * "fullscreen": portaled full-viewport overlay (180px stage, mathematically dead-center)
+   * "section": main-area tab/page section loader centered in remaining viewport height
+   * "contained": scoped overlay inside a non-scrolling frame (124px stage, e.g. in-chat translation)
+   * "inline": compact centered fallback inside panels (144px stage)
    */
-  variant?: "fullscreen" | "contained" | "inline";
+  variant?: "fullscreen" | "section" | "contained" | "inline";
   caption?: string;
   exiting?: boolean;
 }
@@ -37,7 +38,7 @@ export function AgriRippleLoader({
   const stageSizeClass =
     variant === "contained"
       ? "h-[124px] w-[124px]"
-      : variant === "inline"
+      : variant === "inline" || variant === "section"
         ? "h-[144px] w-[144px]"
         : "h-[180px] w-[180px]";
 
@@ -120,11 +121,25 @@ export function AgriRippleLoader({
         aria-live="polite"
         aria-busy={!exiting}
         aria-label={statusText}
-        className={`animate-agri-fade-in absolute inset-0 z-20 grid place-items-center rounded-2xl bg-[#F2F8F4]/92 px-4 transition-[opacity,transform] duration-[220ms] ease-out dark:bg-[#0B151E]/92 ${
+        className={`animate-agri-fade-in absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-white/88 px-4 backdrop-blur-md transition-[opacity,transform] duration-[220ms] ease-[var(--ease-buttery)] dark:bg-[#0F1C26]/90 ${
           exiting
             ? "pointer-events-none scale-[1.01] opacity-0"
             : "scale-100 opacity-100"
         }`}
+      >
+        {core}
+      </div>
+    );
+  }
+
+  if (variant === "section") {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+        aria-label={statusText}
+        className="flex min-h-[calc(100dvh-160px)] w-full flex-col items-center justify-center p-4 md:min-h-[calc(100dvh-110px)]"
       >
         {core}
       </div>
@@ -138,7 +153,7 @@ export function AgriRippleLoader({
         aria-live="polite"
         aria-busy="true"
         aria-label={statusText}
-        className="grid min-h-[280px] w-full place-items-center px-4 py-10"
+        className="flex min-h-[260px] w-full flex-col items-center justify-center px-4 py-10"
       >
         {core}
       </div>
@@ -151,9 +166,9 @@ export function AgriRippleLoader({
       aria-live="polite"
       aria-busy={!exiting}
       aria-label={statusText}
-      className={`fixed inset-0 z-[9999] grid h-[100dvh] min-h-[100svh] w-screen place-items-center overflow-hidden bg-[#F2F8F4] p-[env(safe-area-inset-top)_env(safe-area-inset-right)_env(safe-area-inset-bottom)_env(safe-area-inset-left)] transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] dark:bg-[#0B151E] ${
+      className={`fixed inset-0 z-[9999] flex h-[100dvh] w-[100dvw] items-center justify-center overflow-hidden bg-[#F2F8F4] p-4 transition-[opacity,transform] duration-[300ms] ease-[var(--ease-buttery)] dark:bg-[#0B151E] ${
         exiting
-          ? "pointer-events-none scale-[1.02] opacity-0"
+          ? "pointer-events-none scale-[1.015] opacity-0"
           : "scale-100 opacity-100"
       }`}
     >

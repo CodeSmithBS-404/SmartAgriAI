@@ -902,7 +902,7 @@ export function PostHarvestStorageView() {
           <button
             type="submit"
             disabled={adviceLoading}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] px-4 py-3 text-sm font-bold text-white shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-[#043b2d] hover:shadow-[0_10px_24px_-8px_rgba(16,185,129,0.45)] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] px-4 py-3 text-sm font-bold text-white shadow-sm transition-[transform,opacity,background-color,border-color,color] duration-200 ease-[var(--ease-buttery)] hover:-translate-y-0.5 hover:bg-[#043b2d] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
           >
             {adviceLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -1326,7 +1326,7 @@ export function PostHarvestStorageView() {
                 setCitySearchQuery("");
                 startLiveGpsLock({ silent: false });
               }}
-              className={`inline-flex min-h-[34px] shrink-0 snap-start items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition-all active:scale-[0.97] ${
+              className={`inline-flex min-h-[34px] shrink-0 snap-start items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.97] ${
                 activePinMode === "gps"
                   ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-500/85"
                   : "border border-emerald-950/10 bg-white/65 text-[#064E3B] hover:bg-emerald-50 dark:border-white/10 dark:bg-slate-900/50 dark:text-emerald-300 dark:hover:bg-slate-800/70"
@@ -1368,7 +1368,7 @@ export function PostHarvestStorageView() {
                       "success"
                     );
                   }}
-                  className={`inline-flex min-h-[34px] shrink-0 snap-start items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition-all active:scale-[0.97] ${
+                  className={`inline-flex min-h-[34px] shrink-0 snap-start items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.97] ${
                     isCurrentHub
                       ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-500/85"
                       : "border border-emerald-950/10 bg-white/65 text-slate-700 hover:bg-emerald-50 dark:border-white/10 dark:bg-slate-900/50 dark:text-slate-300 dark:hover:bg-slate-800/70"

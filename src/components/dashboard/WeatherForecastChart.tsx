@@ -348,7 +348,7 @@ export const WeatherForecastChart = React.memo(function WeatherForecastChart() {
                   key={opt.id}
                   type="button"
                   onClick={() => setViewMode(opt.id)}
-                  className={`rounded-full px-3 py-1 text-[11px] font-bold transition-all ${
+                  className={`rounded-full px-3 py-1 text-[11px] font-bold transition-[transform,opacity,background-color,border-color,color] duration-200 ${
                     active
                       ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-500"
                       : "text-slate-600 hover:text-[#064E3B] dark:text-slate-300 dark:hover:text-emerald-300"

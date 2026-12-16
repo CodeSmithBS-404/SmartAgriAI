@@ -1023,9 +1023,9 @@ export function MarketPricesView() {
             )}
 
             {mandiLoading ? (
-              <div className="mt-4">
+              <div className="relative mt-4 min-h-[280px] overflow-hidden rounded-2xl">
                 <AgriRippleLoader
-                  variant="inline"
+                  variant="contained"
                   caption={
                     language === "hi"
                       ? "मंडी भाव लोड हो रहे हैं..."

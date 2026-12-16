@@ -1442,7 +1442,7 @@ export function AgronomistChatView() {
           </header>
 
           {/* Scrollable Message Stream with Scoped Contained Translation Ripple */}
-          <div className="relative flex min-h-0 flex-1 flex-col">
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
             {showTransOverlay && (
               <AgriRippleLoader
                 variant="contained"
@@ -1455,7 +1455,7 @@ export function AgronomistChatView() {
 
             <div
               ref={scrollRef}
-              className="agri-thin-scrollbar flex-1 space-y-4 overflow-y-auto px-3 pt-3.5 pb-6 sm:px-6 sm:pt-5 sm:pb-8"
+              className="agri-thin-scrollbar flex-1 space-y-4 overflow-y-auto overscroll-y-contain px-3 pt-3.5 pb-6 sm:px-6 sm:pt-5 sm:pb-8"
             >
               {chatLoadError && (
                 <div

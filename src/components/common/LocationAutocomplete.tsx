@@ -358,7 +358,7 @@ export function LocationAutocomplete({
           disabled={locatingGps}
           title={resolvedGpsTitle}
           aria-label={resolvedGpsTitle}
-          className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-900/15 bg-white font-bold text-[#064E3B] shadow-xs transition-all duration-300 hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-emerald-300 dark:hover:bg-[#1B2A24] ${
+          className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-900/15 bg-white font-bold text-[#064E3B] shadow-xs transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-emerald-300 dark:hover:bg-[#1B2A24] ${
             gpsButtonLabel
               ? "px-3 py-2.5 text-xs"
               : compact

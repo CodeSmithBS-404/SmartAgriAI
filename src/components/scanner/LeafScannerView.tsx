@@ -32,6 +32,7 @@ import {
   UploadCloud,
   X,
 } from "lucide-react";
+import { AgriRippleLoader } from "@/components/AgriRippleLoader";
 import { BackButton } from "@/components/common/BackButton";
 import { LeafSproutFlourish } from "@/components/common/BotanicalAccents";
 import { useApp } from "@/context/AppContext";
@@ -227,10 +228,17 @@ export function LeafScannerView() {
   const [facingMode, setFacingMode] = useState<"environment" | "user">(
     "environment"
   );
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const [capturedPreviewUrl, setCapturedPreviewUrl] = useState<string | null>(
+    null
+  );
+  const [capturedCropSquare, setCapturedCropSquare] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
+  const reportSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (startNewScanSignal === 0) return;
@@ -257,10 +265,14 @@ export function LeafScannerView() {
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    setTorchSupported(false);
+    setTorchOn(false);
   }, []);
 
   const closeCameraModal = useCallback(() => {
     stopCameraStream();
+    setCapturedPreviewUrl(null);
+    setCapturedCropSquare(false);
     setCameraModalOpen(false);
     setCameraSwitching(false);
   }, [stopCameraStream]);
@@ -358,14 +370,14 @@ export function LeafScannerView() {
   }, [checkCameraAvailability, stopCameraStream]);
 
   useEffect(() => {
-    if (!cameraModalOpen) return;
+    if (!cameraModalOpen || capturedPreviewUrl) return;
     const videoEl = videoRef.current;
     const stream = cameraStreamRef.current;
     if (videoEl && stream) {
       videoEl.srcObject = stream;
       void videoEl.play().catch(() => {});
     }
-  }, [cameraModalOpen, activeDeviceId, facingMode]);
+  }, [cameraModalOpen, capturedPreviewUrl, activeDeviceId, facingMode]);
 
   const scanSteps = [
     t.scanner.scanStep1,
@@ -503,6 +515,15 @@ export function LeafScannerView() {
       setPreviewUrl(finalReport.imageDataUrl);
       setReport(finalReport);
 
+      if (typeof window !== "undefined") {
+        window.requestAnimationFrame(() => {
+          reportSectionRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        });
+      }
+
       if (finalReport.isPlant) {
         // Immediately mirror into AppContext & IndexedDB so Scan History updates reliably
         recordCompletedScan(finalReport);
@@ -581,16 +602,16 @@ export function LeafScannerView() {
         ? {
             video: {
               deviceId: { exact: options.targetDeviceId },
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
             },
             audio: false,
           }
         : {
             video: {
               facingMode: { ideal: nextFacing },
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
             },
             audio: false,
           };
@@ -615,7 +636,15 @@ export function LeafScannerView() {
         }
 
         cameraStreamRef.current = stream;
-        const trackSettings = stream.getVideoTracks()[0]?.getSettings?.();
+        const primaryTrack = stream.getVideoTracks()[0];
+        const trackSettings = primaryTrack?.getSettings?.();
+        const trackCaps = primaryTrack?.getCapabilities?.() as
+          | (MediaTrackCapabilities & { torch?: boolean })
+          | undefined;
+        setTorchSupported(Boolean(trackCaps?.torch));
+        setTorchOn(false);
+        setCapturedPreviewUrl(null);
+        setCapturedCropSquare(false);
         setActiveDeviceId(
           trackSettings?.deviceId ?? options?.targetDeviceId ?? null
         );
@@ -679,22 +708,95 @@ export function LeafScannerView() {
     if (!ctx) return;
 
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    canvas.toBlob(
-      (blob) => {
-        if (!blob) return;
-        const capturedFile = new File([blob], "leaf-capture.jpg", {
-          type: "image/jpeg",
+    const frameUrl = canvas.toDataURL("image/jpeg", 0.92);
+    setCapturedCropSquare(false);
+    setCapturedPreviewUrl(frameUrl);
+  };
+
+  const handleRetakePhoto = () => {
+    setCapturedPreviewUrl(null);
+    setCapturedCropSquare(false);
+  };
+
+  const handleConfirmCapturedPhoto = () => {
+    if (!capturedPreviewUrl) return;
+
+    const finalizeFile = (file: File) => {
+      handleFile(file);
+      closeCameraModal();
+    };
+
+    if (!capturedCropSquare) {
+      fetch(capturedPreviewUrl)
+        .then((r) => r.blob())
+        .then((blob) => {
+          finalizeFile(
+            new File([blob], "leaf-capture.jpg", { type: "image/jpeg" })
+          );
+        })
+        .catch(() => {
+          closeCameraModal();
         });
-        handleFile(capturedFile);
+      return;
+    }
+
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.width, img.height);
+      const sx = Math.max(0, Math.floor((img.width - side) / 2));
+      const sy = Math.max(0, Math.floor((img.height - side) / 2));
+      const canvas = document.createElement("canvas");
+      canvas.width = side;
+      canvas.height = side;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
         closeCameraModal();
-      },
-      "image/jpeg",
-      0.92
-    );
+        return;
+      }
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, side, side);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            closeCameraModal();
+            return;
+          }
+          finalizeFile(
+            new File([blob], "leaf-capture.jpg", { type: "image/jpeg" })
+          );
+        },
+        "image/jpeg",
+        0.92
+      );
+    };
+    img.onerror = () => closeCameraModal();
+    img.src = capturedPreviewUrl;
+  };
+
+  const handleToggleTorch = async () => {
+    const track = cameraStreamRef.current?.getVideoTracks()?.[0];
+    if (!track) return;
+    const nextTorch = !torchOn;
+    try {
+      await track.applyConstraints({
+        advanced: [{ torch: nextTorch }],
+      } as unknown as MediaTrackConstraints);
+      setTorchOn(nextTorch);
+    } catch {
+      setTorchSupported(false);
+      setTorchOn(false);
+    }
+  };
+
+  const handleOpenGalleryFromCamera = () => {
+    closeCameraModal();
+    window.setTimeout(() => {
+      fileInputRef.current?.click();
+    }, 60);
   };
 
   const handleSwitchCamera = () => {
     if (videoDevices.length <= 1) return;
+    setCapturedPreviewUrl(null);
     const currentIndex = videoDevices.findIndex(
       (d) => d.deviceId && d.deviceId === activeDeviceId
     );
@@ -863,7 +965,10 @@ export function LeafScannerView() {
         />
 
         {/* Main Studio Workspace */}
-        <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/92 shadow-lg dark:border-white/[0.12] dark:bg-[#111820]/95 md:bg-white/88 md:backdrop-blur-xl">
+        <section
+          ref={reportSectionRef}
+          className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/92 shadow-lg dark:border-white/[0.12] dark:bg-[#111820]/95 md:bg-white/88 md:backdrop-blur-xl"
+        >
           {/* Minimal Studio Header Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/80 px-4 py-3 dark:border-white/[0.1] sm:px-5">
             <div className="flex min-w-0 items-center gap-2.5">
@@ -953,7 +1058,13 @@ export function LeafScannerView() {
             </div>
           </div>
 
-          <div className="flex-1 space-y-5 p-4 sm:p-5">
+          <div className="relative flex-1 space-y-5 overflow-hidden p-4 sm:p-5">
+            {analyzing && (
+              <AgriRippleLoader
+                variant="contained"
+                caption={scanSteps[scanStepIndex]}
+              />
+            )}
             {scansError && (
               <div
                 role="alert"
@@ -977,6 +1088,7 @@ export function LeafScannerView() {
               <DiagnosisReportCard
                 report={report}
                 onTryAnotherPhoto={handleTryAnotherPhoto}
+                onRetryAnalysis={() => void runDiagnosis(previewUrl)}
                 onResetScanner={handleRemoveImage}
                 onTranslated={(translated) => {
                   setReport(translated);
@@ -1141,7 +1253,7 @@ export function LeafScannerView() {
                       {[0, 1, 2].map((step) => (
                         <span
                           key={step}
-                          className={`h-1.5 rounded-full transition-all duration-300 ${
+                          className={`h-1.5 rounded-full transition-[background-color,opacity] duration-200 ${
                             step === scanStepIndex
                               ? "w-5 bg-emerald-300"
                               : step < scanStepIndex
@@ -1174,7 +1286,7 @@ export function LeafScannerView() {
                         key={cid}
                         type="button"
                         onClick={() => setCropHint(cid)}
-                        className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition-all active:scale-[0.97] ${
+                        className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.97] ${
                           active
                             ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-500"
                             : "border border-white/60 bg-white/65 text-slate-700 hover:bg-emerald-50 dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -1205,7 +1317,7 @@ export function LeafScannerView() {
                         key={pid}
                         type="button"
                         onClick={() => setAffectedPart(pid)}
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-all active:scale-[0.97] ${
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.97] ${
                           active
                             ? "bg-teal-600 text-white shadow-xs dark:bg-teal-500"
                             : "border border-white/60 bg-white/65 text-slate-700 hover:bg-emerald-50 dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -1373,30 +1485,20 @@ export function LeafScannerView() {
                 </div>
                 </div>
 
-                {/* Right Column inside Capture/Analyzing View: Shimmer or Ready + Sample Presets */}
+                {/* Right Column inside Capture View: Ready State + Sample Presets */}
                 <div className="min-w-0 space-y-4 xl:col-span-5">
-                  {analyzing ? (
-                    <div className="space-y-4 rounded-3xl border border-slate-200/80 bg-slate-50/80 p-5 dark:border-white/[0.12] dark:bg-[#1A2430]">
-                      <div className="shimmer-skeleton h-6 w-1/3 rounded-lg" />
-                      <div className="shimmer-skeleton h-8 w-2/3 rounded-lg" />
-                      <div className="shimmer-skeleton h-3 w-full rounded-full" />
-                      <div className="shimmer-skeleton h-28 w-full rounded-xl" />
-                      <div className="shimmer-skeleton h-36 w-full rounded-xl" />
+                  <div className="relative overflow-hidden rounded-3xl border border-dashed border-emerald-900/15 bg-slate-50/75 p-5 text-center dark:border-white/[0.14] dark:bg-[#1A2430]/75">
+                    <LeafSproutFlourish className="absolute -bottom-3 -right-3 h-28 w-28 text-emerald-700 opacity-10 dark:text-emerald-400 dark:opacity-10" />
+                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/12 text-[#064E3B] dark:bg-emerald-500/20 dark:text-emerald-300">
+                      <ScanLine className="h-6 w-6 text-[#10B981]" />
                     </div>
-                  ) : (
-                    <div className="relative overflow-hidden rounded-3xl border border-dashed border-emerald-900/15 bg-slate-50/75 p-5 text-center dark:border-white/[0.14] dark:bg-[#1A2430]/75">
-                      <LeafSproutFlourish className="absolute -bottom-3 -right-3 h-28 w-28 text-emerald-700 opacity-10 dark:text-emerald-400 dark:opacity-10" />
-                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/12 text-[#064E3B] dark:bg-emerald-500/20 dark:text-emerald-300">
-                        <ScanLine className="h-6 w-6 text-[#10B981]" />
-                      </div>
-                      <h2 className="mt-3 text-base font-extrabold text-slate-900 dark:text-slate-50">
-                        {t.scanner.emptyStateTitle}
-                      </h2>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                        {t.scanner.emptyStateDesc}
-                      </p>
-                    </div>
-                  )}
+                    <h2 className="mt-3 text-base font-extrabold text-slate-900 dark:text-slate-50">
+                      {t.scanner.emptyStateTitle}
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                      {t.scanner.emptyStateDesc}
+                    </p>
+                  </div>
 
                   {/* Sample Leaf Inputs */}
                   <div className="rounded-3xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-white/[0.12] dark:bg-[#1A2430]">
@@ -1549,12 +1651,28 @@ export function LeafScannerView() {
         videoRef={videoRef}
         canSwitchCamera={videoDevices.length > 1}
         switching={cameraSwitching}
+        torchSupported={torchSupported}
+        torchOn={torchOn}
+        capturedPreviewUrl={capturedPreviewUrl}
+        cropSquare={capturedCropSquare}
         title={t.scanner.cameraLiveTitle}
-        hint={t.scanner.cameraLiveHint}
+        reviewTitle={t.scanner.cameraReviewTitle}
+        centerHint={t.scanner.cameraCenterHint}
         captureLabel={t.scanner.capturePhotoBtn}
+        galleryLabel={t.scanner.cameraGalleryBtn}
         switchLabel={t.scanner.switchCameraBtn}
+        torchLabel={t.scanner.cameraTorchToggle}
+        retakeLabel={t.scanner.cameraRetakeBtn}
+        usePhotoLabel={t.scanner.cameraUsePhotoBtn}
+        squareCropLabel={t.scanner.cameraSquareCropBtn}
+        fullFrameLabel={t.scanner.cameraFullFrameBtn}
         cancelLabel={t.scanner.cancelCameraBtn}
         onCapture={handleCapturePhoto}
+        onRetake={handleRetakePhoto}
+        onConfirmPhoto={handleConfirmCapturedPhoto}
+        onToggleCropSquare={() => setCapturedCropSquare((v) => !v)}
+        onOpenGallery={handleOpenGalleryFromCamera}
+        onToggleTorch={() => void handleToggleTorch()}
         onSwitchCamera={handleSwitchCamera}
         onClose={closeCameraModal}
       />

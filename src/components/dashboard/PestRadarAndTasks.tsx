@@ -314,8 +314,10 @@ export const PestRadarAndTasks = memo(function PestRadarAndTasks() {
                       {/* Risk Meter */}
                       <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
                         <div
-                          className={`h-full rounded-full transition-all duration-700 ${getRiskBarClasses(threat.risk)}`}
-                          style={{ width: `${threat.score}%` }}
+                          className={`h-full w-full origin-left rounded-full transition-transform duration-500 ease-[var(--ease-buttery)] ${getRiskBarClasses(threat.risk)}`}
+                          style={{
+                            transform: `scaleX(${Math.max(0, Math.min(100, threat.score)) / 100})`,
+                          }}
                         />
                       </div>
 
@@ -387,7 +389,7 @@ export const PestRadarAndTasks = memo(function PestRadarAndTasks() {
             <button
               type="button"
               onClick={() => setActiveTab("scanner")}
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border border-emerald-300/40 bg-emerald-600/90 px-4 py-2 text-xs font-extrabold text-white shadow-sm backdrop-blur-md transition-all hover:bg-emerald-600 active:scale-[0.97] dark:bg-emerald-500/90 dark:hover:bg-emerald-500"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border border-emerald-300/40 bg-emerald-600/90 px-4 py-2 text-xs font-extrabold text-white shadow-sm backdrop-blur-md transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-emerald-600 active:scale-[0.97] dark:bg-emerald-500/90 dark:hover:bg-emerald-500"
             >
               <Camera className="h-3.5 w-3.5" />
               {t.pestRadar.scanLeafNow}
@@ -415,8 +417,10 @@ export const PestRadarAndTasks = memo(function PestRadarAndTasks() {
             {/* Slim Progress Bar */}
             <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
-                style={{ width: `${completionPct}%` }}
+                className="h-full w-full origin-left rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-transform duration-500 ease-[var(--ease-buttery)]"
+                style={{
+                  transform: `scaleX(${Math.max(0, Math.min(100, completionPct)) / 100})`,
+                }}
               />
             </div>
 
@@ -450,7 +454,7 @@ export const PestRadarAndTasks = memo(function PestRadarAndTasks() {
                         {checked && <Check className="h-3 w-3" strokeWidth={3} />}
                       </span>
                       <span
-                        className={`text-xs font-semibold leading-snug transition-all ${
+                        className={`text-xs font-semibold leading-snug transition-[color,opacity] duration-200 ${
                           checked
                             ? "text-slate-400 line-through dark:text-slate-500"
                             : "text-slate-800 dark:text-slate-100"
