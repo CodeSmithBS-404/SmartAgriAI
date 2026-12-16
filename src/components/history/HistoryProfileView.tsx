@@ -560,21 +560,21 @@ function ProfileEditorForm({
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-[#182633] dark:text-slate-200 dark:hover:bg-white/10"
+          className="inline-flex min-h-[40px] min-w-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-[#182633] dark:text-slate-200 dark:hover:bg-white/10"
         >
-          {hub.cancelBtn}
+          <span className="min-w-0 truncate">{hub.cancelBtn}</span>
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#043b2d] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+          className="inline-flex min-h-[40px] min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-xl bg-[#064E3B] px-3 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#043b2d] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
         >
           {saving ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
           ) : (
-            <Save className="h-4 w-4" />
+            <Save className="h-4 w-4 shrink-0" />
           )}
-          <span>{t.history.saveProfile}</span>
+          <span className="min-w-0 truncate">{t.history.saveProfile}</span>
         </button>
       </div>
     </form>
@@ -1695,10 +1695,10 @@ export function HistoryProfileView() {
                     setConfirmSignOutScope(null);
                     void signOut(scope);
                   }}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-rose-700 disabled:opacity-60"
+                  className="inline-flex min-h-[38px] min-w-0 items-center gap-1.5 overflow-hidden rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-rose-700 disabled:opacity-60"
                 >
-                  {isSigningOut && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  <span>{hub.confirmProceedBtn}</span>
+                  {isSigningOut && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />}
+                  <span className="min-w-0 truncate">{hub.confirmProceedBtn}</span>
                 </button>
               </div>
             </div>

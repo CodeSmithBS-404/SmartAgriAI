@@ -93,7 +93,7 @@ export function TopBar() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-emerald-950/10 bg-white/95 shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.5)] transition-colors duration-200 md:bg-white/95 dark:border-white/10 dark:bg-[#0D131A]/96 dark:shadow-none md:dark:bg-[#0D131A]/96">
+      <header className="sticky top-0 z-30 border-b border-emerald-900/10 bg-[#EFF7F2]/96 shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.5)] transition-colors duration-200 dark:border-white/10 dark:bg-[#0B151E]/96 dark:shadow-none">
         {/* Compact Native Mobile Top App Bar (< md, sticky h-14) */}
         <div className="flex h-14 items-center justify-between gap-2 px-3 md:hidden">
           <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -323,14 +323,14 @@ export function TopBar() {
                     detectCurrentLocation();
                     setLocationSheetOpen(false);
                   }}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#064E3B] to-teal-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm disabled:opacity-60 dark:from-emerald-600 dark:to-teal-600"
+                  className="inline-flex min-h-[44px] w-full min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-2xl bg-gradient-to-r from-[#064E3B] to-teal-700 px-3 py-2.5 text-xs font-bold text-white shadow-sm disabled:opacity-60 dark:from-emerald-600 dark:to-teal-600"
                 >
                   {gpsDetecting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
                   ) : (
-                    <Crosshair className="h-4 w-4" />
+                    <Crosshair className="h-4 w-4 shrink-0" />
                   )}
-                  <span>{t.dashboard.useCurrentLocation}</span>
+                  <span className="min-w-0 truncate">{t.dashboard.useCurrentLocation}</span>
                 </button>
 
                 {weather && (

@@ -202,19 +202,19 @@ export const ActiveCropStageCard = React.memo(function ActiveCropStageCard() {
           <button
             type="button"
             onClick={openSwitcher}
-            className="inline-flex min-h-[32px] items-center justify-center gap-1 rounded-full border border-emerald-950/15 bg-white/75 px-1.5 py-1 text-[10px] font-bold text-[#064E3B] transition hover:bg-emerald-50 active:scale-[0.97] dark:border-white/15 dark:bg-slate-900/65 dark:text-emerald-300 dark:hover:bg-slate-800 sm:min-h-[34px] sm:px-2.5 sm:text-[11px]"
+            className="inline-flex min-h-[32px] min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-full border border-emerald-950/15 bg-white/75 px-2.5 py-1 text-[10px] font-bold text-[#064E3B] transition hover:bg-emerald-50 active:scale-[0.97] dark:border-white/15 dark:bg-slate-900/65 dark:text-emerald-300 dark:hover:bg-slate-800 sm:min-h-[34px] sm:px-3 sm:text-[11px]"
           >
             <SlidersHorizontal className="h-3 w-3 shrink-0 text-[#10B981]" />
-            <span className="truncate">{t.cropStage.changeBtn}</span>
+            <span className="min-w-0 truncate">{t.cropStage.changeBtn}</span>
           </button>
 
           <button
             type="button"
             onClick={advanceCropStage}
             title={t.cropStage.advanceBtn}
-            className="inline-flex min-h-[32px] items-center justify-center gap-1 rounded-full bg-[#064E3B] px-1.5 py-1 text-[10px] font-bold text-white transition hover:bg-[#043b2d] active:scale-[0.97] dark:bg-emerald-600 dark:hover:bg-emerald-500 sm:min-h-[34px] sm:px-2.5 sm:text-[11px]"
+            className="inline-flex min-h-[32px] min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-full bg-[#064E3B] px-2.5 py-1 text-[10px] font-bold text-white transition hover:bg-[#043b2d] active:scale-[0.97] dark:bg-emerald-600 dark:hover:bg-emerald-500 sm:min-h-[34px] sm:px-3 sm:text-[11px]"
           >
-            <span className="truncate">{t.cropStage.advanceBtn}</span>
+            <span className="min-w-0 truncate">{t.cropStage.advanceBtn}</span>
             <ChevronRight className="h-3 w-3 shrink-0" />
           </button>
         </div>

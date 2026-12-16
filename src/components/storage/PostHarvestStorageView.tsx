@@ -902,14 +902,16 @@ export function PostHarvestStorageView() {
           <button
             type="submit"
             disabled={adviceLoading}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] px-4 py-3 text-sm font-bold text-white shadow-sm transition-[transform,opacity,background-color,border-color,color] duration-200 ease-[var(--ease-buttery)] hover:-translate-y-0.5 hover:bg-[#043b2d] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+            className="inline-flex w-full min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-tl-2xl rounded-br-2xl rounded-tr-md rounded-bl-md bg-[#064E3B] px-3 py-3 text-sm font-bold text-white shadow-sm transition-[transform,opacity,background-color,border-color,color] duration-200 ease-[var(--ease-buttery)] hover:-translate-y-0.5 hover:bg-[#043b2d] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
           >
             {adviceLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
             ) : (
-              <Scale className="h-4 w-4 text-[#10B981]" />
+              <Scale className="h-4 w-4 shrink-0 text-[#10B981]" />
             )}
-            {adviceLoading ? t.storage.analyzingBtn : t.storage.analyzeBtn}
+            <span className="min-w-0 truncate">
+              {adviceLoading ? t.storage.analyzingBtn : t.storage.analyzeBtn}
+            </span>
           </button>
         </form>
 

@@ -141,25 +141,25 @@ export function SignOutModal() {
               type="button"
               disabled={isSigningOut}
               onClick={closeSignOutModal}
-              className="min-h-[44px] rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.14] dark:bg-[#182633] dark:text-slate-200 dark:hover:bg-white/[0.08] sm:text-sm"
+              className="inline-flex min-h-[44px] min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.14] dark:bg-[#182633] dark:text-slate-200 dark:hover:bg-white/[0.08] sm:text-sm"
             >
-              {t.cropStage.cancelBtn}
+              <span className="min-w-0 truncate">{t.cropStage.cancelBtn}</span>
             </button>
             <button
               type="button"
               disabled={isSigningOut}
               onClick={() => void signOut("local")}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-rose-700 disabled:opacity-60 sm:text-sm"
+              className="inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-2xl bg-rose-600 px-3 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-rose-700 disabled:opacity-60 sm:text-sm"
             >
               {isSigningOut ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>{t.auth.signingOutLabel}</span>
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                  <span className="min-w-0 truncate">{t.auth.signingOutLabel}</span>
                 </>
               ) : (
                 <>
-                  <LogOut className="h-4 w-4" />
-                  <span>{t.auth.signOutConfirmBtn}</span>
+                  <LogOut className="h-4 w-4 shrink-0" />
+                  <span className="min-w-0 truncate">{t.auth.signOutConfirmBtn}</span>
                 </>
               )}
             </button>

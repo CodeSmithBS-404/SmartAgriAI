@@ -1043,20 +1043,22 @@ export function DiagnosisReportCard({
           type="button"
           onClick={() => void handleSave()}
           disabled={isSaved || saving}
-          className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs font-bold transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.98] sm:text-sm ${
+          className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-full px-3 py-2.5 text-xs font-bold transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.98] sm:text-sm ${
             isSaved
               ? "border border-emerald-300/60 bg-emerald-50 text-[#064E3B] ring-1 ring-inset ring-white/40 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-white/10"
               : "border border-emerald-950/15 bg-white/90 text-[#064E3B] shadow-[0_6px_20px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/40 hover:bg-white dark:border-white/15 dark:bg-[#182633] dark:text-emerald-300 dark:ring-white/10 dark:hover:bg-slate-800"
           }`}
         >
           {saving ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
           ) : isSaved ? (
-            <BookmarkCheck className="h-4 w-4 text-[#10B981]" />
+            <BookmarkCheck className="h-4 w-4 shrink-0 text-[#10B981]" />
           ) : (
-            <BookmarkPlus className="h-4 w-4" />
+            <BookmarkPlus className="h-4 w-4 shrink-0" />
           )}
-          {isSaved ? t.scanner.saved : t.scanner.saveHistory}
+          <span className="min-w-0 truncate">
+            {isSaved ? t.scanner.saved : t.scanner.saveHistory}
+          </span>
         </button>
 
         <button

@@ -1053,16 +1053,16 @@ export function FarmKhataView() {
           <button
             type="submit"
             disabled={submitting}
-            className="relative z-10 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#064E3B] to-teal-700 px-5 py-2.5 text-sm font-bold text-white shadow-md transition-transform hover:opacity-95 active:scale-[0.98] disabled:opacity-60 dark:from-emerald-600 dark:to-teal-600"
+            className="relative z-10 inline-flex min-h-[44px] w-full min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-full bg-gradient-to-r from-[#064E3B] to-teal-700 px-3 py-2.5 text-sm font-bold text-white shadow-md transition-transform hover:opacity-95 active:scale-[0.98] disabled:opacity-60 dark:from-emerald-600 dark:to-teal-600"
           >
             {submitting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
             ) : editingEntryId ? (
-              <Check className="h-4 w-4" />
+              <Check className="h-4 w-4 shrink-0" />
             ) : (
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4 shrink-0" />
             )}
-            <span>
+            <span className="min-w-0 truncate">
               {editingEntryId
                 ? t.khata.saveChangesBtn
                 : entryType === "expense"

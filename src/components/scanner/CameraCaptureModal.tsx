@@ -293,10 +293,10 @@ export function CameraCaptureModal({
                   onRetake();
                 }}
                 disabled={confirming}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/30 bg-white/15 px-4 py-3 text-sm font-bold text-white backdrop-blur-md transition-[transform,background-color] duration-200 hover:bg-white/25 active:scale-[0.98] disabled:opacity-50"
+                className="inline-flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-full border border-white/30 bg-white/15 px-3 py-3 text-sm font-bold text-white backdrop-blur-md transition-[transform,background-color] duration-200 hover:bg-white/25 active:scale-[0.98] disabled:opacity-50"
               >
                 <RotateCcw className="h-4 w-4 shrink-0" />
-                <span>{retakeLabel}</span>
+                <span className="min-w-0 truncate">{retakeLabel}</span>
               </button>
 
               <button
@@ -307,10 +307,10 @@ export function CameraCaptureModal({
                   onConfirmPhoto();
                   window.setTimeout(() => setConfirming(false), 300);
                 }}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-emerald-500 px-4 py-3 text-sm font-extrabold text-white shadow-lg transition-[transform,background-color] duration-200 hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-60"
+                className="inline-flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-full bg-emerald-500 px-3 py-3 text-sm font-extrabold text-white shadow-lg transition-[transform,background-color] duration-200 hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-60"
               >
                 <Check className="h-4 w-4 shrink-0" />
-                <span>{usePhotoLabel}</span>
+                <span className="min-w-0 truncate">{usePhotoLabel}</span>
               </button>
             </div>
           </div>

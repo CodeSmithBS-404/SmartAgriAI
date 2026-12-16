@@ -1085,7 +1085,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setCategory(item.id)}
-                  className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-center text-xs font-bold transition-colors duration-200 sm:rounded-full sm:px-3.5 ${
+                  className={`min-h-[36px] min-w-0 overflow-hidden truncate whitespace-nowrap rounded-xl px-3 py-1.5 text-center text-xs font-bold transition-colors duration-200 sm:rounded-full sm:px-3.5 ${
                     active
                       ? "bg-gradient-to-r from-[#064E3B] to-teal-700 text-white shadow-sm dark:from-emerald-600 dark:to-teal-600"
                       : "text-slate-700 hover:bg-emerald-50 hover:text-[#064E3B] dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"

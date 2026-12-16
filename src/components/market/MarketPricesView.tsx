@@ -804,19 +804,19 @@ export function MarketPricesView() {
                 <button
                   type="submit"
                   disabled={mandiLoading}
-                  className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#064E3B] px-2.5 py-2 text-xs font-bold text-white transition-colors duration-200 hover:bg-[#043b2d] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                  className="inline-flex min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-xl bg-[#064E3B] px-3 py-2 text-xs font-bold text-white transition-colors duration-200 hover:bg-[#043b2d] disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                 >
                   <Filter className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{t.common.apply}</span>
+                  <span className="min-w-0 truncate">{t.common.apply}</span>
                 </button>
                 <button
                   type="button"
                   disabled={mandiLoading}
                   onClick={handleClearFilters}
-                  className="inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-2.5 py-2 text-xs font-bold text-slate-600 transition-colors duration-200 hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-slate-300 dark:hover:bg-[#1B2A24]"
+                  className="inline-flex min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-xs font-bold text-slate-600 transition-colors duration-200 hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-slate-300 dark:hover:bg-[#1B2A24]"
                 >
                   <RotateCcw className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{t.common.clear}</span>
+                  <span className="min-w-0 truncate">{t.common.clear}</span>
                 </button>
               </div>
             </div>

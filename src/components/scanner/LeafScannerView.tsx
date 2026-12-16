@@ -95,10 +95,10 @@ const CROP_HINT_IDS: CropHintId[] = [
 const AFFECTED_PART_IDS: AffectedPartId[] = ["leaf", "stem", "fruit", "root"];
 
 const LIQUID_GLASS_PILL =
-  "inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-white/75 dark:bg-slate-900/65 px-3.5 py-2.5 text-sm font-bold text-[#064E3B] dark:text-emerald-200 border border-emerald-950/15 dark:border-white/15 shadow-xs hover:bg-emerald-50/90 dark:hover:bg-slate-800/80 active:scale-[0.98] transition-[background-color,border-color,transform] disabled:opacity-50 disabled:cursor-not-allowed";
+  "inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-2xl bg-white/85 dark:bg-slate-900/75 px-3 py-2.5 text-sm font-bold text-[#064E3B] dark:text-emerald-200 border border-emerald-950/15 dark:border-white/15 shadow-xs hover:bg-emerald-50/95 dark:hover:bg-slate-800/85 active:scale-[0.98] transition-[background-color,border-color,transform] disabled:opacity-50 disabled:cursor-not-allowed";
 
 const LIQUID_GLASS_PRIMARY_CTA =
-  "inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-gradient-to-r from-[#064E3B] to-teal-700 hover:brightness-110 px-5 py-3.5 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(16,185,129,0.28)] active:scale-[0.98] transition-[transform,filter] disabled:scale-100 disabled:bg-none disabled:bg-slate-300/70 dark:disabled:bg-slate-800/70 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed dark:from-emerald-600 dark:to-teal-600";
+  "inline-flex w-full min-w-0 items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap rounded-2xl bg-gradient-to-r from-[#064E3B] to-teal-700 hover:brightness-110 px-3 py-3.5 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(16,185,129,0.28)] active:scale-[0.98] transition-[transform,filter] disabled:scale-100 disabled:bg-none disabled:bg-slate-300/70 dark:disabled:bg-slate-800/70 disabled:text-slate-500 dark:disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed dark:from-emerald-600 dark:to-teal-600";
 
 export function LeafScannerView() {
   const {
@@ -1458,7 +1458,7 @@ export function LeafScannerView() {
                           ) : (
                             <Camera className="h-4 w-4 shrink-0 text-[#D97706] dark:text-amber-300" />
                           )}
-                          <span>
+                          <span className="min-w-0 truncate">
                             {cameraOpening
                               ? t.scanner.cameraOpeningBtn
                               : t.scanner.cameraShortBtn}
@@ -1472,7 +1472,9 @@ export function LeafScannerView() {
                           className={`${LIQUID_GLASS_PILL} w-full`}
                         >
                           <ImagePlus className="h-4 w-4 shrink-0 text-[#10B981]" />
-                          <span>{t.scanner.galleryShortBtn}</span>
+                          <span className="min-w-0 truncate">
+                            {t.scanner.galleryShortBtn}
+                          </span>
                         </button>
                       </div>
                     ) : (
@@ -1484,7 +1486,9 @@ export function LeafScannerView() {
                           className={`${LIQUID_GLASS_PILL} w-full`}
                         >
                           <RotateCcw className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                          <span>{t.scanner.cameraRetakeBtn}</span>
+                          <span className="min-w-0 truncate">
+                            {t.scanner.cameraRetakeBtn}
+                          </span>
                         </button>
 
                         <button
@@ -1494,7 +1498,9 @@ export function LeafScannerView() {
                           className={`${LIQUID_GLASS_PILL} w-full`}
                         >
                           <ImagePlus className="h-4 w-4 shrink-0 text-[#10B981]" />
-                          <span>{t.scanner.changePhotoBtn}</span>
+                          <span className="min-w-0 truncate">
+                            {t.scanner.changePhotoBtn}
+                          </span>
                         </button>
                       </div>
                     )}
@@ -1513,10 +1519,10 @@ export function LeafScannerView() {
                             type="button"
                             disabled={analyzing}
                             onClick={() => void runDiagnosis(previewUrl)}
-                            className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#064E3B] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#043b2d] disabled:opacity-50"
+                            className="inline-flex min-h-[36px] min-w-0 items-center gap-1.5 overflow-hidden rounded-full bg-[#064E3B] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#043b2d] disabled:opacity-50"
                           >
-                            <RefreshCw className="h-3 w-3" />
-                            {t.common.retry}
+                            <RefreshCw className="h-3 w-3 shrink-0" />
+                            <span className="min-w-0 truncate">{t.common.retry}</span>
                           </button>
                         )}
                       </div>
@@ -1539,7 +1545,7 @@ export function LeafScannerView() {
                             }`}
                           />
                         )}
-                        <span>
+                        <span className="min-w-0 truncate">
                           {analyzing
                             ? t.scanner.analyzing
                             : t.scanner.runAiDiagnosisArrow}
@@ -1697,7 +1703,9 @@ export function LeafScannerView() {
                 {/* Right / Below Column: Contained Loader, Error Card, or Live AI Diagnosis Report */}
                 <div
                   ref={rightResultsRef}
-                  className="relative min-w-0 scroll-mt-20 overflow-hidden rounded-3xl lg:col-span-7"
+                  className={`relative min-w-0 scroll-mt-20 overflow-hidden rounded-3xl lg:col-span-7 ${
+                    analyzing ? "min-h-[280px]" : ""
+                  }`}
                 >
                   {analyzing && (
                     <AgriRippleLoader
@@ -1725,19 +1733,19 @@ export function LeafScannerView() {
                           <button
                             type="button"
                             onClick={() => void runDiagnosis(previewUrl)}
-                            className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#064E3B] px-5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#043b2d] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                            className="inline-flex min-h-[42px] min-w-0 items-center gap-1.5 overflow-hidden rounded-full bg-[#064E3B] px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#043b2d] dark:bg-emerald-600 dark:hover:bg-emerald-500"
                           >
-                            <RefreshCw className="h-4 w-4" />
-                            <span>{t.common.retry}</span>
+                            <RefreshCw className="h-4 w-4 shrink-0" />
+                            <span className="min-w-0 truncate">{t.common.retry}</span>
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={handleTryAnotherPhoto}
-                          className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-rose-300 bg-white px-5 py-2 text-xs font-bold text-rose-900 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-[#111820] dark:text-rose-200"
+                          className="inline-flex min-h-[42px] min-w-0 items-center gap-1.5 overflow-hidden rounded-full border border-rose-300 bg-white px-4 py-2 text-xs font-bold text-rose-900 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-[#111820] dark:text-rose-200"
                         >
-                          <ImagePlus className="h-4 w-4" />
-                          <span>{t.scanner.tryAnotherPhoto}</span>
+                          <ImagePlus className="h-4 w-4 shrink-0" />
+                          <span className="min-w-0 truncate">{t.scanner.tryAnotherPhoto}</span>
                         </button>
                       </div>
                     </div>
