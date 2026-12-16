@@ -787,7 +787,7 @@ export function PostHarvestStorageView() {
                     className={`rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${
                       active
                         ? "border-[#064E3B] bg-[#064E3B] text-white dark:border-emerald-600 dark:bg-emerald-600"
-                        : "border-emerald-900/15 bg-[#FAFBF7] text-[#064E3B] hover:bg-emerald-50 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-300 dark:hover:bg-[#1B2A24]"
+                        : "border-emerald-900/15 bg-[#ECEFE7] text-[#064E3B] hover:bg-emerald-50 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-300 dark:hover:bg-[#1B2A24]"
                     }`}
                   >
                     {t(crop.labelKey)}
@@ -803,7 +803,7 @@ export function PostHarvestStorageView() {
                 setPriceEditedManually(false);
               }}
               placeholder={t.storage.customCropPlaceholder}
-              className="mt-2.5 w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
+              className="mt-2.5 w-full rounded-xl border border-emerald-900/15 bg-[#ECEFE7] px-3 py-2 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:placeholder:text-slate-500 dark:focus:border-[#10B981]"
             />
           </div>
 
@@ -824,7 +824,7 @@ export function PostHarvestStorageView() {
                 onChange={(e) =>
                   setQuantityQuintals(Math.max(1, Number(e.target.value) || 1))
                 }
-                className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:focus:border-[#10B981]"
+                className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[#ECEFE7] px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:focus:border-[#10B981]"
               />
             </div>
 
@@ -845,7 +845,7 @@ export function PostHarvestStorageView() {
                   setPriceEditedManually(true);
                   setCurrentPrice(Math.max(0, Number(e.target.value) || 0));
                 }}
-                className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:focus:border-[#10B981]"
+                className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-[#ECEFE7] px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#064E3B] focus:bg-white focus:outline-none dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-50 dark:focus:border-[#10B981]"
               />
               {!priceEditedManually && matchedMandiRecord && (
                 <p className="mt-1 text-[11px] font-medium text-[#10B981]">
@@ -870,7 +870,7 @@ export function PostHarvestStorageView() {
                   className={`rounded-xl border px-2 py-2 text-xs font-bold transition ${
                     storageAccess === opt.value
                       ? "border-[#064E3B] bg-[#064E3B] text-white dark:border-emerald-600 dark:bg-emerald-600"
-                      : "border-emerald-900/15 bg-[#FAFBF7] text-slate-700 hover:bg-emerald-50 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-slate-300 dark:hover:bg-[#1B2A24]"
+                      : "border-emerald-900/15 bg-[#ECEFE7] text-slate-700 hover:bg-emerald-50 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-slate-300 dark:hover:bg-[#1B2A24]"
                   }`}
                 >
                   {t(opt.labelKey)}
@@ -971,7 +971,7 @@ export function PostHarvestStorageView() {
 
               {/* Reasoning Cards */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-3.5 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
+                <div className="rounded-xl border border-emerald-900/10 bg-[#ECEFE7] p-3.5 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
                   <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#064E3B] dark:text-emerald-300">
                     <TrendingUp className="h-3.5 w-3.5 text-[#10B981]" />
                     {t.storage.seasonalTrendLabel}
@@ -981,7 +981,7 @@ export function PostHarvestStorageView() {
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-3.5 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
+                <div className="rounded-xl border border-emerald-900/10 bg-[#ECEFE7] p-3.5 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
                   <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#D97706] dark:text-amber-300">
                     <Clock className="h-3.5 w-3.5" />
                     {t.storage.perishabilityLabel}
@@ -991,7 +991,7 @@ export function PostHarvestStorageView() {
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-3.5 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
+                <div className="rounded-xl border border-emerald-900/10 bg-[#ECEFE7] p-3.5 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
                   <p className="flex items-center gap-1.5 text-xs font-extrabold text-sky-700 dark:text-sky-300">
                     <CloudSun className="h-3.5 w-3.5" />
                     {t.storage.weatherImpactLabel}
@@ -1003,7 +1003,7 @@ export function PostHarvestStorageView() {
               </div>
 
               {/* Profit Estimator: Sell Now vs Store */}
-              <div className="rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
+              <div className="rounded-xl border border-emerald-900/10 bg-[#ECEFE7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
                 <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
                   <IndianRupee className="h-3.5 w-3.5 text-[#10B981]" />
                   {t.storage.profitComparisonTitle}
@@ -1246,7 +1246,7 @@ export function PostHarvestStorageView() {
 
               {/* Selectable Radius Pill Bar: 50 km | 75 km | 100 km */}
               <div
-                className="flex items-center rounded-xl border border-emerald-900/15 bg-[#FAFBF7] p-0.5 dark:border-emerald-400/15 dark:bg-[#0D1512]"
+                className="flex items-center rounded-xl border border-emerald-900/15 bg-[#ECEFE7] p-0.5 dark:border-emerald-400/15 dark:bg-[#0D1512]"
                 role="group"
                 aria-label={t.storage.radiusLabel}
               >
@@ -1306,7 +1306,7 @@ export function PostHarvestStorageView() {
                 type="button"
                 disabled={!gpsResolved || facilitiesLoading}
                 onClick={() => void loadColdStorages()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-1.5 text-xs font-bold text-[#064E3B] transition hover:bg-emerald-50 active:scale-[0.97] disabled:opacity-50 dark:border-white/15 dark:bg-slate-900/60 dark:text-emerald-300 dark:hover:bg-slate-800/80"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-900/15 bg-[#ECEFE7] px-3 py-1.5 text-xs font-bold text-[#064E3B] transition hover:bg-emerald-50 active:scale-[0.97] disabled:opacity-50 dark:border-white/15 dark:bg-slate-900/60 dark:text-emerald-300 dark:hover:bg-slate-800/80"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${facilitiesLoading ? "animate-spin" : ""}`}
@@ -1444,7 +1444,7 @@ export function PostHarvestStorageView() {
                   ))}
                 </div>
               ) : facilities.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-emerald-900/15 bg-[#FAFBF7] p-5 text-center text-xs leading-relaxed text-slate-500 dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:text-slate-400">
+                <p className="rounded-xl border border-dashed border-emerald-900/15 bg-[#ECEFE7] p-5 text-center text-xs leading-relaxed text-slate-500 dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:text-slate-400">
                   {t("storage.noOverpassResults", { radius: searchRadiusKm })}
                 </p>
               ) : (
@@ -1477,7 +1477,7 @@ export function PostHarvestStorageView() {
                         className={`flex cursor-pointer flex-col justify-between gap-2.5 rounded-xl border p-3.5 transition-colors duration-200 [content-visibility:auto] [contain-intrinsic-size:auto_118px] ${
                           isSelected
                             ? "border-[#D97706] bg-amber-50/50 ring-2 ring-[#D97706]/30 dark:border-amber-500 dark:bg-amber-950/30"
-                            : "border-emerald-900/10 bg-[#FAFBF7] hover:bg-white dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:hover:bg-[#192822]"
+                            : "border-emerald-900/10 bg-[#ECEFE7] hover:bg-white dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:hover:bg-[#192822]"
                         }`}
                       >
                         <div className="min-w-0">
@@ -1572,7 +1572,7 @@ export function PostHarvestStorageView() {
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-3 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-900/10 bg-[#ECEFE7] p-3 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
             <label
               htmlFor="transport-cost-input"
               className="text-xs font-bold text-slate-700 dark:text-slate-300"
@@ -1599,7 +1599,7 @@ export function PostHarvestStorageView() {
               <div className="shimmer-skeleton h-12 w-full rounded-xl" />
             </div>
           ) : rankedMandis.length === 0 ? (
-            <p className="mt-4 rounded-xl border border-dashed border-emerald-900/15 bg-[#FAFBF7] p-5 text-center text-xs text-slate-500 dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:text-slate-400">
+            <p className="mt-4 rounded-xl border border-dashed border-emerald-900/15 bg-[#ECEFE7] p-5 text-center text-xs text-slate-500 dark:border-emerald-400/15 dark:bg-[#0D1512]/70 dark:text-slate-400">
               {t("storage.noMandiMatches", { crop: effectiveCrop })}
             </p>
           ) : (
@@ -1707,7 +1707,7 @@ export function PostHarvestStorageView() {
                     className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
                       active
                         ? "border-[#064E3B] bg-[#064E3B] text-white dark:border-emerald-600 dark:bg-emerald-600"
-                        : "border-emerald-900/15 bg-[#FAFBF7] text-[#064E3B] hover:bg-emerald-50 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-300 dark:hover:bg-[#1B2A24]"
+                        : "border-emerald-900/15 bg-[#ECEFE7] text-[#064E3B] hover:bg-emerald-50 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-emerald-300 dark:hover:bg-[#1B2A24]"
                     }`}
                   >
                     <span>{scheme.title}</span>
@@ -1716,7 +1716,7 @@ export function PostHarvestStorageView() {
               })}
             </div>
 
-            <div className="mt-4 rounded-2xl border border-emerald-900/10 bg-[#FAFBF7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/70 sm:p-5">
+            <div className="mt-4 rounded-2xl border border-emerald-900/10 bg-[#ECEFE7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/70 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                   {activeScheme.title}

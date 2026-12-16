@@ -78,7 +78,7 @@ export function SignOutModal() {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-glass-modal w-full max-w-md rounded-t-[28px] border border-emerald-950/15 bg-white/95 p-6 text-slate-900 shadow-2xl dark:border-white/[0.15] dark:bg-[#111C26]/95 dark:text-slate-50 sm:rounded-[28px]"
+        className="animate-glass-modal w-full max-w-md rounded-t-[28px] border border-emerald-950/15 bg-white/95 p-6 text-slate-900 shadow-2xl dark:border-white/[0.15] dark:bg-[#101813]/95 dark:text-slate-50 sm:rounded-[28px]"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -108,7 +108,7 @@ export function SignOutModal() {
           </button>
         </div>
 
-        <div className="mt-4 space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-3.5 text-xs dark:border-white/[0.12] dark:bg-[#182633]">
+        <div className="mt-4 space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-3.5 text-xs dark:border-white/[0.12] dark:bg-[#17231C]">
           <div className="flex items-center justify-between gap-2">
             <span className="truncate font-extrabold text-slate-900 dark:text-slate-50">
               {displayName}
@@ -141,7 +141,7 @@ export function SignOutModal() {
               type="button"
               disabled={isSigningOut}
               onClick={closeSignOutModal}
-              className="inline-flex min-h-[44px] min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.14] dark:bg-[#182633] dark:text-slate-200 dark:hover:bg-white/[0.08] sm:text-sm"
+              className="inline-flex min-h-[44px] min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-white/[0.14] dark:bg-[#17231C] dark:text-slate-200 dark:hover:bg-white/[0.08] sm:text-sm"
             >
               <span className="min-w-0 truncate">{t.cropStage.cancelBtn}</span>
             </button>

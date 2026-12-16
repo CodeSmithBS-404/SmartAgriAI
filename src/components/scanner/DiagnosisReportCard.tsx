@@ -395,7 +395,7 @@ export function DiagnosisReportCard({
             onClick={() => {
               if (displayImageSrc) setLightboxOpen(true);
             }}
-            className="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 text-left shadow-sm transition-transform duration-200 hover:scale-[1.01] disabled:cursor-default dark:border-white/15 dark:bg-[#1A2430] sm:aspect-[4/3]"
+            className="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100 text-left shadow-sm transition-transform duration-200 hover:scale-[1.01] disabled:cursor-default dark:border-white/15 dark:bg-[#17231C] sm:aspect-[4/3]"
           >
             {displayImageSrc ? (
               <img
@@ -599,7 +599,7 @@ export function DiagnosisReportCard({
                 ? "border-amber-500/35 bg-amber-500/10 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200"
                 : sprayBanner.tone === "delay"
                   ? "border-rose-500/35 bg-rose-500/10 text-rose-900 dark:bg-rose-500/15 dark:text-rose-200"
-                  : "border-slate-200 bg-slate-50 text-slate-600 dark:border-white/12 dark:bg-[#1A2430] dark:text-slate-300"
+                  : "border-slate-200 bg-slate-50 text-slate-600 dark:border-white/12 dark:bg-[#17231C] dark:text-slate-300"
           }`}
         >
           {sprayBanner.tone === "good" ? (
@@ -620,7 +620,7 @@ export function DiagnosisReportCard({
 
       {/* Key Visible Leaf Indicators (Scannable Bullets) */}
       {report.symptoms.length > 0 && (
-        <div className="mt-4 rounded-2xl border border-emerald-900/10 bg-[#FAFBF7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
+        <div className="mt-4 rounded-2xl border border-emerald-900/10 bg-[#ECEFE7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/70">
           <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
             <Eye className="h-3.5 w-3.5 text-[#10B981]" />
             {t.scanner.symptomsTitle}
@@ -641,7 +641,7 @@ export function DiagnosisReportCard({
 
       {/* Compare With Previous Scan (when a matching crop scan exists in history) */}
       {previousMatchingScan && (
-        <div className="mt-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-3 dark:border-white/10 dark:bg-[#182633]">
+        <div className="mt-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-3 dark:border-white/10 dark:bg-[#17231C]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
@@ -736,7 +736,7 @@ export function DiagnosisReportCard({
       <div
         role="tablist"
         aria-label={t.scanner.tabTreatment}
-        className="mt-5 grid grid-cols-3 gap-1 rounded-2xl border border-emerald-900/10 bg-[#FAFBF7] p-1 dark:border-emerald-400/15 dark:bg-[#0D1512]"
+        className="mt-5 grid grid-cols-3 gap-1 rounded-2xl border border-emerald-900/10 bg-[#ECEFE7] p-1 dark:border-emerald-400/15 dark:bg-[#0D1512]"
       >
         {(
           [
@@ -790,7 +790,7 @@ export function DiagnosisReportCard({
             report.organicDetails?.interval) && (
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {report.organicDetails?.activeAgent && (
-                <div className="rounded-xl border border-emerald-500/20 bg-white/80 p-2.5 dark:border-white/10 dark:bg-[#111820]">
+                <div className="rounded-xl border border-emerald-500/20 bg-white/80 p-2.5 dark:border-white/10 dark:bg-[#101813]">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t.scanner.activeAgentLabel}
                   </p>
@@ -800,7 +800,7 @@ export function DiagnosisReportCard({
                 </div>
               )}
               {report.organicDetails?.dosagePerLiter && (
-                <div className="rounded-xl border border-emerald-500/20 bg-white/80 p-2.5 dark:border-white/10 dark:bg-[#111820]">
+                <div className="rounded-xl border border-emerald-500/20 bg-white/80 p-2.5 dark:border-white/10 dark:bg-[#101813]">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t.scanner.dosagePerLiterLabel}
                   </p>
@@ -810,7 +810,7 @@ export function DiagnosisReportCard({
                 </div>
               )}
               {report.organicDetails?.dosagePerAcre && (
-                <div className="rounded-xl border border-emerald-500/20 bg-white/80 p-2.5 dark:border-white/10 dark:bg-[#111820]">
+                <div className="rounded-xl border border-emerald-500/20 bg-white/80 p-2.5 dark:border-white/10 dark:bg-[#101813]">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t.scanner.dosagePerAcreLabel}
                   </p>
@@ -820,7 +820,7 @@ export function DiagnosisReportCard({
                 </div>
               )}
               {report.organicDetails?.interval && (
-                <div className="rounded-xl border border-emerald-500/20 bg-white/80 p-2.5 dark:border-white/10 dark:bg-[#111820]">
+                <div className="rounded-xl border border-emerald-500/20 bg-white/80 p-2.5 dark:border-white/10 dark:bg-[#101813]">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t.scanner.intervalLabel}
                   </p>
@@ -870,7 +870,7 @@ export function DiagnosisReportCard({
             report.chemicalTreatment.interval) && (
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {report.chemicalTreatment.activeAgent && (
-                <div className="rounded-xl border border-amber-500/20 bg-white/85 p-2.5 dark:border-white/10 dark:bg-[#111820]">
+                <div className="rounded-xl border border-amber-500/20 bg-white/85 p-2.5 dark:border-white/10 dark:bg-[#101813]">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t.scanner.activeAgentLabel}
                   </p>
@@ -880,7 +880,7 @@ export function DiagnosisReportCard({
                 </div>
               )}
               {report.chemicalTreatment.dosagePerLiter && (
-                <div className="rounded-xl border border-amber-500/20 bg-white/85 p-2.5 dark:border-white/10 dark:bg-[#111820]">
+                <div className="rounded-xl border border-amber-500/20 bg-white/85 p-2.5 dark:border-white/10 dark:bg-[#101813]">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t.scanner.dosagePerLiterLabel}
                   </p>
@@ -890,7 +890,7 @@ export function DiagnosisReportCard({
                 </div>
               )}
               {report.chemicalTreatment.dosagePerAcre && (
-                <div className="rounded-xl border border-amber-500/20 bg-white/85 p-2.5 dark:border-white/10 dark:bg-[#111820]">
+                <div className="rounded-xl border border-amber-500/20 bg-white/85 p-2.5 dark:border-white/10 dark:bg-[#101813]">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t.scanner.dosagePerAcreLabel}
                   </p>
@@ -900,7 +900,7 @@ export function DiagnosisReportCard({
                 </div>
               )}
               {report.chemicalTreatment.interval && (
-                <div className="rounded-xl border border-amber-500/20 bg-white/85 p-2.5 dark:border-white/10 dark:bg-[#111820]">
+                <div className="rounded-xl border border-amber-500/20 bg-white/85 p-2.5 dark:border-white/10 dark:bg-[#101813]">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t.scanner.intervalLabel}
                   </p>
@@ -934,7 +934,7 @@ export function DiagnosisReportCard({
 
       {/* Tab Panel: Prevention Tips */}
       {treatmentTab === "prevention" && (
-        <div className="mt-3 rounded-xl border border-emerald-900/10 bg-[#FAFBF7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/60">
+        <div className="mt-3 rounded-xl border border-emerald-900/10 bg-[#ECEFE7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/60">
           <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
             <ShieldCheck className="h-4 w-4 text-[#10B981]" />
             {t.scanner.preventionTab}
@@ -954,7 +954,7 @@ export function DiagnosisReportCard({
       )}
 
       {/* Interactive Treatment Action Checklist + Quick Dosage & Khata Jump */}
-      <div className="mt-4 rounded-2xl border border-emerald-900/10 bg-[#FAFBF7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/60">
+      <div className="mt-4 rounded-2xl border border-emerald-900/10 bg-[#ECEFE7] p-4 dark:border-emerald-400/15 dark:bg-[#0D1512]/60">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
             <ListChecks className="h-4 w-4 text-[#10B981]" />
@@ -1017,14 +1017,14 @@ export function DiagnosisReportCard({
                   className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors sm:text-sm ${
                     done
                       ? "border-emerald-500/30 bg-emerald-500/12 text-slate-400 line-through dark:text-slate-500"
-                      : "border-emerald-950/10 bg-white/85 text-slate-800 hover:border-emerald-500/35 dark:border-white/[0.12] dark:bg-[#111820] dark:text-slate-100"
+                      : "border-emerald-950/10 bg-white/85 text-slate-800 hover:border-emerald-500/35 dark:border-white/[0.12] dark:bg-[#101813] dark:text-slate-100"
                   }`}
                 >
                   <span
                     className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-md border-[1.5px] transition-colors ${
                       done
                         ? "border-emerald-500 bg-emerald-500 text-white"
-                        : "border-slate-300 bg-white dark:border-white/25 dark:bg-[#182633]"
+                        : "border-slate-300 bg-white dark:border-white/25 dark:bg-[#17231C]"
                     }`}
                   >
                     {done && <Check className="h-3 w-3" strokeWidth={3} />}
@@ -1046,7 +1046,7 @@ export function DiagnosisReportCard({
           className={`inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-full px-3 py-2.5 text-xs font-bold transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.98] sm:text-sm ${
             isSaved
               ? "border border-emerald-300/60 bg-emerald-50 text-[#064E3B] ring-1 ring-inset ring-white/40 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-white/10"
-              : "border border-emerald-950/15 bg-white/90 text-[#064E3B] shadow-[0_6px_20px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/40 hover:bg-white dark:border-white/15 dark:bg-[#182633] dark:text-emerald-300 dark:ring-white/10 dark:hover:bg-slate-800"
+              : "border border-emerald-950/15 bg-white/90 text-[#064E3B] shadow-[0_6px_20px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/40 hover:bg-white dark:border-white/15 dark:bg-[#17231C] dark:text-emerald-300 dark:ring-white/10 dark:hover:bg-slate-800"
           }`}
         >
           {saving ? (
@@ -1087,7 +1087,7 @@ export function DiagnosisReportCard({
           <button
             type="button"
             onClick={() => void handleCopyPlan()}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-slate-200/85 bg-white/90 px-3 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-white active:scale-[0.98] dark:border-white/15 dark:bg-[#182633] dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-slate-200/85 bg-white/90 px-3 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-white active:scale-[0.98] dark:border-white/15 dark:bg-[#17231C] dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800"
           >
             {copied ? (
               <Check className="h-4 w-4 text-[#10B981]" />
@@ -1110,7 +1110,7 @@ export function DiagnosisReportCard({
               a.click();
               URL.revokeObjectURL(url);
             }}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-slate-200/85 bg-white/90 px-3 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-white active:scale-[0.98] dark:border-white/15 dark:bg-[#182633] dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-slate-200/85 bg-white/90 px-3 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-white active:scale-[0.98] dark:border-white/15 dark:bg-[#17231C] dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800"
           >
             <Download className="h-4 w-4 text-[#10B981]" />
             <span className="truncate">{t.scanner.saveSummary}</span>
@@ -1119,7 +1119,7 @@ export function DiagnosisReportCard({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-slate-200/85 bg-white/90 px-3 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-white active:scale-[0.98] dark:border-white/15 dark:bg-[#182633] dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-slate-200/85 bg-white/90 px-3 py-2.5 text-xs font-bold text-slate-800 shadow-[0_8px_22px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/35 transition-[transform,opacity,background-color,border-color,color] duration-200 hover:bg-white active:scale-[0.98] dark:border-white/15 dark:bg-[#17231C] dark:text-slate-100 dark:ring-white/10 dark:hover:bg-slate-800"
           >
             <Printer className="h-4 w-4 text-slate-600 dark:text-slate-300" />
             <span className="truncate">{t.scanner.printReportBtn}</span>
@@ -1132,7 +1132,7 @@ export function DiagnosisReportCard({
           <button
             type="button"
             onClick={onResetScanner ?? onTryAnotherPhoto}
-            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-emerald-950/10 bg-white/90 px-5 py-3 text-xs font-bold text-[#064E3B] shadow-[0_8px_24px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/30 transition-[transform,background-color] duration-200 hover:bg-white active:scale-[0.97] dark:border-white/15 dark:bg-[#182633] dark:text-emerald-200 dark:ring-white/10 dark:hover:bg-slate-800 sm:text-sm"
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-emerald-950/10 bg-white/90 px-5 py-3 text-xs font-bold text-[#064E3B] shadow-[0_8px_24px_rgba(0,0,0,0.08)] ring-1 ring-inset ring-white/30 transition-[transform,background-color] duration-200 hover:bg-white active:scale-[0.97] dark:border-white/15 dark:bg-[#17231C] dark:text-emerald-200 dark:ring-white/10 dark:hover:bg-slate-800 sm:text-sm"
           >
             <RotateCcw className="h-4 w-4 shrink-0 text-[#10B981]" />
             <span>
@@ -1155,7 +1155,7 @@ export function DiagnosisReportCard({
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="animate-glass-modal relative flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-[28px] border border-white/15 bg-[#0D131A] shadow-2xl"
+              className="animate-glass-modal relative flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-[28px] border border-white/15 bg-[#101813] shadow-2xl"
             >
               <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3 text-white">
                 <div className="min-w-0">

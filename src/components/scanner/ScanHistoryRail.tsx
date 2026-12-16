@@ -363,7 +363,7 @@ export function ScanHistoryRail({
             title={
               isMobileDrawer ? t.scanner.cancelCameraBtn : t.scanner.hideScanSidebar
             }
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-[#1A2430] dark:hover:text-slate-100"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-[#17231C] dark:hover:text-slate-100"
           >
             {isMobileDrawer ? (
               <X className="h-4 w-4" />
@@ -394,7 +394,7 @@ export function ScanHistoryRail({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t.scanner.searchScansPlaceholder}
-            className="min-h-[36px] w-full rounded-xl border border-slate-200/80 bg-slate-50/90 py-1.5 pl-8 pr-8 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-100 dark:placeholder:text-slate-400 sm:text-xs"
+            className="min-h-[36px] w-full rounded-xl border border-slate-200/80 bg-slate-50/90 py-1.5 pl-8 pr-8 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-100 dark:placeholder:text-slate-400 sm:text-xs"
           />
           {searchQuery && (
             <button
@@ -409,7 +409,7 @@ export function ScanHistoryRail({
         </div>
 
         {/* Filter Chips */}
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100/90 p-1 dark:bg-[#1A2430]">
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100/90 p-1 dark:bg-[#17231C]">
           {(
             [
               { id: "all", label: t.scanner.filterAll },
@@ -425,7 +425,7 @@ export function ScanHistoryRail({
                 onClick={() => setFilter(chip.id)}
                 className={`truncate rounded-lg px-2 py-1 text-[11px] font-bold transition-colors ${
                   active
-                    ? "bg-white text-emerald-800 shadow-xs dark:bg-[#111820] dark:text-emerald-300"
+                    ? "bg-white text-emerald-800 shadow-xs dark:bg-[#101813] dark:text-emerald-300"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                 }`}
               >
@@ -436,7 +436,7 @@ export function ScanHistoryRail({
         </div>
 
         {/* Sort Order: Newest vs. Highest Risk */}
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100/80 p-1 dark:bg-[#1A2430]">
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100/80 p-1 dark:bg-[#17231C]">
           {(
             [
               { id: "newest", label: t.scanner.sortNewest },
@@ -451,7 +451,7 @@ export function ScanHistoryRail({
                 onClick={() => setSortMode(opt.id)}
                 className={`truncate rounded-lg px-2 py-1 text-[10px] font-extrabold transition-colors ${
                   active
-                    ? "bg-white text-[#064E3B] shadow-xs dark:bg-[#111820] dark:text-emerald-300"
+                    ? "bg-white text-[#064E3B] shadow-xs dark:bg-[#101813] dark:text-emerald-300"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                 }`}
               >
@@ -472,7 +472,7 @@ export function ScanHistoryRail({
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="flex items-center gap-2.5 rounded-2xl border border-slate-200/70 bg-slate-50/70 p-2 dark:border-white/[0.08] dark:bg-[#1A2430]"
+                className="flex items-center gap-2.5 rounded-2xl border border-slate-200/70 bg-slate-50/70 p-2 dark:border-white/[0.08] dark:bg-[#17231C]"
               >
                 <div className="shimmer-skeleton h-11 w-11 shrink-0 rounded-xl" />
                 <div className="min-w-0 flex-1 space-y-1.5">
@@ -512,7 +512,7 @@ export function ScanHistoryRail({
                       className={`group relative flex items-center gap-2.5 rounded-2xl border p-2 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_88px] ${
                         isActive
                           ? "border-emerald-500/45 bg-emerald-500/12 dark:border-emerald-400/40 dark:bg-emerald-500/15"
-                          : "border-transparent bg-transparent hover:border-slate-200/80 hover:bg-slate-50/90 dark:hover:border-white/[0.1] dark:hover:bg-[#182633]"
+                          : "border-transparent bg-transparent hover:border-slate-200/80 hover:bg-slate-50/90 dark:hover:border-white/[0.1] dark:hover:bg-[#17231C]"
                       }`}
                     >
                       {isRenaming ? (
@@ -529,7 +529,7 @@ export function ScanHistoryRail({
                                 setRenameDraft("");
                               }
                             }}
-                            className="min-w-0 flex-1 rounded-lg border border-emerald-500/50 bg-white px-2 py-1 text-xs font-semibold text-slate-900 focus:outline-none dark:bg-[#111820] dark:text-slate-100"
+                            className="min-w-0 flex-1 rounded-lg border border-emerald-500/50 bg-white px-2 py-1 text-xs font-semibold text-slate-900 focus:outline-none dark:bg-[#101813] dark:text-slate-100"
                           />
                           <button
                             type="button"
@@ -561,7 +561,7 @@ export function ScanHistoryRail({
                             }}
                             className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                           >
-                            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100 dark:border-white/[0.12] dark:bg-[#1A2430]">
+                            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100 dark:border-white/[0.12] dark:bg-[#17231C]">
                               {thumbSrc ? (
                                 <img
                                   src={thumbSrc}
@@ -653,7 +653,7 @@ export function ScanHistoryRail({
               <button
                 type="button"
                 onClick={() => setConfirmClearAll(false)}
-                className="rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-slate-700 dark:bg-[#1A2430] dark:text-slate-200"
+                className="rounded-lg bg-white px-2 py-1 text-[11px] font-bold text-slate-700 dark:bg-[#17231C] dark:text-slate-200"
               >
                 {t.chat.cancelRename}
               </button>
@@ -723,7 +723,7 @@ export function ScanHistoryRail({
             ref={menuRef}
             role="menu"
             style={{ top: menuState.top, left: menuState.left }}
-            className="fixed z-[90] min-w-[204px] rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-2xl dark:border-white/15 dark:bg-[#1A2430]"
+            className="fixed z-[90] min-w-[204px] rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-2xl dark:border-white/15 dark:bg-[#17231C]"
           >
             <button
               type="button"

@@ -59,7 +59,7 @@ export default async function RootLayout({
         serverTheme === "dark" ? " dark" : ""
       }`}
     >
-      <body className="relative max-w-full overflow-x-hidden bg-[#E8F3EC] font-sans antialiased dark:bg-[#0B151E]">
+      <body className="relative max-w-full overflow-x-hidden bg-[#F5F6F1] font-sans antialiased dark:bg-[#080D0A]">
         <ThemeInitScript />
         <AppProvider initialTheme={serverTheme}>{children}</AppProvider>
       </body>

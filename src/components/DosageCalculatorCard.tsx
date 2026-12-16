@@ -262,13 +262,13 @@ export function DosageCalculatorCard() {
               setCropId(e.target.value);
               setVariety("");
             }}
-            className="mt-1 min-h-[42px] w-full rounded-xl border border-emerald-950/15 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-white/15 dark:bg-[#1A2430] dark:text-slate-100"
+            className="mt-1 min-h-[42px] w-full rounded-xl border border-emerald-950/15 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-white/15 dark:bg-[#17231C] dark:text-slate-100"
           >
             {DOSAGE_CROPS.map((c) => (
               <option
                 key={c.id}
                 value={c.id}
-                className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100"
+                className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100"
               >
                 {c.canonicalCrop}
               </option>
@@ -287,13 +287,13 @@ export function DosageCalculatorCard() {
             id="dosage-variety"
             value={activeVariety}
             onChange={(e) => setVariety(e.target.value)}
-            className="mt-1 min-h-[42px] w-full rounded-xl border border-emerald-950/15 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-white/15 dark:bg-[#1A2430] dark:text-slate-100"
+            className="mt-1 min-h-[42px] w-full rounded-xl border border-emerald-950/15 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-white/15 dark:bg-[#17231C] dark:text-slate-100"
           >
             {varieties.map((v) => (
               <option
                 key={v}
                 value={v}
-                className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100"
+                className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100"
               >
                 {v}
               </option>
@@ -317,7 +317,7 @@ export function DosageCalculatorCard() {
             onChange={(e) =>
               setAreaValue(Math.max(0, Number(e.target.value) || 0))
             }
-            className="mt-1 min-h-[42px] w-full rounded-xl border border-emerald-950/15 bg-white px-3 py-2 text-base font-extrabold text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-white/15 dark:bg-[#1A2430] dark:text-slate-100 sm:text-sm"
+            className="mt-1 min-h-[42px] w-full rounded-xl border border-emerald-950/15 bg-white px-3 py-2 text-base font-extrabold text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-white/15 dark:bg-[#17231C] dark:text-slate-100 sm:text-sm"
           />
         </div>
 
@@ -332,29 +332,29 @@ export function DosageCalculatorCard() {
             id="dosage-unit"
             value={unit}
             onChange={(e) => setUnit(e.target.value as LandUnit)}
-            className="mt-1 min-h-[42px] w-full rounded-xl border border-emerald-950/15 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-white/15 dark:bg-[#1A2430] dark:text-slate-100"
+            className="mt-1 min-h-[42px] w-full rounded-xl border border-emerald-950/15 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-white/15 dark:bg-[#17231C] dark:text-slate-100"
           >
             <option
               value="acre"
-              className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100"
+              className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100"
             >
               {t.dosageCalc.unitAcre}
             </option>
             <option
               value="bigha"
-              className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100"
+              className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100"
             >
               {t.dosageCalc.unitBigha}
             </option>
             <option
               value="katha"
-              className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100"
+              className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100"
             >
               {t.dosageCalc.unitKatha}
             </option>
             <option
               value="hectare"
-              className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100"
+              className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100"
             >
               {t.dosageCalc.unitHectare}
             </option>
@@ -364,7 +364,7 @@ export function DosageCalculatorCard() {
 
       {/* Regional Bigha / Katha Conversion Preset Bar */}
       {(unit === "bigha" || unit === "katha") && (
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-950/10 bg-slate-50/85 px-3 py-2 dark:border-white/[0.1] dark:bg-[#1A2430]">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-emerald-950/10 bg-slate-50/85 px-3 py-2 dark:border-white/[0.1] dark:bg-[#17231C]">
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t.dosageCalc.bighaRegionLabel}:
           </span>
@@ -382,7 +382,7 @@ export function DosageCalculatorCard() {
               className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
                 bighaPreset === preset.id
                   ? "bg-[#064E3B] text-white dark:bg-emerald-600"
-                  : "border border-slate-200 bg-white text-slate-700 hover:bg-emerald-50 dark:border-white/12 dark:bg-[#111820] dark:text-slate-300"
+                  : "border border-slate-200 bg-white text-slate-700 hover:bg-emerald-50 dark:border-white/12 dark:bg-[#101813] dark:text-slate-300"
               }`}
             >
               {preset.label}
@@ -421,7 +421,7 @@ export function DosageCalculatorCard() {
         ].map((item) => (
           <div
             key={item.label}
-            className="rounded-2xl border border-slate-200/80 bg-white/90 p-3.5 dark:border-white/[0.12] dark:bg-[#1A2430]"
+            className="rounded-2xl border border-slate-200/80 bg-white/90 p-3.5 dark:border-white/[0.12] dark:bg-[#17231C]"
           >
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               {item.label}
@@ -445,7 +445,7 @@ export function DosageCalculatorCard() {
 
       {/* Split Application Timing + Est Cost & 1-Click Export */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
-        <div className="space-y-2 rounded-2xl border border-slate-200/80 bg-slate-50/85 p-3.5 text-xs dark:border-white/[0.12] dark:bg-[#1A2430] lg:col-span-8">
+        <div className="space-y-2 rounded-2xl border border-slate-200/80 bg-slate-50/85 p-3.5 text-xs dark:border-white/[0.12] dark:bg-[#17231C] lg:col-span-8">
           <p className="flex items-center gap-1.5 font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">
             <FlaskConical className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>{t.dosageCalc.splitScheduleTitle}</span>
@@ -505,7 +505,7 @@ export function DosageCalculatorCard() {
                 });
                 showToast(t.khata.loggedFromCalcToast, "success");
               }}
-              className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-full border border-emerald-700/25 bg-white/85 px-3.5 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 active:scale-[0.98] dark:border-emerald-400/25 dark:bg-[#111820] dark:text-emerald-300 dark:hover:bg-white/10"
+              className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-full border border-emerald-700/25 bg-white/85 px-3.5 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 active:scale-[0.98] dark:border-emerald-400/25 dark:bg-[#101813] dark:text-emerald-300 dark:hover:bg-white/10"
             >
               <BookOpenText className="h-3.5 w-3.5 shrink-0" />
               <span>{t.khata.logToKhataBtn}</span>

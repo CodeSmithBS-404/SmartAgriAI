@@ -13,6 +13,7 @@ import {
   EXTENDED_MAX_AGE_MS,
   LOGIN_AT_COOKIE,
   REMEMBER_COOKIE,
+  SESSION_MODE_COOKIE,
   SESSION_VER_COOKIE,
 } from "@/lib/session-activity";
 import { getUserSessionVersion, isRequestHttps } from "@/lib/sessionGuard";
@@ -121,47 +122,62 @@ export async function POST(request: NextRequest) {
   );
 
   for (const cookie of capturedCookies) {
+    const opts: Record<string, unknown> = { ...(cookie.options ?? {}) };
+    if (!rememberMe) {
+      delete opts.maxAge;
+      delete opts.expires;
+    } else if (typeof opts.maxAge !== "number") {
+      opts.maxAge = maxAge7Days;
+    }
     response.cookies.set(cookie.name, cookie.value, {
-      ...(cookie.options ?? {}),
+      ...opts,
       sameSite: "lax",
       path: "/",
       secure: isHttps,
     });
   }
 
-  response.cookies.set(SESSION_VER_COOKIE, String(currentVersion), {
-    path: "/",
-    httpOnly: true,
-    sameSite: "lax",
-    secure: isHttps,
-    maxAge: maxAge7Days,
-  });
-
-  response.cookies.set(DEVICE_ID_COOKIE, deviceId, {
-    path: "/",
-    httpOnly: false,
-    sameSite: "lax",
-    secure: isHttps,
-    maxAge: maxAge7Days,
-  });
-
-  response.cookies.set(LOGIN_AT_COOKIE, String(loginAt), {
-    path: "/",
-    httpOnly: false,
-    sameSite: "lax",
-    secure: isHttps,
-    maxAge: maxAge7Days,
-  });
-
-  response.cookies.set(REMEMBER_COOKIE, rememberMe ? "1" : "0", {
-    path: "/",
-    httpOnly: false,
-    sameSite: "lax",
-    secure: isHttps,
-    maxAge: maxAge7Days,
-  });
-
   if (rememberMe) {
+    response.cookies.set(SESSION_VER_COOKIE, String(currentVersion), {
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isHttps,
+      maxAge: maxAge7Days,
+    });
+
+    response.cookies.set(DEVICE_ID_COOKIE, deviceId, {
+      path: "/",
+      httpOnly: false,
+      sameSite: "lax",
+      secure: isHttps,
+      maxAge: maxAge7Days,
+    });
+
+    response.cookies.set(LOGIN_AT_COOKIE, String(loginAt), {
+      path: "/",
+      httpOnly: false,
+      sameSite: "lax",
+      secure: isHttps,
+      maxAge: maxAge7Days,
+    });
+
+    response.cookies.set(REMEMBER_COOKIE, "1", {
+      path: "/",
+      httpOnly: false,
+      sameSite: "lax",
+      secure: isHttps,
+      maxAge: maxAge7Days,
+    });
+
+    response.cookies.set(SESSION_MODE_COOKIE, "remember", {
+      path: "/",
+      httpOnly: false,
+      sameSite: "lax",
+      secure: isHttps,
+      maxAge: maxAge7Days,
+    });
+
     response.cookies.set(BROWSER_SESSION_COOKIE, "", {
       path: "/",
       sameSite: "lax",
@@ -170,6 +186,41 @@ export async function POST(request: NextRequest) {
       expires: new Date(0),
     });
   } else {
+    response.cookies.set(SESSION_VER_COOKIE, String(currentVersion), {
+      path: "/",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isHttps,
+    });
+
+    response.cookies.set(DEVICE_ID_COOKIE, deviceId, {
+      path: "/",
+      httpOnly: false,
+      sameSite: "lax",
+      secure: isHttps,
+    });
+
+    response.cookies.set(LOGIN_AT_COOKIE, String(loginAt), {
+      path: "/",
+      httpOnly: false,
+      sameSite: "lax",
+      secure: isHttps,
+    });
+
+    response.cookies.set(REMEMBER_COOKIE, "0", {
+      path: "/",
+      httpOnly: false,
+      sameSite: "lax",
+      secure: isHttps,
+    });
+
+    response.cookies.set(SESSION_MODE_COOKIE, "tab", {
+      path: "/",
+      httpOnly: false,
+      sameSite: "lax",
+      secure: isHttps,
+    });
+
     // Session-only cookie (NO maxAge, NO expires): deleted automatically when browser closes
     response.cookies.set(BROWSER_SESSION_COOKIE, "1", {
       path: "/",

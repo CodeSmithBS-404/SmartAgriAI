@@ -48,13 +48,16 @@ import {
   ACTIVE_TAB_SESSION_KEY,
   clearSessionActivityFromBrowser,
   detectDeviceSummary,
+  isClientTabSessionAuthorized,
   isSessionExpired,
   LOCAL_LOGOUT_TS_KEY,
   LOGOUT_BROADCAST_KEY,
   readFreshLoginUserCache,
   readLoginAtTimestamp,
   readSessionActivityFromBrowser,
+  REMEMBER_STORAGE_KEY,
   type SessionActivityMeta,
+  TAB_ALIVE_STORAGE_KEY,
   writeLoginAtTimestamp,
   writeSessionActivityToBrowser,
 } from "@/lib/session-activity";
@@ -1295,6 +1298,10 @@ export function AppProvider({
   }, [language, showToast, theme]);
 
   const setInitialAuthUser = useCallback((user: AuthUser) => {
+    if (!isClientTabSessionAuthorized()) {
+      // Do not unblock dashboard UI or accept SSR initialUser if non-remembered tab was closed & reopened
+      return;
+    }
     authUserRef.current = user;
     setAuthUser((prev) => {
       if (prev?.id === user.id) return prev;
@@ -1481,6 +1488,37 @@ export function AppProvider({
 
     const hydrateInitialSession = async () => {
       try {
+        // 0. Strict Tab-Exit Session Enforcement (unless "Keep me signed in" or live open tab)
+        const isRemembered =
+          localStorage.getItem(REMEMBER_STORAGE_KEY) === "1" ||
+          document.cookie.includes("smartagri_session_mode=remember");
+        const isTabAlive =
+          sessionStorage.getItem(TAB_ALIVE_STORAGE_KEY) === "1";
+
+        if (!isRemembered && !isTabAlive) {
+          isSigningOutRef.current = true;
+          clearSessionActivityFromBrowser();
+          try {
+            await fetch("/api/auth/logout", {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ scope: "local" }),
+              keepalive: true,
+              cache: "no-store",
+            });
+          } catch {
+            // Ignore offline errors; always clear local state & return to /login
+          }
+          if (cancelled) return;
+          authConfirmedRef.current = null;
+          authUserRef.current = null;
+          setAuthUser(null);
+          setAuthLoading(false);
+          window.location.replace("/login");
+          return;
+        }
+
         // 1. Instant 0ms handoff from POST /api/auth/login (smartagri_fresh_login_user, 30s TTL)
         const freshLogin = readFreshLoginUserCache();
         if (freshLogin?.user?.id) {
@@ -1608,6 +1646,10 @@ export function AppProvider({
         if (!authUserRef.current) {
           setAuthLoading(false);
         }
+        return;
+      }
+
+      if (!isClientTabSessionAuthorized()) {
         return;
       }
 

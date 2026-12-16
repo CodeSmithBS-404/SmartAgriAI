@@ -717,16 +717,16 @@ export function MarketPricesView() {
                 value={stateFilter}
                 onChange={(e) => handleStateChange(e.target.value)}
                 aria-label="Filter by State or Union Territory"
-                className="min-w-0 rounded-xl border border-emerald-900/15 bg-white px-3 py-2 text-base font-semibold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100 dark:focus:border-[#10B981] sm:text-xs xl:col-span-3"
+                className="min-w-0 rounded-xl border border-emerald-900/15 bg-white px-3 py-2 text-base font-semibold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#17231C] dark:text-slate-100 dark:focus:border-[#10B981] sm:text-xs xl:col-span-3"
               >
-                <option value="" className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100">
+                <option value="" className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100">
                   {t.market.allIndiaOption}
                 </option>
                 {ALL_INDIA_STATES_AND_UTS.map((stateName) => (
                   <option
                     key={stateName}
                     value={stateName}
-                    className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100"
+                    className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100"
                   >
                     {stateName}
                   </option>
@@ -813,7 +813,7 @@ export function MarketPricesView() {
                   type="button"
                   disabled={mandiLoading}
                   onClick={handleClearFilters}
-                  className="inline-flex min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-xl border border-emerald-900/15 bg-[#FAFBF7] px-3 py-2 text-xs font-bold text-slate-600 transition-colors duration-200 hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-slate-300 dark:hover:bg-[#1B2A24]"
+                  className="inline-flex min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-xl border border-emerald-900/15 bg-[#ECEFE7] px-3 py-2 text-xs font-bold text-slate-600 transition-colors duration-200 hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-400/15 dark:bg-[#0D1512] dark:text-slate-300 dark:hover:bg-[#1B2A24]"
                 >
                   <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                   <span className="min-w-0 truncate">{t.common.clear}</span>
@@ -822,7 +822,7 @@ export function MarketPricesView() {
             </div>
 
             {/* Net Realization After Transport & Mandi Cost Estimator */}
-            <div className="mt-3 rounded-2xl border border-emerald-900/10 bg-slate-50/80 px-3 py-2.5 dark:border-white/[0.1] dark:bg-[#182633]/80">
+            <div className="mt-3 rounded-2xl border border-emerald-900/10 bg-slate-50/80 px-3 py-2.5 dark:border-white/[0.1] dark:bg-[#17231C]/80">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="group inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
                   <SmartCheckbox
@@ -849,7 +849,7 @@ export function MarketPricesView() {
 
               {showNetRealization && (
                 <div className="mt-2.5 grid grid-cols-1 gap-2 border-t border-slate-200/70 pt-2.5 dark:border-white/[0.08] sm:grid-cols-2">
-                  <label className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs dark:border-white/[0.12] dark:bg-[#111C26]">
+                  <label className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs dark:border-white/[0.12] dark:bg-[#101813]">
                     <span className="font-semibold text-slate-600 dark:text-slate-300">
                       {language === "hi"
                         ? "परिवहन (₹/क्विं)"
@@ -866,10 +866,10 @@ export function MarketPricesView() {
                       onChange={(e) =>
                         setTransportPerQtl(Math.max(0, Number(e.target.value) || 0))
                       }
-                      className="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-right text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-white/15 dark:bg-[#182633] dark:text-slate-100"
+                      className="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-right text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-white/15 dark:bg-[#17231C] dark:text-slate-100"
                     />
                   </label>
-                  <label className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs dark:border-white/[0.12] dark:bg-[#111C26]">
+                  <label className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs dark:border-white/[0.12] dark:bg-[#101813]">
                     <span className="font-semibold text-slate-600 dark:text-slate-300">
                       {language === "hi"
                         ? "मंडी / आढ़त शुल्क (%)"
@@ -888,7 +888,7 @@ export function MarketPricesView() {
                           Math.max(0, Math.min(25, Number(e.target.value) || 0))
                         )
                       }
-                      className="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-right text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-white/15 dark:bg-[#182633] dark:text-slate-100"
+                      className="w-20 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-right text-xs font-bold text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-white/15 dark:bg-[#17231C] dark:text-slate-100"
                     />
                   </label>
                 </div>
@@ -946,7 +946,7 @@ export function MarketPricesView() {
                     className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
                       active
                         ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-600"
-                        : "border border-emerald-950/12 bg-white/85 text-slate-700 hover:bg-emerald-50 dark:border-white/12 dark:bg-[#182633] dark:text-slate-200 dark:hover:bg-white/10"
+                        : "border border-emerald-950/12 bg-white/85 text-slate-700 hover:bg-emerald-50 dark:border-white/12 dark:bg-[#17231C] dark:text-slate-200 dark:hover:bg-white/10"
                     }`}
                   >
                     {pill.label}
@@ -1057,7 +1057,7 @@ export function MarketPricesView() {
                         className={`w-full rounded-2xl border p-3.5 text-left transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_110px] ${
                           active
                             ? "border-emerald-500/50 bg-emerald-50/90 dark:border-emerald-400/40 dark:bg-emerald-950/45"
-                            : "border-slate-200/80 bg-white/90 hover:border-emerald-400/50 dark:border-white/[0.12] dark:bg-[#1A2430]"
+                            : "border-slate-200/80 bg-white/90 hover:border-emerald-400/50 dark:border-white/[0.12] dark:bg-[#17231C]"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2.5">
@@ -1138,7 +1138,7 @@ export function MarketPricesView() {
                     <button
                       type="button"
                       onClick={() => setShowAllRows(true)}
-                      className="mt-2 inline-flex min-h-[40px] w-full items-center justify-center rounded-xl border border-emerald-950/12 bg-white/90 px-4 py-2 text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-emerald-300 dark:hover:bg-white/[0.08]"
+                      className="mt-2 inline-flex min-h-[40px] w-full items-center justify-center rounded-xl border border-emerald-950/12 bg-white/90 px-4 py-2 text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#17231C] dark:text-emerald-300 dark:hover:bg-white/[0.08]"
                     >
                       {language === "hi"
                         ? `और ${rankedRecords.length - visibleRankedRecords.length} मंडी दिखाएं`
@@ -1271,7 +1271,7 @@ export function MarketPricesView() {
                     <button
                       type="button"
                       onClick={() => setShowAllRows(true)}
-                      className="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-emerald-950/12 bg-white/90 px-5 py-1.5 text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-emerald-300 dark:hover:bg-white/[0.08]"
+                      className="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-emerald-950/12 bg-white/90 px-5 py-1.5 text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#17231C] dark:text-emerald-300 dark:hover:bg-white/[0.08]"
                     >
                       {language === "hi"
                         ? `और ${rankedRecords.length - visibleRankedRecords.length} मंडी दिखाएं`
@@ -1725,7 +1725,7 @@ export function MarketPricesView() {
                   });
                   showToast(t.khata.loggedFromMandiToast, "success");
                 }}
-                className="mt-2 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-full border border-emerald-700/25 bg-white/85 px-4 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 active:scale-[0.98] disabled:opacity-50 dark:border-emerald-400/25 dark:bg-[#111820] dark:text-emerald-300 dark:hover:bg-white/10"
+                className="mt-2 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-full border border-emerald-700/25 bg-white/85 px-4 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 active:scale-[0.98] disabled:opacity-50 dark:border-emerald-400/25 dark:bg-[#101813] dark:text-emerald-300 dark:hover:bg-white/10"
               >
                 <BookOpenText className="h-3.5 w-3.5 shrink-0" />
                 <span>{t.khata.logToKhataBtn}</span>

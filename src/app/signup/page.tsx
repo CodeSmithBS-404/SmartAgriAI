@@ -188,12 +188,14 @@ export default function SignupPage() {
           sessionVersion: initData.sessionVersion ?? 1,
           deviceId: deviceId || undefined,
         });
-        if (deviceId) {
-          try {
+        try {
+          sessionStorage.setItem("smartagri_tab_alive", "1");
+          localStorage.setItem("smartagri_remember", "1");
+          if (deviceId) {
             sessionStorage.setItem(ACTIVE_TAB_SESSION_KEY, deviceId);
-          } catch {
-            // Ignore
           }
+        } catch {
+          // Ignore
         }
 
         syncChatLanguageToLoginLanguage(language);
@@ -363,7 +365,7 @@ export default function SignupPage() {
 
               {/* Live 4-Segment Password Strength Meter */}
               {password.length > 0 && (
-                <div className="mt-2 space-y-1.5 rounded-xl border border-slate-200/70 bg-slate-50/80 p-2.5 dark:border-white/[0.1] dark:bg-[#1A2430]">
+                <div className="mt-2 space-y-1.5 rounded-xl border border-slate-200/70 bg-slate-50/80 p-2.5 dark:border-white/[0.1] dark:bg-[#17231C]">
                   <div className="flex items-center justify-between gap-2">
                     <div className="grid flex-1 grid-cols-4 gap-1">
                       {[1, 2, 3, 4].map((seg) => {

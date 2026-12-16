@@ -466,7 +466,7 @@ export function DashboardView() {
                       {el}
                     </span>
                   ))}
-                  <span className="rounded-full bg-slate-200/70 px-1.5 py-0.5 text-[9px] font-bold text-slate-700 dark:bg-[#1A2430] dark:text-slate-300 sm:px-2 sm:text-[10px]">
+                  <span className="rounded-full bg-slate-200/70 px-1.5 py-0.5 text-[9px] font-bold text-slate-700 dark:bg-[#17231C] dark:text-slate-300 sm:px-2 sm:text-[10px]">
                     {t.dashboard.pendingNpk}
                   </span>
                 </div>
@@ -578,7 +578,7 @@ export function DashboardView() {
                 </div>
 
                 {/* Compact 8-Bar 24h Rain Histogram + Peak Rain Window */}
-                <div className="rounded-xl border border-emerald-950/10 bg-white/75 px-2.5 py-2 dark:border-white/[0.12] dark:bg-[#1A2430]">
+                <div className="rounded-xl border border-emerald-950/10 bg-white/75 px-2.5 py-2 dark:border-white/[0.12] dark:bg-[#17231C]">
                   <div className="flex h-7 items-end gap-1">
                     {rainTelemetry.buckets.map((b, idx) => {
                       const barPct = Math.max(12, Math.min(100, b.prob));
@@ -611,20 +611,20 @@ export function DashboardView() {
 
                 {/* Structured Telemetry Micro-Pills */}
                 <div className="flex flex-wrap items-center gap-1 sm:grid sm:grid-cols-3 sm:gap-1.5">
-                  <span className="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border border-emerald-950/10 bg-white/80 px-1.5 py-1 text-[10px] font-bold text-slate-700 dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200">
+                  <span className="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border border-emerald-950/10 bg-white/80 px-1.5 py-1 text-[10px] font-bold text-slate-700 dark:border-white/[0.15] dark:bg-[#17231C] dark:text-slate-200">
                     <Droplets className="h-3 w-3 shrink-0 text-sky-500" />
                     <span className="whitespace-nowrap">{weather.humidity}%</span>
                   </span>
                   <span
                     title={`${t.dashboard.gustsShort}: ${rainTelemetry.gustKmh} km/h`}
-                    className="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border border-emerald-950/10 bg-white/80 px-1.5 py-1 text-[10px] font-bold text-slate-700 dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200"
+                    className="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border border-emerald-950/10 bg-white/80 px-1.5 py-1 text-[10px] font-bold text-slate-700 dark:border-white/[0.15] dark:bg-[#17231C] dark:text-slate-200"
                   >
                     <Wind className="h-3 w-3 shrink-0 text-[#10B981]" />
                     <span className="whitespace-nowrap">
                       {weather.windKmh}/{rainTelemetry.gustKmh}
                     </span>
                   </span>
-                  <span className="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border border-emerald-950/10 bg-white/80 px-1.5 py-1 text-[10px] font-bold text-slate-700 dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200">
+                  <span className="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border border-emerald-950/10 bg-white/80 px-1.5 py-1 text-[10px] font-bold text-slate-700 dark:border-white/[0.15] dark:bg-[#17231C] dark:text-slate-200">
                     <ThermometerSun className="h-3 w-3 shrink-0 text-amber-500" />
                     <span className="whitespace-nowrap">
                       {t.dashboard.dewPointShort} {rainTelemetry.dewPoint}°
@@ -707,7 +707,7 @@ export function DashboardView() {
                 role="group"
                 aria-label="Mandi price unit"
                 onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center rounded-full border border-emerald-950/10 bg-white/80 p-0.5 text-[10px] font-extrabold dark:border-white/[0.15] dark:bg-[#1A2430]"
+                className="inline-flex items-center rounded-full border border-emerald-950/10 bg-white/80 p-0.5 text-[10px] font-extrabold dark:border-white/[0.15] dark:bg-[#17231C]"
               >
                 {(["qtl", "kg"] as const).map((unit) => {
                   const active = priceUnit === unit;

@@ -236,7 +236,7 @@ export function SoilAndCropResults({
                   border: isDark
                     ? "1px solid rgba(255,255,255,0.14)"
                     : "1px solid #CBD5E1",
-                  backgroundColor: isDark ? "#111820" : "#FFFFFF",
+                  backgroundColor: isDark ? "#101813" : "#FFFFFF",
                   color: isDark ? "#F8FAFC" : "#0F172A",
                   fontSize: "12px",
                 }}
@@ -275,7 +275,7 @@ export function SoilAndCropResults({
               className={`flex flex-col justify-between rounded-2xl border p-4 transition-transform duration-200 hover:-translate-y-0.5 ${
                 idx === 0
                   ? "border-emerald-500/40 bg-emerald-50/70 dark:border-emerald-500/35 dark:bg-emerald-950/30"
-                  : "border-emerald-950/10 bg-white/80 dark:border-white/[0.12] dark:bg-[#1A2430]"
+                  : "border-emerald-950/10 bg-white/80 dark:border-white/[0.12] dark:bg-[#17231C]"
               }`}
             >
               <div>
@@ -330,7 +330,7 @@ export function SoilAndCropResults({
                 <button
                   type="button"
                   onClick={() => handleSetAsActiveCrop(rec.crop)}
-                  className="mt-1 inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-3 py-1.5 text-[11px] font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 active:scale-[0.98] dark:border-white/[0.14] dark:bg-[#111820] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
+                  className="mt-1 inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-3 py-1.5 text-[11px] font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 active:scale-[0.98] dark:border-white/[0.14] dark:bg-[#101813] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">
@@ -373,7 +373,7 @@ export function SoilAndCropResults({
                   {step.purpose}
                 </p>
               </div>
-              <div className="shrink-0 rounded-xl border border-emerald-950/12 bg-white px-3 py-2 text-xs font-extrabold text-[#064E3B] dark:border-white/[0.12] dark:bg-[#111820] dark:text-emerald-300">
+              <div className="shrink-0 rounded-xl border border-emerald-950/12 bg-white px-3 py-2 text-xs font-extrabold text-[#064E3B] dark:border-white/[0.12] dark:bg-[#101813] dark:text-emerald-300">
                 {step.dosage}
               </div>
             </div>

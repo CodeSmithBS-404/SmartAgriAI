@@ -309,7 +309,7 @@ export const WeatherForecastChart = React.memo(function WeatherForecastChart() {
 
         <div className="flex max-w-full flex-wrap items-center gap-2">
           {/* Legend Pills */}
-          <div className="flex flex-wrap items-center gap-2 rounded-full border border-emerald-950/10 bg-white/80 px-3 py-1.5 text-[11px] font-bold text-slate-700 dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200">
+          <div className="flex flex-wrap items-center gap-2 rounded-full border border-emerald-950/10 bg-white/80 px-3 py-1.5 text-[11px] font-bold text-slate-700 dark:border-white/[0.15] dark:bg-[#17231C] dark:text-slate-200">
             <span className="inline-flex items-center gap-1.5">
               <span
                 className="h-2.5 w-2.5 rounded-full"
@@ -333,7 +333,7 @@ export const WeatherForecastChart = React.memo(function WeatherForecastChart() {
           <div
             role="group"
             aria-label={t.dashboard.sprayStatus}
-            className="no-scrollbar flex max-w-full items-center overflow-x-auto rounded-full border border-emerald-950/10 bg-white/80 p-0.5 dark:border-white/[0.15] dark:bg-[#1A2430]"
+            className="no-scrollbar flex max-w-full items-center overflow-x-auto rounded-full border border-emerald-950/10 bg-white/80 p-0.5 dark:border-white/[0.15] dark:bg-[#17231C]"
           >
             {(
               [
@@ -499,7 +499,7 @@ export const WeatherForecastChart = React.memo(function WeatherForecastChart() {
                     cx={cx}
                     cy={cy}
                     r={isSelected ? 6.5 : 4.2}
-                    fill={isSelected ? tempStroke : isDark ? "#060D0A" : "#FFFFFF"}
+                    fill={isSelected ? tempStroke : isDark ? "#080D0A" : "#FFFFFF"}
                     stroke={isSelected ? "#FFFFFF" : tempStroke}
                     strokeWidth={2.5}
                   />
@@ -563,7 +563,7 @@ export const WeatherForecastChart = React.memo(function WeatherForecastChart() {
                 className={`flex min-h-[172px] w-[160px] shrink-0 snap-start flex-col justify-between rounded-2xl border p-4 text-left transition-[transform,colors,border-color] duration-200 sm:w-[178px] ${
                   isSelected
                     ? "border-emerald-400 bg-emerald-500/12 shadow-[inset_0_0_0_1.5px_rgba(52,211,153,0.5)] dark:border-emerald-400 dark:bg-emerald-500/18"
-                    : "border-emerald-950/10 bg-white/90 hover:-translate-y-0.5 hover:border-emerald-500/35 hover:bg-white dark:border-white/[0.14] dark:bg-[#111820] dark:hover:border-emerald-400/35"
+                    : "border-emerald-950/10 bg-white/90 hover:-translate-y-0.5 hover:border-emerald-500/35 hover:bg-white dark:border-white/[0.14] dark:bg-[#101813] dark:hover:border-emerald-400/35"
                 }`}
               >
                 <div className="flex w-full items-start justify-between gap-2">

@@ -93,7 +93,7 @@ export function TopBar() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-emerald-900/10 bg-[#EFF7F2]/96 shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.5)] transition-colors duration-200 dark:border-white/10 dark:bg-[#0B151E]/96 dark:shadow-none">
+      <header className="sticky top-0 z-30 border-b border-emerald-900/10 bg-[#F5F6F1]/96 shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.5)] transition-colors duration-200 dark:border-white/10 dark:bg-[#080D0A]/96 dark:shadow-none">
         {/* Compact Native Mobile Top App Bar (< md, sticky h-14) */}
         <div className="flex h-14 items-center justify-between gap-2 px-3 md:hidden">
           <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -109,14 +109,14 @@ export function TopBar() {
             <button
               type="button"
               onClick={() => setLocationSheetOpen(true)}
-              className="flex h-9 min-w-0 flex-1 max-w-[205px] items-center gap-1.5 rounded-full border border-emerald-950/12 bg-emerald-50/80 px-2.5 text-left text-xs font-semibold text-slate-800 transition-colors active:scale-[0.98] dark:border-white/12 dark:bg-[#1A2430] dark:text-slate-100"
+              className="flex h-9 min-w-0 flex-1 max-w-[205px] items-center gap-1.5 rounded-full border border-stone-200/90 bg-[#ECEFE7] px-2.5 text-left text-xs font-semibold text-[#142119] transition-colors active:scale-[0.98] dark:border-emerald-200/[0.12] dark:bg-[#17231C] dark:text-[#F2F7F4]"
             >
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#15803D] dark:text-[#22C55E]" />
               <span className="min-w-0 flex-1 truncate font-semibold">
                 {location.city || currentCityLabel}
               </span>
-              <span className="shrink-0 text-slate-400">·</span>
-              <span className="shrink-0 font-extrabold text-[#064E3B] dark:text-emerald-300">
+              <span className="shrink-0 text-[#718479]">·</span>
+              <span className="shrink-0 font-extrabold text-[#15803D] dark:text-[#F59E0B]">
                 {weather ? `${Math.round(weather.currentTemp)}°C` : "--"}
               </span>
               <ChevronDown className="h-3 w-3 shrink-0 opacity-60" />
@@ -132,7 +132,7 @@ export function TopBar() {
               aria-label={
                 theme === "dark" ? t.common.switchToLight : t.common.switchToDark
               }
-              className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-emerald-950/12 bg-white text-slate-700 active:scale-95 dark:border-white/12 dark:bg-[#1A2430] dark:text-amber-300"
+              className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-emerald-950/12 bg-white text-slate-700 active:scale-95 dark:border-white/12 dark:bg-[#17231C] dark:text-amber-300"
             >
               <Sun
                 className={`absolute h-4 w-4 transition-[transform,opacity] duration-200 ${
@@ -273,7 +273,7 @@ export function TopBar() {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full rounded-t-[28px] border-t border-emerald-950/15 bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-slate-900 shadow-2xl dark:border-white/[0.14] dark:bg-[#111820] dark:text-slate-50"
+              className="w-full rounded-t-[28px] border-t border-emerald-950/15 bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-slate-900 shadow-2xl dark:border-white/[0.14] dark:bg-[#101813] dark:text-slate-50"
             >
               <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-300 dark:bg-slate-700" />
               <div className="flex items-center justify-between gap-2">
@@ -334,7 +334,7 @@ export function TopBar() {
                 </button>
 
                 {weather && (
-                  <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs dark:border-white/[0.1] dark:bg-[#1A2430]">
+                  <div className="flex items-center justify-between rounded-2xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs dark:border-white/[0.1] dark:bg-[#17231C]">
                     <span className="inline-flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200">
                       <CloudRain className="h-4 w-4 text-sky-500" />
                       {weather.condition}
@@ -365,7 +365,7 @@ export function TopBar() {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full rounded-t-[28px] border-t border-emerald-950/15 bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-slate-900 shadow-2xl dark:border-white/[0.14] dark:bg-[#111820] dark:text-slate-50"
+              className="w-full rounded-t-[28px] border-t border-emerald-950/15 bg-white p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-slate-900 shadow-2xl dark:border-white/[0.14] dark:bg-[#101813] dark:text-slate-50"
             >
               <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-300 dark:bg-slate-700" />
               <div className="flex items-center justify-between gap-2">
@@ -396,7 +396,7 @@ export function TopBar() {
                 </button>
               </div>
 
-              <div className="mt-4 flex items-center justify-between rounded-2xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs dark:border-white/[0.12] dark:bg-[#1A2430]">
+              <div className="mt-4 flex items-center justify-between rounded-2xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs dark:border-white/[0.12] dark:bg-[#17231C]">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300">
                   <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   {t("auth.activeForLabel", { duration: activeDuration })}
@@ -407,7 +407,7 @@ export function TopBar() {
                 </span>
               </div>
 
-              <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 dark:border-white/[0.12] dark:bg-[#1A2430]">
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 dark:border-white/[0.12] dark:bg-[#17231C]">
                 <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
                   {t.nav.quickPreferencesLabel}
                 </span>
@@ -421,7 +421,7 @@ export function TopBar() {
                     setAccountSheetOpen(false);
                     setActiveTab("history");
                   }}
-                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-100"
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-100"
                 >
                   <User className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   <span>{t.nav.history}</span>

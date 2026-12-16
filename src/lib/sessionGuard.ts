@@ -7,6 +7,7 @@ import {
   LOGIN_AT_COOKIE,
   REMEMBER_COOKIE,
   SESSION_META_COOKIE,
+  SESSION_MODE_COOKIE,
   SESSION_VER_COOKIE,
 } from "@/lib/session-activity";
 
@@ -45,6 +46,7 @@ export function isAuthCookieName(name: string): boolean {
     name === LOGIN_AT_COOKIE ||
     name === REMEMBER_COOKIE ||
     name === BROWSER_SESSION_COOKIE ||
+    name === SESSION_MODE_COOKIE ||
     name === SESSION_META_COOKIE
   );
 }
@@ -55,6 +57,7 @@ const KNOWN_SESSION_COOKIES = [
   LOGIN_AT_COOKIE,
   REMEMBER_COOKIE,
   BROWSER_SESSION_COOKIE,
+  SESSION_MODE_COOKIE,
   SESSION_META_COOKIE,
 ];
 

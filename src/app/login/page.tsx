@@ -24,6 +24,8 @@ import {
   detectDeviceSummary,
   LOCAL_LOGOUT_TS_KEY,
   LOGOUT_BROADCAST_KEY,
+  REMEMBER_STORAGE_KEY,
+  TAB_ALIVE_STORAGE_KEY,
   writeFreshLoginUserCache,
   writeLoginAtTimestamp,
   writeSessionActivityToBrowser,
@@ -197,12 +199,18 @@ function LoginForm() {
         );
       }
 
-      if (deviceId) {
-        try {
-          sessionStorage.setItem(ACTIVE_TAB_SESSION_KEY, deviceId);
-        } catch {
-          // Ignore sessionStorage restrictions
+      try {
+        sessionStorage.setItem(TAB_ALIVE_STORAGE_KEY, "1");
+        if (rememberMe) {
+          localStorage.setItem(REMEMBER_STORAGE_KEY, "1");
+        } else {
+          localStorage.removeItem(REMEMBER_STORAGE_KEY);
         }
+        if (deviceId) {
+          sessionStorage.setItem(ACTIVE_TAB_SESSION_KEY, deviceId);
+        }
+      } catch {
+        // Ignore storage restrictions
       }
 
       syncChatLanguageToLoginLanguage(language);
@@ -341,7 +349,7 @@ function LoginForm() {
           </div>
         </div>
 
-        <div className="flex min-h-[44px] items-center justify-between gap-3 rounded-2xl border border-emerald-950/10 bg-slate-50/80 px-3.5 py-2 dark:border-white/[0.1] dark:bg-[#1A2430]/75">
+        <div className="flex min-h-[44px] items-center justify-between gap-3 rounded-2xl border border-emerald-950/10 bg-slate-50/80 px-3.5 py-2 dark:border-white/[0.1] dark:bg-[#17231C]/75">
           <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
             {t.auth.keepSignedIn}
           </span>
@@ -406,7 +414,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[100dvh] items-center justify-center bg-[#EAF3ED] dark:bg-[#070B0E]">
+        <div className="flex min-h-[100dvh] items-center justify-center bg-[#F5F6F1] dark:bg-[#080D0A]">
           <Loader2 className="h-6 w-6 animate-spin text-[#064E3B] dark:text-emerald-300" />
         </div>
       }

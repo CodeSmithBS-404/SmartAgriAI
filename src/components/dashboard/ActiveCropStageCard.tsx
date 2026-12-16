@@ -188,7 +188,7 @@ export const ActiveCropStageCard = React.memo(function ActiveCropStageCard() {
                 </span>
               </div>
 
-              <p className="mt-2 line-clamp-2 rounded-xl border border-emerald-950/10 bg-white/80 px-2.5 py-1.5 text-[11px] leading-snug text-slate-700 dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200">
+              <p className="mt-2 line-clamp-2 rounded-xl border border-emerald-950/10 bg-white/80 px-2.5 py-1.5 text-[11px] leading-snug text-slate-700 dark:border-white/[0.15] dark:bg-[#17231C] dark:text-slate-200">
                 <strong className="font-bold text-[#064E3B] dark:text-emerald-300">
                   {t.cropStage.nextActionLabel}:
                 </strong>{" "}
@@ -239,7 +239,7 @@ export const ActiveCropStageCard = React.memo(function ActiveCropStageCard() {
                   transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                   onClick={(e) => e.stopPropagation()}
                   onSubmit={handleSave}
-                  className="w-full max-w-lg rounded-t-3xl border border-emerald-950/15 bg-white/98 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.85),0_24px_60px_rgba(15,23,42,0.28)] dark:border-white/[0.15] dark:bg-[#111820]/98 dark:shadow-[0_24px_60px_rgba(0,0,0,0.75)] sm:rounded-2xl"
+                  className="w-full max-w-lg rounded-t-3xl border border-emerald-950/15 bg-white/98 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.85),0_24px_60px_rgba(15,23,42,0.28)] dark:border-white/[0.15] dark:bg-[#101813]/98 dark:shadow-[0_24px_60px_rgba(0,0,0,0.75)] sm:rounded-2xl"
                 >
               {/* Mobile drag handle */}
               <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-300 dark:bg-slate-700 md:hidden" />

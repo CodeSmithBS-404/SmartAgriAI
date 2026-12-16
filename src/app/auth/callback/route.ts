@@ -4,6 +4,7 @@ import {
   EXTENDED_MAX_AGE_MS,
   LOGIN_AT_COOKIE,
   REMEMBER_COOKIE,
+  SESSION_MODE_COOKIE,
   SESSION_VER_COOKIE,
 } from "@/lib/session-activity";
 import { getUserSessionVersion, isRequestHttps } from "@/lib/sessionGuard";
@@ -46,6 +47,13 @@ export async function GET(request: NextRequest) {
         secure: isHttps,
       });
       response.cookies.set(REMEMBER_COOKIE, "1", {
+        path: "/",
+        httpOnly: false,
+        sameSite: "lax",
+        maxAge: maxAgeSec,
+        secure: isHttps,
+      });
+      response.cookies.set(SESSION_MODE_COOKIE, "remember", {
         path: "/",
         httpOnly: false,
         sameSite: "lax",

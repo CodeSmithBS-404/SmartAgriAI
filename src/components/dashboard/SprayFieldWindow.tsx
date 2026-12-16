@@ -201,7 +201,7 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
         </div>
 
         <div className="flex max-w-full flex-wrap items-center gap-2">
-          <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-emerald-950/12 bg-white/85 px-3 py-1 text-xs font-bold text-slate-700 dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-200">
+          <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-emerald-950/12 bg-white/85 px-3 py-1 text-xs font-bold text-slate-700 dark:border-white/[0.15] dark:bg-[#17231C] dark:text-slate-200">
             <Clock className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span className="text-slate-600 dark:text-slate-300">
               {t.sprayWindow.nextBestWindow}:
@@ -476,7 +476,7 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
                   className={`flex min-h-[144px] w-[156px] shrink-0 snap-start flex-col justify-between rounded-2xl border p-3.5 text-left transition-[transform,colors,border-color] duration-200 ease-out sm:w-[172px] ${
                     isSelected
                       ? "border-emerald-400 bg-emerald-500/15 shadow-[inset_0_0_0_1.5px_rgba(52,211,153,0.65)] dark:bg-emerald-500/20"
-                      : "border-emerald-950/10 bg-white/90 hover:-translate-y-0.5 hover:border-emerald-400/50 dark:border-white/[0.14] dark:bg-[#111820] dark:hover:border-emerald-400/40"
+                      : "border-emerald-950/10 bg-white/90 hover:-translate-y-0.5 hover:border-emerald-400/50 dark:border-white/[0.14] dark:bg-[#101813] dark:hover:border-emerald-400/40"
                   }`}
                 >
                   <div className="flex w-full items-center justify-between gap-1.5">
@@ -522,7 +522,7 @@ export const SprayFieldWindow = memo(function SprayFieldWindow() {
 
           {/* Separated Selected Slot Telemetry Summary Panel */}
           {activeSlot && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-emerald-950/10 bg-white/90 p-3.5 text-xs dark:border-white/[0.14] dark:bg-[#111820]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-emerald-950/10 bg-white/90 p-3.5 text-xs dark:border-white/[0.14] dark:bg-[#101813]">
               <div className="flex flex-wrap items-center gap-3 font-bold text-slate-700 dark:text-slate-200">
                 <span className="inline-flex items-center gap-1">
                   <Thermometer className="h-3.5 w-3.5 text-amber-500" />

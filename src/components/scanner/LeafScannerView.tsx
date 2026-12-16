@@ -1085,7 +1085,7 @@ export function LeafScannerView() {
         {/* Main Studio Workspace */}
         <section
           ref={reportSectionRef}
-          className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/95 shadow-lg dark:border-white/[0.12] dark:bg-[#111820]/95"
+          className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] border border-slate-200/80 bg-white/95 shadow-lg dark:border-white/[0.12] dark:bg-[#101813]/95"
         >
           {/* Minimal Studio Header Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/80 px-4 py-3 dark:border-white/[0.1] sm:px-5">
@@ -1095,7 +1095,7 @@ export function LeafScannerView() {
                 onClick={() => setMobileRailOpen(true)}
                 aria-label={t.scanner.showScanSidebar}
                 title={t.scanner.showScanSidebar}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/12 dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-slate-800 lg:hidden"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/12 dark:bg-[#17231C] dark:text-slate-200 dark:hover:bg-slate-800 lg:hidden"
               >
                 <PanelLeftOpen className="h-4 w-4" />
               </button>
@@ -1106,7 +1106,7 @@ export function LeafScannerView() {
                   onClick={() => setSidebarOpen(true)}
                   aria-label={t.scanner.showScanSidebar}
                   title={t.scanner.showScanSidebar}
-                  className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/12 dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-slate-800 lg:inline-flex"
+                  className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/12 dark:bg-[#17231C] dark:text-slate-200 dark:hover:bg-slate-800 lg:inline-flex"
                 >
                   <PanelLeftOpen className="h-4 w-4" />
                 </button>
@@ -1123,7 +1123,7 @@ export function LeafScannerView() {
                         ? "bg-emerald-500/12 text-emerald-800 ring-emerald-500/25 dark:text-emerald-300"
                         : storageSyncStatus === "syncing"
                           ? "bg-amber-500/12 text-amber-800 ring-amber-500/25 dark:text-amber-300"
-                          : "bg-slate-100 text-slate-700 ring-slate-300/70 dark:bg-[#1A2430] dark:text-slate-300 dark:ring-white/15"
+                          : "bg-slate-100 text-slate-700 ring-slate-300/70 dark:bg-[#17231C] dark:text-slate-300 dark:ring-white/15"
                     }`}
                   >
                     {storageSyncStatus === "synced" ? (
@@ -1166,7 +1166,7 @@ export function LeafScannerView() {
                 onClick={() => void refreshScans(true)}
                 aria-label={t.common.refresh}
                 title={t.common.refresh}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-50/90 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/12 dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-slate-800"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-50/90 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/12 dark:bg-[#17231C] dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${scansLoading ? "animate-spin" : ""}`}
@@ -1197,7 +1197,7 @@ export function LeafScannerView() {
             )}
 
             {savedScans.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-950/10 bg-emerald-50/65 px-3.5 py-2.5 dark:border-white/[0.1] dark:bg-[#182633]/80">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-emerald-950/10 bg-emerald-50/65 px-3.5 py-2.5 dark:border-white/[0.1] dark:bg-[#17231C]/80">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span
                     className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
@@ -1250,7 +1250,7 @@ export function LeafScannerView() {
                   <button
                     type="button"
                     onClick={() => setCompareModalOpen(true)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-600/25 bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#064E3B] shadow-xs transition-colors hover:bg-emerald-50 dark:border-white/15 dark:bg-[#111820] dark:text-emerald-300"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-600/25 bg-white px-3 py-1.5 text-[11px] font-extrabold text-[#064E3B] shadow-xs transition-colors hover:bg-emerald-50 dark:border-white/15 dark:bg-[#101813] dark:text-emerald-300"
                   >
                     <GitCompare className="h-3.5 w-3.5" />
                     <span>{t.scanner.compareBeforeAfter}</span>
@@ -1278,7 +1278,7 @@ export function LeafScannerView() {
                     className={`rounded-3xl border-2 border-dashed p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.6),0_10px_28px_-10px_rgba(15,45,35,0.08)] transition-[transform,colors,border-color] duration-200 ease-out ${
                       isDragging
                         ? "scale-[1.01] border-[#10B981] bg-emerald-50/90 shadow-md dark:bg-emerald-950/60"
-                        : "border-emerald-900/20 bg-slate-50/75 dark:border-white/[0.14] dark:bg-[#1A2430]/75"
+                        : "border-emerald-900/20 bg-slate-50/75 dark:border-white/[0.14] dark:bg-[#17231C]/75"
                     }`}
                   >
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -1303,7 +1303,7 @@ export function LeafScannerView() {
                           fileInputRef.current?.click();
                         }
                       }}
-                      className={`relative overflow-hidden rounded-2xl border border-emerald-900/10 bg-[#FAFBF7] dark:border-emerald-400/15 dark:bg-[#0D1512] ${
+                      className={`relative overflow-hidden rounded-2xl border border-emerald-900/10 bg-[#ECEFE7] dark:border-emerald-400/15 dark:bg-[#0D1512] ${
                         !previewUrl ? "cursor-pointer transition-colors hover:bg-emerald-50/60 dark:hover:bg-emerald-950/35" : ""
                       }`}
                     >
@@ -1554,7 +1554,7 @@ export function LeafScannerView() {
                     </div>
 
                     {/* Interactive Crop Hint & Affected Part Quick Chips (Flex-Wrap, Zero Clipping) */}
-                    <div className="mt-3.5 space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-3 dark:border-white/10 dark:bg-[#182633]">
+                    <div className="mt-3.5 space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/90 p-3 dark:border-white/10 dark:bg-[#17231C]">
                       <div>
                         <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                           {t.scanner.cropHintLabel}
@@ -1645,7 +1645,7 @@ export function LeafScannerView() {
                   </div>
 
                   {/* Sample Leaf Inputs */}
-                  <div className="rounded-3xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-white/[0.12] dark:bg-[#1A2430]">
+                  <div className="rounded-3xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-white/[0.12] dark:bg-[#17231C]">
                     <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
                       <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
                       {t.scanner.sampleLeavesTitle}
@@ -1677,7 +1677,7 @@ export function LeafScannerView() {
                             className={`flex items-center gap-3 rounded-xl p-2.5 text-left ring-1 transition-[transform,colors] duration-200 ${
                               isSelected
                                 ? "bg-emerald-50/90 ring-[#064E3B] shadow-xs dark:bg-emerald-950/60 dark:ring-emerald-500"
-                                : "bg-white/90 ring-emerald-900/10 hover:bg-white hover:ring-[#10B981] dark:bg-[#111820] dark:ring-white/[0.12] dark:hover:bg-[#192822]"
+                                : "bg-white/90 ring-emerald-900/10 hover:bg-white hover:ring-[#10B981] dark:bg-[#101813] dark:ring-white/[0.12] dark:hover:bg-[#192822]"
                             }`}
                           >
                             <img
@@ -1742,7 +1742,7 @@ export function LeafScannerView() {
                         <button
                           type="button"
                           onClick={handleTryAnotherPhoto}
-                          className="inline-flex min-h-[42px] min-w-0 items-center gap-1.5 overflow-hidden rounded-full border border-rose-300 bg-white px-4 py-2 text-xs font-bold text-rose-900 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-[#111820] dark:text-rose-200"
+                          className="inline-flex min-h-[42px] min-w-0 items-center gap-1.5 overflow-hidden rounded-full border border-rose-300 bg-white px-4 py-2 text-xs font-bold text-rose-900 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-[#101813] dark:text-rose-200"
                         >
                           <ImagePlus className="h-4 w-4 shrink-0" />
                           <span className="min-w-0 truncate">{t.scanner.tryAnotherPhoto}</span>
@@ -1761,7 +1761,7 @@ export function LeafScannerView() {
                       }}
                     />
                   ) : (
-                    <div className="relative flex h-full min-h-[340px] flex-col items-center justify-center overflow-hidden rounded-3xl border border-dashed border-emerald-900/15 bg-slate-50/75 p-6 text-center dark:border-white/[0.14] dark:bg-[#1A2430]/75">
+                    <div className="relative flex h-full min-h-[340px] flex-col items-center justify-center overflow-hidden rounded-3xl border border-dashed border-emerald-900/15 bg-slate-50/75 p-6 text-center dark:border-white/[0.14] dark:bg-[#17231C]/75">
                       <LeafSproutFlourish className="absolute -bottom-3 -right-3 h-32 w-32 text-emerald-700 opacity-10 dark:text-emerald-400 dark:opacity-10" />
                       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/12 text-[#064E3B] dark:bg-emerald-500/20 dark:text-emerald-300">
                         <ScanLine className="h-7 w-7 text-[#10B981]" />
@@ -1793,7 +1793,7 @@ export function LeafScannerView() {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-t-[28px] border border-slate-200/80 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-white/15 dark:bg-[#111820] sm:rounded-3xl"
+              className="w-full max-w-md rounded-t-[28px] border border-slate-200/80 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-white/15 dark:bg-[#101813] sm:rounded-3xl"
             >
               <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-300 dark:bg-slate-700 sm:hidden" />
               <div className="flex items-start justify-between gap-3">
@@ -1811,13 +1811,13 @@ export function LeafScannerView() {
                   type="button"
                   onClick={() => setShareScanTarget(null)}
                   aria-label={t.scanner.cancelCameraBtn}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#1A2430] dark:text-slate-200"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#17231C] dark:text-slate-200"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="mt-4 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-2xl border border-slate-200/80 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-200">
+              <div className="mt-4 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-2xl border border-slate-200/80 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700 dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-200">
                 {buildShareText(shareScanTarget)}
               </div>
 
@@ -1825,7 +1825,7 @@ export function LeafScannerView() {
                 <button
                   type="button"
                   onClick={() => void handleCopyShareSummary(shareScanTarget)}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-200 dark:border-white/15 dark:bg-[#1A2430] dark:text-slate-100 dark:hover:bg-slate-800"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-200 dark:border-white/15 dark:bg-[#17231C] dark:text-slate-100 dark:hover:bg-slate-800"
                 >
                   {copiedShare ? (
                     <Check className="h-4 w-4 text-emerald-500" />
@@ -1854,7 +1854,7 @@ export function LeafScannerView() {
                 <button
                   type="button"
                   onClick={() => void handleNativeShareScan(shareScanTarget)}
-                  className="mt-2 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-white/15 dark:bg-[#1A2430] dark:text-slate-100 dark:hover:bg-slate-800"
+                  className="mt-2 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-800 hover:bg-slate-100 dark:border-white/15 dark:bg-[#17231C] dark:text-slate-100 dark:hover:bg-slate-800"
                 >
                   <Globe className="h-4 w-4 text-sky-600 dark:text-sky-400" />
                   <span>{t.chat.nativeShare}</span>
@@ -1880,7 +1880,7 @@ export function LeafScannerView() {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="animate-glass-modal w-full max-w-2xl rounded-t-[28px] border border-slate-200/80 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-white/15 dark:bg-[#111820] sm:rounded-3xl"
+              className="animate-glass-modal w-full max-w-2xl rounded-t-[28px] border border-slate-200/80 bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl dark:border-white/15 dark:bg-[#101813] sm:rounded-3xl"
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900 dark:text-slate-50">
@@ -1891,7 +1891,7 @@ export function LeafScannerView() {
                   type="button"
                   onClick={() => setCompareModalOpen(false)}
                   aria-label={t.common.dismiss}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#1A2430] dark:text-slate-200"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#17231C] dark:text-slate-200"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1915,7 +1915,7 @@ export function LeafScannerView() {
                     className={`overflow-hidden rounded-2xl border p-3 ${
                       highlight
                         ? "border-emerald-500/45 bg-emerald-500/10 dark:bg-emerald-500/15"
-                        : "border-slate-200/80 bg-slate-50 dark:border-white/[0.12] dark:bg-[#1A2430]"
+                        : "border-slate-200/80 bg-slate-50 dark:border-white/[0.12] dark:bg-[#17231C]"
                     }`}
                   >
                     <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">

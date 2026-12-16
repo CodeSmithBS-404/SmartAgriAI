@@ -434,7 +434,7 @@ export const PestRadarAndTasks = memo(function PestRadarAndTasks() {
                     className={`group flex items-start justify-between gap-2 rounded-xl border p-2.5 transition-colors ${
                       checked
                         ? "border-emerald-500/25 bg-emerald-500/10 dark:bg-emerald-500/15"
-                        : "border-emerald-950/10 bg-white/90 hover:border-emerald-500/30 dark:border-white/[0.14] dark:bg-[#111820]"
+                        : "border-emerald-950/10 bg-white/90 hover:border-emerald-500/30 dark:border-white/[0.14] dark:bg-[#101813]"
                     }`}
                   >
                     <button
@@ -486,7 +486,7 @@ export const PestRadarAndTasks = memo(function PestRadarAndTasks() {
               value={newTaskInput}
               onChange={(e) => setNewTaskInput(e.target.value)}
               placeholder={t.pestRadar.addTaskPlaceholder}
-              className="min-h-[42px] min-w-0 flex-1 rounded-full border border-emerald-950/15 bg-white px-4 text-base text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none dark:border-white/[0.15] dark:bg-[#111820] dark:text-slate-100 dark:placeholder:text-slate-400 sm:text-xs"
+              className="min-h-[42px] min-w-0 flex-1 rounded-full border border-emerald-950/15 bg-white px-4 text-base text-slate-900 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none dark:border-white/[0.15] dark:bg-[#101813] dark:text-slate-100 dark:placeholder:text-slate-400 sm:text-xs"
             />
             <button
               type="submit"

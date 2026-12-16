@@ -317,7 +317,7 @@ function ProfileEditorForm({
   return (
     <form
       onSubmit={handleSaveProfile}
-      className="mt-5 space-y-4 rounded-2xl border border-emerald-950/10 bg-white/85 p-4 shadow-xs dark:border-white/[0.12] dark:bg-[#111C26]/90 sm:p-5"
+      className="mt-5 space-y-4 rounded-2xl border border-emerald-950/10 bg-white/85 p-4 shadow-xs dark:border-white/[0.12] dark:bg-[#101813]/90 sm:p-5"
     >
       <div className="flex items-center justify-between gap-2 border-b border-slate-200/70 pb-3 dark:border-white/[0.08]">
         <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#064E3B] dark:text-emerald-300 sm:text-base">
@@ -462,7 +462,7 @@ function ProfileEditorForm({
                 soilType: e.target.value as SoilType,
               }))
             }
-            className="mt-1 min-h-[42px] w-full rounded-xl border border-emerald-950/15 bg-white px-3 py-2 text-base font-semibold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#182633] dark:text-slate-100 dark:focus:border-[#10B981] sm:text-sm"
+            className="mt-1 min-h-[42px] w-full rounded-xl border border-emerald-950/15 bg-white px-3 py-2 text-base font-semibold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#17231C] dark:text-slate-100 dark:focus:border-[#10B981] sm:text-sm"
           >
             {SOIL_TYPES.map((st) => {
               const soilLabel =
@@ -479,7 +479,7 @@ function ProfileEditorForm({
                 <option
                   key={st}
                   value={st}
-                  className="bg-white text-slate-900 dark:bg-[#182633] dark:text-slate-100"
+                  className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100"
                 >
                   {soilLabel}
                 </option>
@@ -532,23 +532,23 @@ function ProfileEditorForm({
                 preferredLanguage: e.target.value as Language,
               }))
             }
-            className="mt-1 min-h-[42px] w-full rounded-xl border border-emerald-950/15 bg-white px-3 py-2 text-base font-semibold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#182633] dark:text-slate-100 dark:focus:border-[#10B981] sm:text-sm"
+            className="mt-1 min-h-[42px] w-full rounded-xl border border-emerald-950/15 bg-white px-3 py-2 text-base font-semibold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#17231C] dark:text-slate-100 dark:focus:border-[#10B981] sm:text-sm"
           >
             <option
               value="en"
-              className="bg-white text-slate-900 dark:bg-[#182633] dark:text-slate-100"
+              className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100"
             >
               {t.history.langEn}
             </option>
             <option
               value="hi"
-              className="bg-white text-slate-900 dark:bg-[#182633] dark:text-slate-100"
+              className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100"
             >
               {t.history.langHi}
             </option>
             <option
               value="bn"
-              className="bg-white text-slate-900 dark:bg-[#182633] dark:text-slate-100"
+              className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100"
             >
               {t.history.langBn}
             </option>
@@ -560,7 +560,7 @@ function ProfileEditorForm({
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex min-h-[40px] min-w-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-[#182633] dark:text-slate-200 dark:hover:bg-white/10"
+          className="inline-flex min-h-[40px] min-w-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-[#17231C] dark:text-slate-200 dark:hover:bg-white/10"
         >
           <span className="min-w-0 truncate">{hub.cancelBtn}</span>
         </button>
@@ -813,7 +813,7 @@ export function HistoryProfileView() {
                   email={authUser?.email}
                   avatarUrl={avatarUrl}
                   size="xl"
-                  className="ring-4 ring-white/80 dark:ring-[#111C26]"
+                  className="ring-4 ring-white/80 dark:ring-[#101813]"
                 />
                 {avatarBusy && (
                   <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-[2px]">
@@ -826,7 +826,7 @@ export function HistoryProfileView() {
                   onClick={() => avatarInputRef.current?.click()}
                   title={avatarUrl ? hub.changePhotoBtn : hub.uploadPhotoBtn}
                   aria-label={avatarUrl ? hub.changePhotoBtn : hub.uploadPhotoBtn}
-                  className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border border-white bg-[#064E3B] text-white shadow-md transition-transform hover:scale-105 active:scale-95 disabled:opacity-60 dark:border-[#111C26] dark:bg-emerald-500"
+                  className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border border-white bg-[#064E3B] text-white shadow-md transition-transform hover:scale-105 active:scale-95 disabled:opacity-60 dark:border-[#101813] dark:bg-emerald-500"
                 >
                   {avatarBusy ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -869,12 +869,12 @@ export function HistoryProfileView() {
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-950/10 bg-white/85 px-2.5 py-1 text-[11px] font-bold text-[#064E3B] dark:border-white/12 dark:bg-[#182633] dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-950/10 bg-white/85 px-2.5 py-1 text-[11px] font-bold text-[#064E3B] dark:border-white/12 dark:bg-[#17231C] dark:text-emerald-300">
                   <Calendar className="h-3 w-3 text-[#10B981]" />
                   {memberSinceText}
                 </span>
 
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-950/10 bg-white/85 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:border-white/12 dark:bg-[#182633] dark:text-slate-200">
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-950/10 bg-white/85 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:border-white/12 dark:bg-[#17231C] dark:text-slate-200">
                   <MapPin className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                   <span className="max-w-[180px] truncate">{locationLabel}</span>
                 </span>
@@ -890,7 +890,7 @@ export function HistoryProfileView() {
                       ? "bg-emerald-500/15 text-[#064E3B] dark:text-emerald-300"
                       : storageSyncStatus === "syncing"
                         ? "bg-amber-500/15 text-amber-900 dark:text-amber-300"
-                        : "bg-slate-200/80 text-slate-700 dark:bg-[#182633] dark:text-slate-200"
+                        : "bg-slate-200/80 text-slate-700 dark:bg-[#17231C] dark:text-slate-200"
                   }`}
                 >
                   {storageSyncStatus === "synced" ? (
@@ -913,7 +913,7 @@ export function HistoryProfileView() {
                   type="button"
                   disabled={avatarBusy}
                   onClick={() => avatarInputRef.current?.click()}
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-3 py-1 text-[11px] font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 disabled:opacity-50 dark:border-white/15 dark:bg-[#182633] dark:text-emerald-300 dark:hover:bg-white/10"
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-3 py-1 text-[11px] font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 disabled:opacity-50 dark:border-white/15 dark:bg-[#17231C] dark:text-emerald-300 dark:hover:bg-white/10"
                 >
                   <Camera className="h-3 w-3" />
                   <span>{avatarUrl ? hub.changePhotoBtn : hub.uploadPhotoBtn}</span>
@@ -947,7 +947,7 @@ export function HistoryProfileView() {
                 void refreshKhata(true);
               }}
               aria-label={t.history.refreshSyncBtn}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-emerald-50 disabled:opacity-50 dark:border-white/15 dark:bg-[#182633] dark:text-slate-200 dark:hover:bg-white/10"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:bg-emerald-50 disabled:opacity-50 dark:border-white/15 dark:bg-[#17231C] dark:text-slate-200 dark:hover:bg-white/10"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${isSyncingAny ? "animate-spin" : ""}`}
@@ -1098,7 +1098,7 @@ export function HistoryProfileView() {
         {/* 3. Unified Searchable Activity History Hub */}
         <section className="agri-glass-card min-w-0 rounded-3xl p-4 sm:p-5 lg:col-span-8">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-2xl bg-slate-100/90 p-1 dark:bg-[#182633]">
+            <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-2xl bg-slate-100/90 p-1 dark:bg-[#17231C]">
               {(
                 [
                   {
@@ -1134,7 +1134,7 @@ export function HistoryProfileView() {
                     onClick={() => setActivityTab(tab.id)}
                     className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
                       active
-                        ? "bg-white text-[#064E3B] shadow-xs dark:bg-[#111C26] dark:text-emerald-300"
+                        ? "bg-white text-[#064E3B] shadow-xs dark:bg-[#101813] dark:text-emerald-300"
                         : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                     }`}
                   >
@@ -1197,7 +1197,7 @@ export function HistoryProfileView() {
               />
             </div>
           ) : unifiedItems.length === 0 ? (
-            <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed border-emerald-950/15 bg-white/60 px-5 py-10 text-center dark:border-white/[0.14] dark:bg-[#182633]/60">
+            <div className="mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed border-emerald-950/15 bg-white/60 px-5 py-10 text-center dark:border-white/[0.14] dark:bg-[#17231C]/60">
               <History className="h-8 w-8 text-emerald-600/75 dark:text-emerald-400/75" />
               <p className="mt-2.5 text-sm font-bold text-slate-800 dark:text-slate-100">
                 {searchQuery.trim() ? hub.noMatchesMsg : hub.noActivityMsg}
@@ -1214,7 +1214,7 @@ export function HistoryProfileView() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("scanner")}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-950/15 bg-white px-3.5 py-1.5 text-xs font-bold text-[#064E3B] dark:border-white/15 dark:bg-[#111C26] dark:text-emerald-300"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-950/15 bg-white px-3.5 py-1.5 text-xs font-bold text-[#064E3B] dark:border-white/15 dark:bg-[#101813] dark:text-emerald-300"
                 >
                   <Leaf className="h-3.5 w-3.5" />
                   {hub.scanLeafCta}
@@ -1222,7 +1222,7 @@ export function HistoryProfileView() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("khata")}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-950/15 bg-white px-3.5 py-1.5 text-xs font-bold text-amber-800 dark:border-white/15 dark:bg-[#111C26] dark:text-amber-300"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-950/15 bg-white px-3.5 py-1.5 text-xs font-bold text-amber-800 dark:border-white/15 dark:bg-[#101813] dark:text-amber-300"
                 >
                   <IndianRupee className="h-3.5 w-3.5" />
                   {hub.logEntryCta}
@@ -1243,10 +1243,10 @@ export function HistoryProfileView() {
                   return (
                     <div
                       key={item.id}
-                      className="flex flex-col gap-3 rounded-2xl border border-emerald-950/10 bg-white/85 p-3 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_78px] hover:border-emerald-500/35 dark:border-white/[0.12] dark:bg-[#182633] sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-3 rounded-2xl border border-emerald-950/10 bg-white/85 p-3 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_78px] hover:border-emerald-500/35 dark:border-white/[0.12] dark:bg-[#17231C] sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-emerald-950/10 bg-slate-100 dark:border-white/12 dark:bg-[#111C26]">
+                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-emerald-950/10 bg-slate-100 dark:border-white/12 dark:bg-[#101813]">
                           {thumbSrc ? (
                             <img
                               src={thumbSrc}
@@ -1311,7 +1311,7 @@ export function HistoryProfileView() {
                             setInspectedScan(scan);
                             setActiveTab("scanner");
                           }}
-                          className="inline-flex items-center gap-1 rounded-xl border border-emerald-950/15 bg-white px-2.5 py-1.5 text-xs font-bold text-[#064E3B] hover:bg-emerald-50 dark:border-emerald-500/35 dark:bg-[#111C26] dark:text-emerald-300 dark:hover:bg-white/10"
+                          className="inline-flex items-center gap-1 rounded-xl border border-emerald-950/15 bg-white px-2.5 py-1.5 text-xs font-bold text-[#064E3B] hover:bg-emerald-50 dark:border-emerald-500/35 dark:bg-[#101813] dark:text-emerald-300 dark:hover:bg-white/10"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           {t.history.viewDetails}
@@ -1335,7 +1335,7 @@ export function HistoryProfileView() {
                   return (
                     <div
                       key={item.id}
-                      className="flex flex-col gap-3 rounded-2xl border border-emerald-950/10 bg-white/85 p-3 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_78px] hover:border-teal-500/35 dark:border-white/[0.12] dark:bg-[#182633] sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-3 rounded-2xl border border-emerald-950/10 bg-white/85 p-3 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_78px] hover:border-teal-500/35 dark:border-white/[0.12] dark:bg-[#17231C] sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-teal-500/20 bg-teal-500/12 text-teal-700 dark:text-teal-300">
@@ -1387,7 +1387,7 @@ export function HistoryProfileView() {
                             loadChatSession(session.id);
                             setActiveTab("chat");
                           }}
-                          className="inline-flex items-center gap-1 rounded-xl border border-emerald-950/15 bg-white px-2.5 py-1.5 text-xs font-bold text-[#064E3B] hover:bg-emerald-50 dark:border-emerald-500/35 dark:bg-[#111C26] dark:text-emerald-300 dark:hover:bg-white/10"
+                          className="inline-flex items-center gap-1 rounded-xl border border-emerald-950/15 bg-white px-2.5 py-1.5 text-xs font-bold text-[#064E3B] hover:bg-emerald-50 dark:border-emerald-500/35 dark:bg-[#101813] dark:text-emerald-300 dark:hover:bg-white/10"
                         >
                           <History className="h-3.5 w-3.5" />
                           {t.history.openChatBtn}
@@ -1412,7 +1412,7 @@ export function HistoryProfileView() {
                   return (
                     <div
                       key={item.id}
-                      className="flex flex-col gap-3 rounded-2xl border border-emerald-950/10 bg-white/85 p-3 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_78px] hover:border-amber-500/35 dark:border-white/[0.12] dark:bg-[#182633] sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-3 rounded-2xl border border-emerald-950/10 bg-white/85 p-3 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_78px] hover:border-amber-500/35 dark:border-white/[0.12] dark:bg-[#17231C] sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <div
@@ -1471,7 +1471,7 @@ export function HistoryProfileView() {
                         <button
                           type="button"
                           onClick={() => setActiveTab("khata")}
-                          className="inline-flex items-center gap-1 rounded-xl border border-emerald-950/15 bg-white px-2.5 py-1.5 text-xs font-bold text-[#064E3B] hover:bg-emerald-50 dark:border-emerald-500/35 dark:bg-[#111C26] dark:text-emerald-300 dark:hover:bg-white/10"
+                          className="inline-flex items-center gap-1 rounded-xl border border-emerald-950/15 bg-white px-2.5 py-1.5 text-xs font-bold text-[#064E3B] hover:bg-emerald-50 dark:border-emerald-500/35 dark:bg-[#101813] dark:text-emerald-300 dark:hover:bg-white/10"
                         >
                           <BookOpenText className="h-3.5 w-3.5" />
                           {hub.openInKhataBtn}
@@ -1487,7 +1487,7 @@ export function HistoryProfileView() {
                 <button
                   type="button"
                   onClick={() => setShowAllHistory(true)}
-                  className="mt-2 inline-flex min-h-[38px] w-full items-center justify-center rounded-xl border border-emerald-950/12 bg-white/90 px-4 py-1.5 text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-emerald-300 dark:hover:bg-white/[0.08]"
+                  className="mt-2 inline-flex min-h-[38px] w-full items-center justify-center rounded-xl border border-emerald-950/12 bg-white/90 px-4 py-1.5 text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#17231C] dark:text-emerald-300 dark:hover:bg-white/[0.08]"
                 >
                   {language === "hi"
                     ? `और ${unifiedItems.length - visibleUnifiedItems.length} आइटम दिखाएं`
@@ -1515,11 +1515,11 @@ export function HistoryProfileView() {
             </div>
 
             {/* Quick Appearance Toggle */}
-            <div className="rounded-2xl border border-emerald-950/10 bg-white/80 p-3.5 dark:border-white/[0.12] dark:bg-[#182633]">
+            <div className="rounded-2xl border border-emerald-950/10 bg-white/80 p-3.5 dark:border-white/[0.12] dark:bg-[#17231C]">
               <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {hub.appearanceLabel}
               </p>
-              <div className="mt-2 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 dark:bg-[#111C26]">
+              <div className="mt-2 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 dark:bg-[#101813]">
                 <button
                   type="button"
                   onClick={() => setTheme("light")}
@@ -1537,7 +1537,7 @@ export function HistoryProfileView() {
                   onClick={() => setTheme("dark")}
                   className={`inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-colors ${
                     theme === "dark"
-                      ? "bg-[#182633] text-emerald-300 shadow-xs ring-1 ring-white/15"
+                      ? "bg-[#17231C] text-emerald-300 shadow-xs ring-1 ring-white/15"
                       : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
                   }`}
                 >
@@ -1549,7 +1549,7 @@ export function HistoryProfileView() {
               <p className="mt-3.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {hub.appLanguageLabel}
               </p>
-              <div className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-[#111C26]">
+              <div className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-[#101813]">
                 {(
                   [
                     { code: "en", label: "English" },
@@ -1565,7 +1565,7 @@ export function HistoryProfileView() {
                       onClick={() => setLanguage(opt.code)}
                       className={`min-h-[36px] rounded-lg px-2 text-xs font-bold transition-colors ${
                         active
-                          ? "bg-white text-[#064E3B] shadow-xs dark:bg-[#182633] dark:text-emerald-300"
+                          ? "bg-white text-[#064E3B] shadow-xs dark:bg-[#17231C] dark:text-emerald-300"
                           : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
                       }`}
                     >
@@ -1577,7 +1577,7 @@ export function HistoryProfileView() {
             </div>
 
             {/* Session Metadata */}
-            <div className="space-y-2 rounded-2xl border border-emerald-950/10 bg-white/80 p-3.5 text-xs dark:border-white/[0.12] dark:bg-[#182633]">
+            <div className="space-y-2 rounded-2xl border border-emerald-950/10 bg-white/80 p-3.5 text-xs dark:border-white/[0.12] dark:bg-[#17231C]">
               <div className="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
                 <span>{hub.sessionTypeLabel}</span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[11px] font-bold text-[#064E3B] dark:text-emerald-300">
@@ -1633,7 +1633,7 @@ export function HistoryProfileView() {
               type="button"
               disabled={isSigningOut}
               onClick={() => setConfirmSignOutScope("local")}
-              className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-800 transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50 dark:border-white/15 dark:bg-[#182633] dark:text-slate-100 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+              className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-800 transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50 dark:border-white/15 dark:bg-[#17231C] dark:text-slate-100 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
             >
               <LogOut className="h-4 w-4" />
               <span>{hub.signOutDeviceBtn}</span>
@@ -1665,7 +1665,7 @@ export function HistoryProfileView() {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-3xl border border-emerald-950/15 bg-white p-5 text-slate-900 shadow-2xl dark:border-white/[0.15] dark:bg-[#111C26] dark:text-slate-50"
+              className="w-full max-w-sm rounded-3xl border border-emerald-950/15 bg-white p-5 text-slate-900 shadow-2xl dark:border-white/[0.15] dark:bg-[#101813] dark:text-slate-50"
             >
               <h3
                 id="profile-signout-confirm-title"
@@ -1683,7 +1683,7 @@ export function HistoryProfileView() {
                 <button
                   type="button"
                   onClick={() => setConfirmSignOutScope(null)}
-                  className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-4 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-[#182633] dark:text-slate-200"
+                  className="min-h-[38px] rounded-xl border border-slate-200 bg-white px-4 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-[#17231C] dark:text-slate-200"
                 >
                   {hub.cancelBtn}
                 </button>

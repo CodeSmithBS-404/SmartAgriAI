@@ -63,7 +63,7 @@ export function LanguageSwitcher({
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           aria-label="Select language"
-          className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-emerald-950/12 bg-white px-2.5 text-xs font-extrabold text-slate-800 shadow-xs transition-colors active:scale-95 dark:border-white/12 dark:bg-[#1A2430] dark:text-slate-100"
+          className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-emerald-950/12 bg-white px-2.5 text-xs font-extrabold text-slate-800 shadow-xs transition-colors active:scale-95 dark:border-white/12 dark:bg-[#17231C] dark:text-slate-100"
         >
           <span>{LANGUAGE_LABELS[language].code}</span>
           <ChevronDown
@@ -76,7 +76,7 @@ export function LanguageSwitcher({
         {menuOpen && (
           <div
             role="menu"
-            className="absolute right-0 top-11 z-50 w-36 overflow-hidden rounded-2xl border border-emerald-950/15 bg-white/98 p-1 shadow-xl dark:border-white/15 dark:bg-[#111820]/98"
+            className="absolute right-0 top-11 z-50 w-36 overflow-hidden rounded-2xl border border-emerald-950/15 bg-white/98 p-1 shadow-xl dark:border-white/15 dark:bg-[#101813]/98"
           >
             {(Object.keys(LANGUAGE_LABELS) as Language[]).map((langKey) => {
               const active = language === langKey;

@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "AI leaf disease diagnostics, precision NPK & dosage calculator, multilingual Agri Copilot, weather spray suitability, and live AGMARKNET mandi prices.",
     start_url: "/dashboard",
     display: "standalone",
-    background_color: "#070B0E",
-    theme_color: "#059669",
+    background_color: "#080D0A",
+    theme_color: "#15803D",
     orientation: "portrait-primary",
     icons: [
       {

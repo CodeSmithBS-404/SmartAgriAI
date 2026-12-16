@@ -211,7 +211,7 @@ function MarkdownMessage({ content }: { content: string }) {
           className="my-2 overflow-x-auto rounded-xl border border-slate-200/80 dark:border-white/[0.12]"
         >
           <table className="w-full text-left text-xs">
-            <thead className="bg-emerald-50/80 font-bold text-[#064E3B] dark:bg-[#1A2430] dark:text-emerald-300">
+            <thead className="bg-emerald-50/80 font-bold text-[#064E3B] dark:bg-[#17231C] dark:text-emerald-300">
               <tr>
                 {headers.map((h, hi) => (
                   <th key={hi} className="px-3 py-2">
@@ -220,7 +220,7 @@ function MarkdownMessage({ content }: { content: string }) {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200/70 bg-white dark:divide-white/[0.08] dark:bg-[#111820]">
+            <tbody className="divide-y divide-slate-200/70 bg-white dark:divide-white/[0.08] dark:bg-[#101813]">
               {rows.map((row, ri) => (
                 <tr key={ri}>
                   {row.map((cell, ci) => (
@@ -377,7 +377,7 @@ const ChatMessageBubble = React.memo(function ChatMessageBubble({
           className={`max-w-[92%] px-4 py-3 sm:max-w-[82%] sm:px-5 sm:py-3.5 ${
             isUser
               ? "rounded-2xl rounded-br-md bg-gradient-to-br from-[#064E3B] to-teal-700 text-white shadow-sm dark:from-emerald-600 dark:to-teal-600"
-              : "rounded-2xl rounded-bl-md border border-slate-200/80 bg-white/[0.96] text-slate-900 shadow-sm dark:border-white/[0.12] dark:bg-[#182633] dark:text-slate-50"
+              : "rounded-2xl rounded-bl-md border border-slate-200/80 bg-white/[0.96] text-slate-900 shadow-sm dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-50"
           }`}
         >
           {msg.contextTag && (
@@ -411,7 +411,7 @@ const ChatMessageBubble = React.memo(function ChatMessageBubble({
                   <button
                     type="button"
                     onClick={() => onCopy(msg.id, displayedContent)}
-                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#111C26] dark:text-slate-200 dark:hover:bg-white/10"
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#101813] dark:text-slate-200 dark:hover:bg-white/10"
                   >
                     {isCopied ? (
                       <Check className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -447,7 +447,7 @@ const ChatMessageBubble = React.memo(function ChatMessageBubble({
                     type="button"
                     onClick={() => onShare(msg)}
                     aria-label={shareReplyLabel}
-                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#111C26] dark:text-slate-200 dark:hover:bg-white/10"
+                    className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#101813] dark:text-slate-200 dark:hover:bg-white/10"
                   >
                     <Share2 className="h-3 w-3 shrink-0" />
                     <span className="hidden sm:inline">{shareReplyLabel}</span>
@@ -479,7 +479,7 @@ const ChatMessageBubble = React.memo(function ChatMessageBubble({
                 key={chip}
                 type="button"
                 onClick={() => onSendFollowUp(chip)}
-                className="rounded-2xl border border-emerald-950/12 bg-white/90 px-3.5 py-2 text-left text-xs font-semibold leading-snug text-[#064E3B] transition-colors hover:border-emerald-500/40 hover:bg-emerald-50 active:scale-[0.98] dark:border-white/[0.12] dark:bg-[#182633] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
+                className="rounded-2xl border border-emerald-950/12 bg-white/90 px-3.5 py-2 text-left text-xs font-semibold leading-snug text-[#064E3B] transition-colors hover:border-emerald-500/40 hover:bg-emerald-50 active:scale-[0.98] dark:border-white/[0.12] dark:bg-[#17231C] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
               >
                 {chip}
               </button>
@@ -612,7 +612,7 @@ const CopilotComposer = React.memo(function CopilotComposer({
         e.preventDefault();
         submitCurrent();
       }}
-      className="shrink-0 border-t border-slate-200/80 bg-white/95 px-3 py-2.5 dark:border-white/[0.08] dark:bg-[#111C26]/95 sm:px-5 sm:py-3"
+      className="shrink-0 border-t border-slate-200/80 bg-white/95 px-3 py-2.5 dark:border-white/[0.08] dark:bg-[#101813]/95 sm:px-5 sm:py-3"
     >
       <div className="mx-auto flex w-full max-w-3xl items-end gap-2 rounded-2xl border border-slate-200/90 bg-[var(--input-bg)] px-3 py-2 shadow-sm dark:border-white/[0.14]">
         <button
@@ -1335,7 +1335,7 @@ export function AgronomistChatView() {
               onClick={() => setMobileHistoryOpen(false)}
               aria-label={t.chat.hideSidebar}
               title={t.chat.hideSidebar}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#182633] dark:text-slate-300 dark:hover:bg-white/10"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-300 dark:hover:bg-white/10"
             >
               <X className="h-4 w-4" />
             </button>
@@ -1361,7 +1361,7 @@ export function AgronomistChatView() {
               onClick={() => setDesktopRailOpen(false)}
               aria-label={t.chat.hideSidebar}
               title={t.chat.hideSidebar}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#182633] dark:text-slate-300 dark:hover:bg-white/10"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-300 dark:hover:bg-white/10"
             >
               <PanelLeftClose className="h-4 w-4" />
             </button>
@@ -1375,7 +1375,7 @@ export function AgronomistChatView() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t.chat.searchChatsPlaceholder}
-            className="min-h-[36px] w-full rounded-xl border border-slate-200/90 bg-white py-1.5 pl-9 pr-8 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.12] dark:bg-[#182633] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-400 sm:text-xs"
+            className="min-h-[36px] w-full rounded-xl border border-slate-200/90 bg-white py-1.5 pl-9 pr-8 text-base font-medium text-slate-900 placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-400 sm:text-xs"
           />
           {searchQuery && (
             <button
@@ -1449,7 +1449,7 @@ export function AgronomistChatView() {
                         className={`group flex items-center gap-1.5 rounded-2xl border px-3 py-2.5 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_64px] ${
                           isActive
                             ? "border-emerald-500/40 bg-emerald-50/90 dark:border-emerald-400/35 dark:bg-emerald-950/35"
-                            : "border-transparent bg-white/75 hover:border-slate-200/80 hover:bg-emerald-50/60 dark:bg-[#182633]/85 dark:hover:border-white/[0.10] dark:hover:bg-white/[0.06]"
+                            : "border-transparent bg-white/75 hover:border-slate-200/80 hover:bg-emerald-50/60 dark:bg-[#17231C]/85 dark:hover:border-white/[0.10] dark:hover:bg-white/[0.06]"
                         }`}
                       >
                         {isRenaming ? (
@@ -1468,7 +1468,7 @@ export function AgronomistChatView() {
                                   setRenamingSessionId(null);
                                 }
                               }}
-                              className="min-w-0 flex-1 rounded-xl border border-emerald-500/50 bg-white px-2.5 py-1 text-base font-bold text-slate-900 focus:outline-none dark:bg-[#111820] dark:text-slate-50 sm:text-xs"
+                              className="min-w-0 flex-1 rounded-xl border border-emerald-500/50 bg-white px-2.5 py-1 text-base font-bold text-slate-900 focus:outline-none dark:bg-[#101813] dark:text-slate-50 sm:text-xs"
                             />
                             <button
                               type="button"
@@ -1622,7 +1622,7 @@ export function AgronomistChatView() {
           )}
 
         {/* Right Main Chat Box */}
-        <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white/[0.94] shadow-sm dark:border-white/[0.12] dark:bg-[#111C26]/[0.95] sm:rounded-[28px]">
+        <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white/[0.94] shadow-sm dark:border-white/[0.12] dark:bg-[#101813]/[0.95] sm:rounded-[28px]">
           {/* Compact Top Studio Bar */}
           <header className="shrink-0 border-b border-slate-200/80 px-3 py-2.5 dark:border-white/[0.08] sm:px-5 sm:py-3">
             <div className="flex items-center justify-between gap-2">
@@ -1633,7 +1633,7 @@ export function AgronomistChatView() {
                     onClick={() => setDesktopRailOpen(true)}
                     aria-label={t.chat.showSidebar}
                     title={t.chat.showSidebar}
-                    className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.14] dark:bg-[#182633] dark:text-slate-200 dark:hover:bg-white/10 lg:inline-flex"
+                    className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.14] dark:bg-[#17231C] dark:text-slate-200 dark:hover:bg-white/10 lg:inline-flex"
                   >
                     <PanelLeftOpen className="h-4 w-4" />
                   </button>
@@ -1644,7 +1644,7 @@ export function AgronomistChatView() {
                   onClick={() => setMobileHistoryOpen(true)}
                   aria-label={t.chat.showSidebar}
                   title={t.chat.showSidebar}
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.14] dark:bg-[#182633] dark:text-slate-200 dark:hover:bg-white/10 lg:hidden"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.14] dark:bg-[#17231C] dark:text-slate-200 dark:hover:bg-white/10 lg:hidden"
                 >
                   <PanelLeftOpen className="h-4 w-4" />
                 </button>
@@ -1679,7 +1679,7 @@ export function AgronomistChatView() {
                     }
                     setLangMenuOpen((o) => !o);
                   }}
-                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 dark:border-white/[0.15] dark:bg-[#182633] dark:text-slate-100 dark:hover:bg-white/10 sm:gap-1.5 sm:px-3.5"
+                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-slate-200/90 bg-white px-2.5 text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 dark:border-white/[0.15] dark:bg-[#17231C] dark:text-slate-100 dark:hover:bg-white/10 sm:gap-1.5 sm:px-3.5"
                 >
                   <Globe className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span className="hidden text-[10px] font-semibold text-slate-500 dark:text-slate-400 md:inline">
@@ -1718,7 +1718,7 @@ export function AgronomistChatView() {
                       })
                     }
                     aria-label={chatTr("chat.shareChat")}
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-200/90 bg-white text-xs font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.15] dark:bg-[#182633] dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto sm:px-3.5"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-200/90 bg-white text-xs font-bold text-slate-700 transition-colors hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.15] dark:bg-[#17231C] dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto sm:px-3.5"
                   >
                     <Share2 className="h-4 w-4 shrink-0" />
                     <span className="hidden sm:inline">{chatTr("chat.shareChat")}</span>
@@ -1867,7 +1867,7 @@ export function AgronomistChatView() {
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#064E3B] to-teal-600 text-white">
                   <Bot className="h-4 w-4" />
                 </div>
-                <div className="inline-flex items-center gap-2.5 rounded-[24px] rounded-bl-md border border-slate-200/80 bg-white/92 px-5 py-3 text-xs font-semibold text-slate-700 dark:border-white/[0.12] dark:bg-[#161F2A] dark:text-slate-200">
+                <div className="inline-flex items-center gap-2.5 rounded-[24px] rounded-bl-md border border-slate-200/80 bg-white/92 px-5 py-3 text-xs font-semibold text-slate-700 dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-200">
                   <span className="flex items-center gap-1" aria-hidden="true">
                     <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-emerald-600 dark:bg-emerald-400" />
                     <span
@@ -1940,7 +1940,7 @@ export function AgronomistChatView() {
             role="listbox"
             aria-label={t.chat.chatLanguage}
             style={{ top: langMenuRect.top, right: langMenuRect.right }}
-            className="fixed z-[90] w-48 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-1.5 text-slate-900 shadow-2xl dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100"
+            className="fixed z-[90] w-48 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-1.5 text-slate-900 shadow-2xl dark:border-white/[0.15] dark:bg-[#17231C] dark:text-slate-100"
           >
             {(["en", "hi", "bn"] as const).map((code) => {
               const info = LANGUAGE_LABELS[code];
@@ -1985,7 +1985,7 @@ export function AgronomistChatView() {
             ref={rowMenuPopoverRef}
             role="menu"
             style={{ top: rowMenuState.top, left: rowMenuState.left }}
-            className="fixed z-[90] min-w-[186px] rounded-2xl border border-slate-200/80 bg-white p-1.5 text-slate-900 shadow-2xl dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100"
+            className="fixed z-[90] min-w-[186px] rounded-2xl border border-slate-200/80 bg-white p-1.5 text-slate-900 shadow-2xl dark:border-white/[0.15] dark:bg-[#17231C] dark:text-slate-100"
           >
             <button
               type="button"
@@ -2069,7 +2069,7 @@ export function AgronomistChatView() {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-t-[28px] border border-slate-200/80 bg-white p-5 text-slate-900 shadow-2xl dark:border-white/[0.14] dark:bg-[#111820] dark:text-slate-50 sm:rounded-[28px]"
+              className="w-full max-w-sm rounded-t-[28px] border border-slate-200/80 bg-white p-5 text-slate-900 shadow-2xl dark:border-white/[0.14] dark:bg-[#101813] dark:text-slate-50 sm:rounded-[28px]"
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="flex items-center gap-2 text-sm font-extrabold">
@@ -2099,7 +2099,7 @@ export function AgronomistChatView() {
                     );
                     setShareTarget(null);
                   }}
-                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-100 dark:hover:bg-white/10"
+                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-100 dark:hover:bg-white/10"
                 >
                   <Copy className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   <span>{t.chat.copyTranscript}</span>
@@ -2128,7 +2128,7 @@ export function AgronomistChatView() {
                         shareTarget.messages
                       )
                     }
-                    className="flex min-h-[44px] w-full items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-100 dark:hover:bg-white/10"
+                    className="flex min-h-[44px] w-full items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-800 transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-100 dark:hover:bg-white/10"
                   >
                     <Globe className="h-4 w-4 text-sky-600 dark:text-sky-400" />
                     <span>{t.chat.nativeShare}</span>

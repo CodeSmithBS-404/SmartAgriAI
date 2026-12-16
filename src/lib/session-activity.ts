@@ -9,6 +9,9 @@ export const SESSION_VER_COOKIE = "smartagri_session_ver";
 export const DEVICE_ID_COOKIE = "smartagri_device_id";
 export const REMEMBER_COOKIE = "smartagri_remember";
 export const BROWSER_SESSION_COOKIE = "smartagri_browser_session";
+export const SESSION_MODE_COOKIE = "smartagri_session_mode";
+export const TAB_ALIVE_STORAGE_KEY = "smartagri_tab_alive";
+export const REMEMBER_STORAGE_KEY = "smartagri_remember";
 export const FRESH_LOGIN_USER_STORAGE_KEY = "smartagri_fresh_login_user";
 export const FRESH_LOGIN_USER_TTL_MS = 30 * 1000; // 30s instant /login -> /dashboard handoff TTL
 
@@ -283,7 +286,9 @@ export function clearSessionActivityFromBrowser(): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.removeItem(SESSION_ACTIVITY_STORAGE_KEY);
+    localStorage.removeItem(REMEMBER_STORAGE_KEY);
     sessionStorage.removeItem(ACTIVE_TAB_SESSION_KEY);
+    sessionStorage.removeItem(TAB_ALIVE_STORAGE_KEY);
     sessionStorage.removeItem(FRESH_LOGIN_USER_STORAGE_KEY);
   } catch {
     // Ignore
@@ -293,6 +298,7 @@ export function clearSessionActivityFromBrowser(): void {
     document.cookie = `${REMEMBER_COOKIE}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
     document.cookie = `${BROWSER_SESSION_COOKIE}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
     document.cookie = `${DEVICE_ID_COOKIE}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+    document.cookie = `${SESSION_MODE_COOKIE}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
   } catch {
     // Ignore
   }
@@ -353,6 +359,19 @@ export function readFreshLoginUserCache(): FreshLoginUserPayload | null {
     };
   } catch {
     return null;
+  }
+}
+
+export function isClientTabSessionAuthorized(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    const isRemembered =
+      localStorage.getItem(REMEMBER_STORAGE_KEY) === "1" ||
+      document.cookie.includes(`${SESSION_MODE_COOKIE}=remember`);
+    const isTabAlive = sessionStorage.getItem(TAB_ALIVE_STORAGE_KEY) === "1";
+    return isRemembered || isTabAlive;
+  } catch {
+    return false;
   }
 }
 

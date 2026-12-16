@@ -1067,7 +1067,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
           <div
             role="tablist"
             aria-label={t.suggestionsHub.title}
-            className="grid w-full grid-cols-2 gap-1.5 rounded-2xl border border-emerald-950/10 bg-white/85 p-1.5 dark:border-white/[0.14] dark:bg-[#1A2430] sm:inline-flex sm:w-auto sm:flex-wrap sm:rounded-full"
+            className="grid w-full grid-cols-2 gap-1.5 rounded-2xl border border-emerald-950/10 bg-white/85 p-1.5 dark:border-white/[0.14] dark:bg-[#17231C] sm:inline-flex sm:w-auto sm:flex-wrap sm:rounded-full"
           >
             {(
               [
@@ -1156,7 +1156,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
                     }
                   }}
                   placeholder={t.suggestionsHub.cropPlaceSearchPlaceholder}
-                  className="min-h-[44px] w-full rounded-2xl border border-emerald-950/15 bg-white py-2 pl-10 pr-28 text-base font-bold text-slate-900 placeholder:font-medium placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-50 dark:placeholder:text-slate-500 dark:focus:border-emerald-400 sm:text-sm"
+                  className="min-h-[44px] w-full rounded-2xl border border-emerald-950/15 bg-white py-2 pl-10 pr-28 text-base font-bold text-slate-900 placeholder:font-medium placeholder:text-slate-400 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#17231C] dark:text-slate-50 dark:placeholder:text-slate-500 dark:focus:border-emerald-400 sm:text-sm"
                 />
                 {(cropSearchQuery || comboOpen) && (
                   <button
@@ -1256,7 +1256,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
               type="button"
               onClick={() => scrollCropStrip(-1)}
               aria-label="Scroll crops left"
-              className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-950/12 bg-white text-slate-600 shadow-xs hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-300 dark:hover:bg-white/10 md:inline-flex"
+              className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-950/12 bg-white text-slate-600 shadow-xs hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-300 dark:hover:bg-white/10 md:inline-flex"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
@@ -1264,11 +1264,11 @@ export const SuggestionsView = memo(function SuggestionsView() {
             <div className="relative min-w-0 flex-1 overflow-hidden">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-0 z-10 w-4 bg-gradient-to-r from-white/90 to-transparent dark:from-[#111820]/95"
+                className="pointer-events-none absolute inset-y-0 left-0 z-10 w-4 bg-gradient-to-r from-white/90 to-transparent dark:from-[#101813]/95"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-white/90 to-transparent dark:from-[#111820]/95"
+                className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-white/90 to-transparent dark:from-[#101813]/95"
               />
               <div
                 ref={cropStripRef}
@@ -1284,7 +1284,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
                       className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
                         selected
                           ? "border-emerald-600 bg-[#064E3B] text-white shadow-xs dark:border-emerald-400 dark:bg-emerald-600"
-                          : "border-emerald-950/12 bg-white/90 text-slate-700 hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10"
+                          : "border-emerald-950/12 bg-white/90 text-slate-700 hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-200 dark:hover:bg-white/10"
                       }`}
                     >
                       {opt.isDashboardActive && (
@@ -1305,7 +1305,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
               type="button"
               onClick={() => scrollCropStrip(1)}
               aria-label="Scroll crops right"
-              className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-950/12 bg-white text-slate-600 shadow-xs hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-300 dark:hover:bg-white/10 md:inline-flex"
+              className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-950/12 bg-white text-slate-600 shadow-xs hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-300 dark:hover:bg-white/10 md:inline-flex"
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
@@ -1313,12 +1313,12 @@ export const SuggestionsView = memo(function SuggestionsView() {
 
           {/* Row 3: Elevated Informative Variety Bar Directly Below Crop Row */}
           {availableVarietiesForCrop.length > 0 && (
-            <div className="mt-3 rounded-2xl border border-emerald-950/10 bg-emerald-50/70 p-3.5 dark:border-white/10 dark:bg-[#161F2A]">
+            <div className="mt-3 rounded-2xl border border-emerald-950/10 bg-emerald-50/70 p-3.5 dark:border-white/10 dark:bg-[#17231C]">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-emerald-300">
                   {t.suggestionsHub.varietyFilterLabel} • {selectedCropName}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 ring-1 ring-emerald-950/10 dark:bg-[#111820] dark:text-slate-200 dark:ring-white/10">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 ring-1 ring-emerald-950/10 dark:bg-[#101813] dark:text-slate-200 dark:ring-white/10">
                   {selectedVariety === "all"
                     ? t.suggestionsHub.allVarieties
                     : `${selectedVariety}${
@@ -1332,7 +1332,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
               <div className="relative overflow-hidden">
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-emerald-50/90 to-transparent dark:from-[#161F2A]/95"
+                  className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-emerald-50/90 to-transparent dark:from-[#17231C]/95"
                 />
                 <div className="no-scrollbar flex items-stretch gap-2 overflow-x-auto scroll-smooth pr-4 pb-0.5">
                   {["all", ...availableVarietiesForCrop].map((varName) => {
@@ -1365,7 +1365,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
                         className={`flex shrink-0 flex-col justify-center rounded-xl border px-3 py-2 text-left transition-colors ${
                           isVarActive
                             ? "border-teal-600 bg-teal-600 text-white shadow-xs dark:border-teal-400 dark:bg-teal-500"
-                            : "border-emerald-950/10 bg-white/90 text-slate-800 hover:border-teal-400 hover:bg-white dark:border-white/[0.1] dark:bg-[#1A2430] dark:text-slate-100 dark:hover:bg-[#1e2a38]"
+                            : "border-emerald-950/10 bg-white/90 text-slate-800 hover:border-teal-400 hover:bg-white dark:border-white/[0.1] dark:bg-[#17231C] dark:text-slate-100 dark:hover:bg-[#1e2a38]"
                         }`}
                       >
                         <div className="flex items-center gap-1.5">
@@ -1431,7 +1431,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
               left: comboRect.left,
               width: comboRect.width,
             }}
-            className="agri-thin-scrollbar fixed z-[90] max-h-72 overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-1.5 text-slate-900 shadow-2xl dark:border-white/[0.15] dark:bg-[#1A2430] dark:text-slate-100"
+            className="agri-thin-scrollbar fixed z-[90] max-h-72 overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-1.5 text-slate-900 shadow-2xl dark:border-white/[0.15] dark:bg-[#17231C] dark:text-slate-100"
           >
             {parsedCropPlace && (
               <button
@@ -1486,7 +1486,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
                         e.preventDefault();
                         selectOrAddCrop(rec.id, rec.label);
                       }}
-                      className="rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.1] dark:bg-[#111820] dark:text-slate-200 dark:hover:text-emerald-300"
+                      className="rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-emerald-50 hover:text-[#064E3B] dark:border-white/[0.1] dark:bg-[#101813] dark:text-slate-200 dark:hover:text-emerald-300"
                     >
                       {rec.label}
                     </button>
@@ -1781,7 +1781,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
                         {rateLookup.nearbyMarkets.slice(0, 4).map((m) => (
                           <div
                             key={m.id}
-                            className="flex items-start justify-between gap-2 rounded-xl border border-slate-200/70 bg-white/85 px-3 py-2 text-xs dark:border-white/[0.08] dark:bg-[#111820]"
+                            className="flex items-start justify-between gap-2 rounded-xl border border-slate-200/70 bg-white/85 px-3 py-2 text-xs dark:border-white/[0.08] dark:bg-[#101813]"
                           >
                             <div className="min-w-0">
                               <p
@@ -1830,7 +1830,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
                         {rateLookup.nearbyMarkets.slice(0, 4).map((m) => (
                           <div
                             key={m.id}
-                            className="flex items-center justify-between gap-2 rounded-xl border border-amber-200/70 bg-white/85 px-3 py-2 dark:border-white/[0.08] dark:bg-[#111820]"
+                            className="flex items-center justify-between gap-2 rounded-xl border border-amber-200/70 bg-white/85 px-3 py-2 dark:border-white/[0.08] dark:bg-[#101813]"
                           >
                             <div className="min-w-0">
                               <p className="truncate font-bold text-slate-900 dark:text-slate-100">
@@ -1896,14 +1896,14 @@ export const SuggestionsView = memo(function SuggestionsView() {
                             className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
                               otherSort === s.id
                                 ? "bg-[#064E3B] text-white dark:bg-emerald-600"
-                                : "border border-slate-200 bg-white text-slate-700 hover:bg-emerald-50 dark:border-white/12 dark:bg-[#111820] dark:text-slate-300"
+                                : "border border-slate-200 bg-white text-slate-700 hover:bg-emerald-50 dark:border-white/12 dark:bg-[#101813] dark:text-slate-300"
                             }`}
                           >
                             {s.label}
                           </button>
                         ))}
 
-                        <div className="inline-flex rounded-full border border-slate-200 bg-white p-0.5 dark:border-white/12 dark:bg-[#111820]">
+                        <div className="inline-flex rounded-full border border-slate-200 bg-white p-0.5 dark:border-white/12 dark:bg-[#101813]">
                           {(["qtl", "kg"] as const).map((unit) => (
                             <button
                               key={unit}
@@ -1959,7 +1959,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
                           }) => (
                         <div
                           key={`${m.id}-${m.variety}`}
-                          className="flex flex-col justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-white/90 p-3 [content-visibility:auto] [contain-intrinsic-size:auto_132px] dark:border-white/[0.12] dark:bg-[#111820]"
+                          className="flex flex-col justify-between gap-2.5 rounded-2xl border border-slate-200/80 bg-white/90 p-3 [content-visibility:auto] [contain-intrinsic-size:auto_132px] dark:border-white/[0.12] dark:bg-[#101813]"
                         >
                           <div>
                             <div className="flex items-start justify-between gap-2">
@@ -2089,7 +2089,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
                       <button
                         type="button"
                         onClick={() => setShowAllOtherLocations(true)}
-                        className="mt-2.5 inline-flex min-h-[36px] w-full items-center justify-center rounded-xl border border-emerald-950/12 bg-white/90 px-4 py-1.5 text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-emerald-300 dark:hover:bg-white/[0.08]"
+                        className="mt-2.5 inline-flex min-h-[36px] w-full items-center justify-center rounded-xl border border-emerald-950/12 bg-white/90 px-4 py-1.5 text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#17231C] dark:text-emerald-300 dark:hover:bg-white/[0.08]"
                       >
                         {language === "hi"
                           ? `और ${Math.min(24, otherLocationsSorted.length) - 9} मंडी देखें`
@@ -2161,7 +2161,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
                       }
                       setActiveTab("storage");
                     }}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-emerald-950/15 bg-white px-4 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.14] dark:bg-[#1A2430] dark:text-emerald-300 dark:hover:bg-white/10"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-emerald-950/15 bg-white px-4 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.14] dark:bg-[#17231C] dark:text-emerald-300 dark:hover:bg-white/10"
                   >
                     <Navigation className="h-3.5 w-3.5" />
                     <span>
@@ -2543,7 +2543,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
                 <button
                   type="button"
                   onClick={() => setActiveTab("storage")}
-                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full border border-emerald-950/15 bg-white px-4 py-2.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 active:scale-[0.98] dark:border-white/[0.14] dark:bg-[#1A2430] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full border border-emerald-950/15 bg-white px-4 py-2.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 active:scale-[0.98] dark:border-white/[0.14] dark:bg-[#17231C] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
                 >
                   <Compass className="h-4 w-4 shrink-0" />
                   <span>
@@ -2601,7 +2601,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
               <button
                 type="button"
                 onClick={() => setActiveTab("advisor")}
-                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-3 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.14] dark:bg-[#111820] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
+                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-3 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.14] dark:bg-[#101813] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
               >
                 <span>
                   {t.suggestionsHub.openCropAdvisorCta.replace(" →", "")}
@@ -2642,7 +2642,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
               <button
                 type="button"
                 onClick={() => setActiveTab("dashboard")}
-                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-3 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.14] dark:bg-[#111820] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
+                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-3 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.14] dark:bg-[#101813] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
               >
                 <span>{t.nav.dashboard}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -2672,7 +2672,7 @@ export const SuggestionsView = memo(function SuggestionsView() {
               <button
                 type="button"
                 onClick={() => setActiveTab("scanner")}
-                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-3 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.14] dark:bg-[#111820] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
+                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-3 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.14] dark:bg-[#101813] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
               >
                 <span>
                   {t.suggestionsHub.openLeafScannerCta.replace(" →", "")}

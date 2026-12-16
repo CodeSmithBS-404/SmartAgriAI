@@ -300,7 +300,7 @@ export function CropAdvisorView() {
                     className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
                       active
                         ? "border-emerald-600 bg-gradient-to-r from-[#064E3B] to-teal-700 text-white dark:border-emerald-500 dark:from-emerald-600 dark:to-teal-600"
-                        : "border-emerald-950/12 bg-white text-slate-700 hover:bg-emerald-50 dark:border-white/[0.14] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10"
+                        : "border-emerald-950/12 bg-white text-slate-700 hover:bg-emerald-50 dark:border-white/[0.14] dark:bg-[#17231C] dark:text-slate-200 dark:hover:bg-white/10"
                     }`}
                   >
                     {presetLabel}
@@ -362,7 +362,7 @@ export function CropAdvisorView() {
                             );
                           }
                         }}
-                        className="w-16 rounded-lg border border-emerald-950/15 bg-white px-2 py-1 text-right text-xs font-extrabold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#111820] dark:text-slate-50"
+                        className="w-16 rounded-lg border border-emerald-950/15 bg-white px-2 py-1 text-right text-xs font-extrabold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#101813] dark:text-slate-50"
                       />
                       <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                         {s.unit}
@@ -419,7 +419,7 @@ export function CropAdvisorView() {
                       updateField("ph", Math.max(4.0, Math.min(9.0, n)));
                     }
                   }}
-                  className="w-16 rounded-lg border border-emerald-950/15 bg-white px-2 py-1 text-right text-xs font-extrabold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#111820] dark:text-slate-50"
+                  className="w-16 rounded-lg border border-emerald-950/15 bg-white px-2 py-1 text-right text-xs font-extrabold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/[0.15] dark:bg-[#101813] dark:text-slate-50"
                 />
               </div>
 
@@ -478,7 +478,7 @@ export function CropAdvisorView() {
                       className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
                         active
                           ? "border-emerald-600 bg-[#064E3B] text-white dark:border-emerald-500 dark:bg-emerald-600"
-                          : "border-emerald-950/12 bg-white text-slate-700 hover:bg-emerald-50 dark:border-white/[0.14] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10"
+                          : "border-emerald-950/12 bg-white text-slate-700 hover:bg-emerald-50 dark:border-white/[0.14] dark:bg-[#17231C] dark:text-slate-200 dark:hover:bg-white/10"
                       }`}
                     >
                       {soilLabel}
@@ -509,7 +509,7 @@ export function CropAdvisorView() {
                       className={`min-h-[38px] rounded-xl border py-2 text-xs font-bold transition-colors ${
                         active
                           ? "border-emerald-600 bg-gradient-to-r from-[#064E3B] to-teal-700 text-white dark:border-emerald-500 dark:from-emerald-600 dark:to-teal-600"
-                          : "border-emerald-950/12 bg-white text-slate-700 hover:bg-emerald-50 dark:border-white/[0.14] dark:bg-[#1A2430] dark:text-slate-200 dark:hover:bg-white/10"
+                          : "border-emerald-950/12 bg-white text-slate-700 hover:bg-emerald-50 dark:border-white/[0.14] dark:bg-[#17231C] dark:text-slate-200 dark:hover:bg-white/10"
                       }`}
                     >
                       {seasonLabel}
@@ -541,7 +541,7 @@ export function CropAdvisorView() {
 
             {weather && (
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-white/80 p-2 dark:bg-[#111820]">
+                <div className="rounded-xl bg-white/80 p-2 dark:bg-[#101813]">
                   <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                     {t.advisor.temperature}
                   </p>
@@ -549,7 +549,7 @@ export function CropAdvisorView() {
                     {Math.round(weather.currentTemp)}°C
                   </p>
                 </div>
-                <div className="rounded-xl bg-white/80 p-2 dark:bg-[#111820]">
+                <div className="rounded-xl bg-white/80 p-2 dark:bg-[#101813]">
                   <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                     {t.advisor.humidityLabel}
                   </p>
@@ -557,7 +557,7 @@ export function CropAdvisorView() {
                     {Math.round(weather.humidity)}%
                   </p>
                 </div>
-                <div className="rounded-xl bg-white/80 p-2 dark:bg-[#111820]">
+                <div className="rounded-xl bg-white/80 p-2 dark:bg-[#101813]">
                   <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                     {t.dashboard.rainRisk24h}
                   </p>

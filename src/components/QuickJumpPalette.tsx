@@ -325,7 +325,7 @@ export function QuickJumpPalette({ open, onClose }: QuickJumpPaletteProps) {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-glass-modal flex max-h-[75dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-emerald-950/15 bg-white shadow-2xl dark:border-white/[0.15] dark:bg-[#111C26]"
+        className="animate-glass-modal flex max-h-[75dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-emerald-950/15 bg-white shadow-2xl dark:border-white/[0.15] dark:bg-[#101813]"
       >
         <div className="flex items-center gap-2.5 border-b border-slate-200/80 px-4 py-3 dark:border-white/[0.1]">
           <Search className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -344,7 +344,7 @@ export function QuickJumpPalette({ open, onClose }: QuickJumpPaletteProps) {
             type="button"
             onClick={onClose}
             aria-label={t.common.dismiss}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#182633] dark:text-slate-300"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#17231C] dark:text-slate-300"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -389,7 +389,7 @@ export function QuickJumpPalette({ open, onClose }: QuickJumpPaletteProps) {
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     {item.badge && (
-                      <span className="rounded-full bg-slate-200/70 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-[#182633] dark:text-slate-300">
+                      <span className="rounded-full bg-slate-200/70 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-[#17231C] dark:text-slate-300">
                         {item.badge}
                       </span>
                     )}

@@ -290,7 +290,7 @@ export function BotanicalDivider({
       className={`pointer-events-none flex items-center gap-3 py-1 ${className}`}
     >
       <div className="h-px flex-1 bg-gradient-to-r from-transparent via-emerald-900/15 to-emerald-900/15 dark:via-emerald-400/20 dark:to-emerald-400/20" />
-      <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-900/10 bg-[#FAFBF7] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-emerald-800/60 dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-emerald-300/60">
+      <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-900/10 bg-[#ECEFE7] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-emerald-800/60 dark:border-emerald-400/15 dark:bg-[#131E1A] dark:text-emerald-300/60">
         <svg viewBox="0 0 24 24" fill="none" className="h-3.5 w-3.5">
           <path
             d="M12 21V9M12 13C8 13 5 10 5 6C9 6 12 9 12 13ZM12 11C12 7 15 4 19 4C19 8 16 11 12 11Z"

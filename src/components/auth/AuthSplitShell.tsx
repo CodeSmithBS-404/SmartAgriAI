@@ -171,7 +171,7 @@ const DesktopAuthShowcase = React.memo(function DesktopAuthShowcase({
   );
 
   return (
-    <aside className="relative hidden flex-col justify-between overflow-hidden rounded-[28px] border border-emerald-300/25 bg-gradient-to-br from-[#064E3B] via-[#0B5D47] to-[#06362A] p-8 text-white shadow-2xl dark:border-white/10 dark:from-[#0C2E26] dark:via-[#0A2220] dark:to-[#0B151E] lg:flex lg:w-[48%] lg:p-9">
+    <aside className="relative hidden flex-col justify-between overflow-hidden rounded-[28px] border border-emerald-300/25 bg-gradient-to-br from-[#064E3B] via-[#0B5D47] to-[#06362A] p-8 text-white shadow-2xl dark:border-white/10 dark:from-[#0C2E26] dark:via-[#0A2220] dark:to-[#080D0A] lg:flex lg:w-[48%] lg:p-9">
       {/* Root-locked swaying paddy art + static solid bottom ground horizon */}
       <HeroPaddyCluster className="pointer-events-none absolute bottom-0 right-4 z-0 h-44 w-64 text-emerald-200/[0.14] [overflow:visible]" />
       <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-[1] h-3 border-b-[3px] border-emerald-300/30 bg-gradient-to-t from-emerald-950/60 to-transparent" />
@@ -309,7 +309,7 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="fixed inset-0 h-[100dvh] w-full overflow-hidden bg-[#EAF3ED] text-slate-900 dark:bg-[#0B151E] dark:text-slate-50">
+      <div className="fixed inset-0 h-[100dvh] w-full overflow-hidden bg-[#F5F6F1] text-slate-900 dark:bg-[#080D0A] dark:text-slate-50">
         {/* Shared Full-Viewport Atmospheric Sky, Sun/Moon & Botanical Backdrop */}
         <AgriMotionBackground fullViewport />
 
@@ -332,7 +332,7 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1 rounded-full border border-emerald-950/10 bg-white/[0.95] px-1.5 py-0.5 shadow-sm dark:border-white/[0.12] dark:bg-[#111820]/[0.96] sm:gap-1.5 sm:p-1">
+              <div className="flex shrink-0 items-center gap-1 rounded-full border border-emerald-950/10 bg-white/[0.95] px-1.5 py-0.5 shadow-sm dark:border-white/[0.12] dark:bg-[#101813]/[0.96] sm:gap-1.5 sm:p-1">
                 <LanguageSwitcher compactMobile toastOnSwitch={false} />
                 <button
                   type="button"
@@ -370,7 +370,7 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
               <DesktopAuthShowcase t={t} />
 
               {/* Right Auth Panel (52% desktop) — Crisp High-Craft Surface Without Backdrop Blur */}
-              <div className="relative w-full min-w-0 rounded-[28px] border border-emerald-950/10 bg-white/[0.96] p-5 shadow-[0_20px_50px_-14px_rgba(6,78,59,0.16)] transition-colors duration-300 dark:border-white/14 dark:bg-[#111C26]/[0.96] dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.72)] sm:p-8 lg:w-[52%] lg:p-10">
+              <div className="relative w-full min-w-0 rounded-[28px] border border-emerald-950/10 bg-white/[0.96] p-5 shadow-[0_20px_50px_-14px_rgba(6,78,59,0.16)] transition-colors duration-300 dark:border-white/14 dark:bg-[#101813]/[0.96] dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.72)] sm:p-8 lg:w-[52%] lg:p-10">
                 <div className="hidden items-center justify-between gap-3 lg:mb-4 lg:flex">
                   <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                     {tagline}
@@ -381,7 +381,7 @@ export function AuthSplitShell({ tagline, children }: AuthSplitShellProps) {
                 <div
                   role="tablist"
                   aria-label="Authentication mode"
-                  className="relative grid grid-cols-2 rounded-full border border-slate-200/80 bg-slate-100/90 p-1 dark:border-white/[0.12] dark:bg-[#182633]"
+                  className="relative grid grid-cols-2 rounded-full border border-slate-200/80 bg-slate-100/90 p-1 dark:border-white/[0.12] dark:bg-[#17231C]"
                 >
                   <span
                     aria-hidden="true"

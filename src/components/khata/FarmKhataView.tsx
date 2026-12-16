@@ -694,7 +694,7 @@ export function FarmKhataView() {
                   className={`min-w-[190px] shrink-0 rounded-2xl border p-3 text-left transition-[transform,opacity,background-color,border-color,color] duration-200 active:scale-[0.98] ${
                     selected
                       ? "border-emerald-600 bg-emerald-500/12 ring-2 ring-emerald-500/25 dark:border-emerald-400 dark:bg-emerald-500/15"
-                      : "border-slate-200/80 bg-white/80 hover:border-emerald-400/50 dark:border-white/[0.12] dark:bg-[#1A2430]"
+                      : "border-slate-200/80 bg-white/80 hover:border-emerald-400/50 dark:border-white/[0.12] dark:bg-[#17231C]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -768,7 +768,7 @@ export function FarmKhataView() {
               return (
                 <span
                   key={cat.id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/80 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-200"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/80 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-200"
                 >
                   <span className={`rounded-full p-0.5 ${cat.badgeBg}`}>
                     <Icon className="h-3 w-3" />
@@ -819,7 +819,7 @@ export function FarmKhataView() {
           </div>
 
           {/* Toggle Expense (-) / Harvest Sale (+) */}
-          <div className="relative z-10 grid grid-cols-2 gap-1.5 rounded-2xl border border-emerald-950/10 bg-slate-100/90 p-1 dark:border-white/[0.12] dark:bg-[#1A2430]">
+          <div className="relative z-10 grid grid-cols-2 gap-1.5 rounded-2xl border border-emerald-950/10 bg-slate-100/90 p-1 dark:border-white/[0.12] dark:bg-[#17231C]">
             <button
               type="button"
               onClick={() => {
@@ -878,7 +878,7 @@ export function FarmKhataView() {
                   className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-colors ${
                     cropName === c
                       ? "bg-[#064E3B] text-white dark:bg-emerald-600"
-                      : "border border-slate-200 bg-white text-slate-700 hover:bg-emerald-50 dark:border-white/12 dark:bg-[#1A2430] dark:text-slate-200"
+                      : "border border-slate-200 bg-white text-slate-700 hover:bg-emerald-50 dark:border-white/12 dark:bg-[#17231C] dark:text-slate-200"
                   }`}
                 >
                   {c}
@@ -904,7 +904,7 @@ export function FarmKhataView() {
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
                         active
                           ? "bg-[#064E3B] text-white shadow-xs dark:bg-emerald-600"
-                          : "border border-slate-200/80 bg-white text-slate-700 hover:bg-emerald-50 dark:border-white/12 dark:bg-[#1A2430] dark:text-slate-200"
+                          : "border border-slate-200/80 bg-white text-slate-700 hover:bg-emerald-50 dark:border-white/12 dark:bg-[#17231C] dark:text-slate-200"
                       }`}
                     >
                       <Icon className="h-3 w-3" />
@@ -951,12 +951,12 @@ export function FarmKhataView() {
                     setQuantityUnit(e.target.value as KhataQuantityUnit);
                     setAmountEditedManually(false);
                   }}
-                  className="mt-1 min-h-[42px] w-full rounded-xl border border-emerald-950/15 bg-white px-2.5 py-2 text-sm font-bold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:bg-[#1A2430] dark:text-slate-100"
+                  className="mt-1 min-h-[42px] w-full rounded-xl border border-emerald-950/15 bg-white px-2.5 py-2 text-sm font-bold text-slate-900 focus:border-[#064E3B] focus:outline-none dark:border-white/15 dark:bg-[#17231C] dark:text-slate-100"
                 >
-                  <option value="qtl" className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100">
+                  <option value="qtl" className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100">
                     {t.common.quintals}
                   </option>
-                  <option value="kg" className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100">
+                  <option value="kg" className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100">
                     Kg
                   </option>
                 </select>
@@ -1083,7 +1083,7 @@ export function FarmKhataView() {
               </span>
             </h2>
 
-            <div className="inline-flex rounded-full border border-slate-200/80 bg-slate-100/90 p-0.5 dark:border-white/[0.12] dark:bg-[#1A2430]">
+            <div className="inline-flex rounded-full border border-slate-200/80 bg-slate-100/90 p-0.5 dark:border-white/[0.12] dark:bg-[#17231C]">
               {(
                 [
                   { id: "all", label: t.khata.allTab },
@@ -1125,7 +1125,7 @@ export function FarmKhataView() {
                 className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors ${
                   seasonFilter === season.id
                     ? "bg-emerald-600 text-white shadow-xs dark:bg-emerald-500"
-                    : "border border-slate-200/80 bg-white/80 text-slate-700 hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-200"
+                    : "border border-slate-200/80 bg-white/80 text-slate-700 hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-200"
                 }`}
               >
                 {season.label}
@@ -1150,13 +1150,13 @@ export function FarmKhataView() {
               value={cropFilter}
               onChange={(e) => setCropFilter(e.target.value)}
               aria-label={t.khata.cropLabel}
-              className="min-h-[38px] w-full rounded-xl border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-emerald-500 focus:outline-none dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-slate-100"
+              className="min-h-[38px] w-full rounded-xl border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-emerald-500 focus:outline-none dark:border-white/[0.12] dark:bg-[#17231C] dark:text-slate-100"
             >
-              <option value="all" className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100">
+              <option value="all" className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100">
                 {t.khata.allCropsFilter}
               </option>
               {uniqueCropsInLedger.map((c) => (
-                <option key={c} value={c} className="bg-white text-slate-900 dark:bg-[#1A2430] dark:text-slate-100">
+                <option key={c} value={c} className="bg-white text-slate-900 dark:bg-[#17231C] dark:text-slate-100">
                   {c}
                 </option>
               ))}
@@ -1213,7 +1213,7 @@ export function FarmKhataView() {
                     className={`flex items-center justify-between gap-2.5 rounded-2xl border p-3 transition-colors [content-visibility:auto] [contain-intrinsic-size:auto_76px] ${
                       isEditing
                         ? "border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/30 dark:border-emerald-400 dark:bg-emerald-950/35"
-                        : "border-slate-200/80 bg-white/85 hover:border-emerald-400/50 dark:border-white/[0.12] dark:bg-[#1A2430]"
+                        : "border-slate-200/80 bg-white/85 hover:border-emerald-400/50 dark:border-white/[0.12] dark:bg-[#17231C]"
                     }`}
                   >
                     <div className="flex min-w-0 items-start gap-2.5">
@@ -1296,7 +1296,7 @@ export function FarmKhataView() {
                 <button
                   type="button"
                   onClick={() => setShowAllEntries(true)}
-                  className="mt-2 inline-flex min-h-[38px] w-full items-center justify-center rounded-xl border border-emerald-950/12 bg-white/90 px-4 py-1.5 text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#1A2430] dark:text-emerald-300 dark:hover:bg-white/[0.08]"
+                  className="mt-2 inline-flex min-h-[38px] w-full items-center justify-center rounded-xl border border-emerald-950/12 bg-white/90 px-4 py-1.5 text-xs font-extrabold text-[#064E3B] transition-colors hover:bg-emerald-50 dark:border-white/[0.12] dark:bg-[#17231C] dark:text-emerald-300 dark:hover:bg-white/[0.08]"
                 >
                   {language === "hi"
                     ? `और ${filteredEntries.length - visibleEntries.length} प्रविष्टियाँ दिखाएं`

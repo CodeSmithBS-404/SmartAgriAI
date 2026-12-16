@@ -261,7 +261,7 @@ export function SmartAutocompleteInput({
             id={listId}
             role="listbox"
             style={{ top: rect.top, left: rect.left, width: rect.width }}
-            className="fixed z-[85] max-h-64 overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-2xl dark:border-white/[0.15] dark:bg-[#182633]"
+            className="fixed z-[85] max-h-64 overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-2xl dark:border-white/[0.15] dark:bg-[#17231C]"
           >
             {mergedItems.map((item, idx) => {
               const active = idx === activeIndex;

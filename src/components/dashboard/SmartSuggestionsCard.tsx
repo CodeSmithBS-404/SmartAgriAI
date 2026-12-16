@@ -291,7 +291,7 @@ export const SmartSuggestionsCard = memo(function SmartSuggestionsCard() {
         <div
           role="tablist"
           aria-label={t.smartSuggestions.title}
-          className="no-scrollbar flex w-full max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-emerald-950/10 bg-white/80 p-1 dark:border-white/[0.15] dark:bg-[#1A2430] sm:w-auto"
+          className="no-scrollbar flex w-full max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-emerald-950/10 bg-white/80 p-1 dark:border-white/[0.15] dark:bg-[#17231C] sm:w-auto"
         >
           {(
             [
@@ -354,7 +354,7 @@ export const SmartSuggestionsCard = memo(function SmartSuggestionsCard() {
               <button
                 type="button"
                 onClick={() => setActiveTab(item.targetTab)}
-                className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-3 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 active:scale-[0.98] dark:border-white/[0.14] dark:bg-[#111820] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
+                className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-full border border-emerald-950/12 bg-white px-3 py-1.5 text-xs font-bold text-[#064E3B] transition-colors hover:bg-emerald-50 active:scale-[0.98] dark:border-white/[0.14] dark:bg-[#101813] dark:text-emerald-300 dark:hover:bg-emerald-500/15"
               >
                 <span className="truncate">{item.ctaLabel.replace(" →", "")}</span>
                 <ArrowRight className="h-3.5 w-3.5 shrink-0" />

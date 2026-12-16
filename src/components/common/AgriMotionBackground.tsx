@@ -1168,11 +1168,11 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
         fullViewport ? "" : "md:left-[var(--sidebar-width,256px)] md:w-auto"
       } ${pauseAnimations ? "[&_*]:[animation-play-state:paused]" : ""}`}
     >
-      {/* Cross-fading Light Sky & Balanced Lifted Dark Night Sky (500ms GPU opacity) */}
+      {/* Cross-fading Warm Alabaster Sky & Deep Forest Obsidian Night Sky (500ms GPU opacity) */}
       <div
         style={{
           background:
-            "linear-gradient(180deg, #EAF4EE 0%, #E8F3EC 55%, #E3F1E8 100%)",
+            "linear-gradient(180deg, #F5F6F1 0%, #F0F2EC 55%, #EAEDE4 100%)",
         }}
         className={`pointer-events-none absolute inset-0 z-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isDark ? "opacity-0" : "opacity-100"
@@ -1181,7 +1181,7 @@ export const AgriMotionBackground = React.memo(function AgriMotionBackground({
       <div
         style={{
           background:
-            "radial-gradient(circle at 86% 10%, rgba(148, 197, 232, 0.09) 0%, transparent 52%), linear-gradient(180deg, #0B151E 0%, #0F1E28 55%, #142930 100%)",
+            "radial-gradient(circle at 86% 10%, rgba(167, 243, 208, 0.08) 0%, transparent 52%), linear-gradient(180deg, #080D0A 0%, #0B140E 55%, #0F1D14 100%)",
         }}
         className={`pointer-events-none absolute inset-0 z-0 transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isDark ? "opacity-100" : "opacity-0"
